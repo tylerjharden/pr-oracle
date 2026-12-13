@@ -1,0 +1,24 @@
+diff --git a/aiohttp/web_urldispatcher.py b/aiohttp/web_urldispatcher.py
+index 078e9797a02..b0d70c5a37f 100644
+--- a/aiohttp/web_urldispatcher.py
++++ b/aiohttp/web_urldispatcher.py
+@@ -557,6 +557,7 @@ def __init__(
+                 "HEAD", self._handle, self, expect_handler=expect_handler
+             ),
+         }
++        self._allowed_methods = set(self._routes)
+ 
+     def url_for(  # type: ignore[override]
+         self,
+@@ -620,10 +621,10 @@ def set_options_route(self, handler: Handler) -> None:
+     async def resolve(self, request: Request) -> _Resolve:
+         path = request.rel_url.path_safe
+         method = request.method
+-        allowed_methods = set(self._routes)
+         if not path.startswith(self._prefix2) and path != self._prefix:
+             return None, set()
+ 
++        allowed_methods = self._allowed_methods
+         if method not in allowed_methods:
+             return None, allowed_methods
+ 

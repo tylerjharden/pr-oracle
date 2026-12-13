@@ -1,0 +1,130 @@
+diff --git a/CHANGES/2544.feature b/CHANGES/2544.feature
+new file mode 100644
+index 00000000000..6ec90a3be8f
+--- /dev/null
++++ b/CHANGES/2544.feature
+@@ -0,0 +1 @@
++Only quote multipart boundary when necessary and sanitize input
+diff --git a/CONTRIBUTORS.txt b/CONTRIBUTORS.txt
+index db3734ae323..b67e8d2c47b 100644
+--- a/CONTRIBUTORS.txt
++++ b/CONTRIBUTORS.txt
+@@ -75,6 +75,7 @@ Erich Healy
+ Eugene Chernyshov
+ Eugene Naydenov
+ Evert Lammerts
++FichteFoll
+ Frederik Gladhorn
+ Frederik Peter Aalund
+ Gabriel Tremblay
+diff --git a/aiohttp/multipart.py b/aiohttp/multipart.py
+index bc90895ba50..fc38725a9a3 100644
+--- a/aiohttp/multipart.py
++++ b/aiohttp/multipart.py
+@@ -633,11 +633,18 @@ class MultipartWriter(Payload):
+ 
+     def __init__(self, subtype='mixed', boundary=None):
+         boundary = boundary if boundary is not None else uuid.uuid4().hex
++        # The underlying Payload API demands a str (utf-8), not bytes,
++        # so we need to ensure we don't lose anything during conversion.
++        # As a result, require the boundary to be ASCII only.
++        # In both situations.
++
+         try:
+-            self._boundary = boundary.encode('us-ascii')
++            self._boundary = boundary.encode('ascii')
+         except UnicodeEncodeError:
+-            raise ValueError('boundary should contains ASCII only chars')
+-        ctype = 'multipart/{}; boundary="{}"'.format(subtype, boundary)
++            raise ValueError('boundary should contain ASCII only chars') \
++                from None
++        ctype = ('multipart/{}; boundary={}'
++                 .format(subtype, self._boundary_value))
+ 
+         super().__init__(None, content_type=ctype)
+ 
+@@ -657,6 +664,41 @@ def __iter__(self):
+     def __len__(self):
+         return len(self._parts)
+ 
++    _valid_tchar_regex = re.compile(br"\A[!#$%&'*+\-.^_`|~\w]+\Z")
++    _invalid_qdtext_char_regex = re.compile(br"[\x00-\x08\x0A-\x1F\x7F]")
++
++    @property
++    def _boundary_value(self):
++        """Wrap boundary parameter value in quotes, if necessary.
++
++        Reads self.boundary and returns a unicode sting.
++        """
++        # Refer to RFCs 7231, 7230, 5234.
++        #
++        # parameter      = token "=" ( token / quoted-string )
++        # token          = 1*tchar
++        # quoted-string  = DQUOTE *( qdtext / quoted-pair ) DQUOTE
++        # qdtext         = HTAB / SP / %x21 / %x23-5B / %x5D-7E / obs-text
++        # obs-text       = %x80-FF
++        # quoted-pair    = "\" ( HTAB / SP / VCHAR / obs-text )
++        # tchar          = "!" / "#" / "$" / "%" / "&" / "'" / "*"
++        #                  / "+" / "-" / "." / "^" / "_" / "`" / "|" / "~"
++        #                  / DIGIT / ALPHA
++        #                  ; any VCHAR, except delimiters
++        # VCHAR           = %x21-7E
++        value = self.boundary
++        if re.match(self._valid_tchar_regex, value):
++            return value.decode('ascii')  # cannot fail
++
++        if re.search(self._invalid_qdtext_char_regex, value):
++            raise ValueError("boundary value contains invalid characters")
++
++        # escape %x5C and %x22
++        quoted_value_content = value.replace(b'\\', b'\\\\')
++        quoted_value_content = quoted_value_content.replace(b'"', b'\\"')
++
++        return '"' + quoted_value_content.decode('ascii') + '"'
++
+     @property
+     def boundary(self):
+         return self._boundary
+diff --git a/docs/multipart_reference.rst b/docs/multipart_reference.rst
+index db78e5dcab5..f7c67fb9e3a 100644
+--- a/docs/multipart_reference.rst
++++ b/docs/multipart_reference.rst
+@@ -161,8 +161,12 @@ Multipart reference
+ 
+    Multipart body writer.
+ 
++   ``boundary`` may be an ASCII-only string.
++
+    .. attribute:: boundary
+ 
++      The byte-string representation of the boundary.
++
+    .. method:: append(obj, headers=None)
+ 
+       Append an object to writer.
+diff --git a/tests/test_multipart.py b/tests/test_multipart.py
+index 10a0f46af82..5f4fae14da8 100644
+--- a/tests/test_multipart.py
++++ b/tests/test_multipart.py
+@@ -945,9 +945,21 @@ def test_default_subtype(self):
+         self.assertEqual('multipart', mimetype.type)
+         self.assertEqual('mixed', mimetype.subtype)
+ 
++    def test_unquoted_boundary(self):
++        writer = aiohttp.multipart.MultipartWriter(boundary='abc123')
++        self.assertEqual({CONTENT_TYPE: 'multipart/mixed; boundary=abc123'},
++                         writer.headers)
++
++    def test_quoted_boundary(self):
++        writer = aiohttp.multipart.MultipartWriter(boundary=R'\"')
++        self.assertEqual({CONTENT_TYPE: R'multipart/mixed; boundary="\\\""'},
++                         writer.headers)
++
+     def test_bad_boundary(self):
+         with self.assertRaises(ValueError):
+             aiohttp.multipart.MultipartWriter(boundary='тест')
++        with self.assertRaises(ValueError):
++            aiohttp.multipart.MultipartWriter(boundary='test\n')
+ 
+     def test_default_headers(self):
+         self.assertEqual({CONTENT_TYPE: 'multipart/mixed; boundary=":"'},

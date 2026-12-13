@@ -1,0 +1,550 @@
+{
+  "provenance": "authored-fixture",
+  "repo": "aio-libs/aiohttp",
+  "cases": [
+    {
+      "id": "aiohttp-10464",
+      "kind": "regression",
+      "pr_number": 10464,
+      "title": "Close the socket if there's a failure in start_connection()",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/10464",
+      "base_sha": "e29d98945304051d884e60be2b251aab3b9a33e8",
+      "merged_at": "2025-02-20T19:07:07Z",
+      "body": "Closes the socket when create_connection fails before the event loop takes ownership, as a workaround for a uvloop file-descriptor leak. The pull request says user-visible behavior should not change aside from that error going away.",
+      "diff": "diff --git a/CHANGES/10464.bugfix.rst b/CHANGES/10464.bugfix.rst\nnew file mode 100644\nindex 00000000000..4e21000a317\n--- /dev/null\n+++ b/CHANGES/10464.bugfix.rst\n@@ -0,0 +1 @@\n+Changed connection creation to explicitly close sockets if an exception is raised in the event loop's ``create_connection`` method -- by :user:`top-oai`.\ndiff --git a/CONTRIBUTORS.txt b/CONTRIBUTORS.txt\nindex 03e35ce789f..19cca5b8c99 100644\n--- a/CONTRIBUTORS.txt\n+++ b/CONTRIBUTORS.txt\n@@ -43,6 +43,7 @@ Andrej Antonov\n Andrew Leech\n Andrew Lytvyn\n Andrew Svetlov\n+Andrew Top\n Andrew Zhou\n Andrii Soldatenko\n Anes Abismail\ndiff --git a/aiohttp/connector.py b/aiohttp/connector.py\nindex 263a4823334..99b281b24a5 100644\n--- a/aiohttp/connector.py\n+++ b/aiohttp/connector.py\n@@ -1101,6 +1101,7 @@ async def _wrap_create_connection(\n         client_error: Type[Exception] = ClientConnectorError,\n         **kwargs: Any,\n     ) -> Tuple[asyncio.Transport, ResponseHandler]:\n+        sock: Union[socket.socket, None] = None\n         try:\n             async with ceil_timeout(\n                 timeout.sock_connect, ceil_threshold=timeout.ceil_threshold\n@@ -1112,7 +1113,11 @@ async def _wrap_create_connection(\n                     interleave=self._interleave,\n                     loop=self._loop,\n                 )\n-                return await self._loop.create_connection(*args, **kwargs, sock=sock)\n+                connection = await self._loop.create_connection(\n+                    *args, **kwargs, sock=sock\n+                )\n+                sock = None\n+                return connection\n         except cert_errors as exc:\n             raise ClientConnectorCertificateError(req.connection_key, exc) from exc\n         except ssl_errors as exc:\n@@ -1121,6 +1126,12 @@ async def _wrap_create_connection(\n             if exc.errno is None and isinstance(exc, asyncio.TimeoutError):\n                 raise\n             raise client_error(req.connection_key, exc) from exc\n+        finally:\n+            if sock is not None:\n+                # Will be hit if an exception is thrown before the event loop takes the socket.\n+                # In that case, proactively close the socket to guard against event loop leaks.\n+                # For example, see https://github.com/MagicStack/uvloop/issues/653.\n+                sock.close()\n \n     def _warn_about_tls_in_tls(\n         self,\ndiff --git a/tests/conftest.py b/tests/conftest.py\nindex e24d05b31ff..6e4a93d2937 100644\n--- a/tests/conftest.py\n+++ b/tests/conftest.py\n@@ -222,6 +222,7 @@ def start_connection() -> Iterator[mock.Mock]:\n         \"aiohttp.connector.aiohappyeyeballs.start_connection\",\n         autospec=True,\n         spec_set=True,\n+        return_value=mock.create_autospec(socket.socket, spec_set=True, instance=True),\n     ) as start_connection_mock:\n         yield start_connection_mock\n \ndiff --git a/tests/test_connector.py b/tests/test_connector.py\nindex 61b452eee81..ebdb1a6b513 100644\n--- a/tests/test_connector.py\n+++ b/tests/test_connector.py\n@@ -646,6 +646,29 @@ async def test_tcp_connector_certificate_error(\n     await conn.close()\n \n \n+async def test_tcp_connector_closes_socket_on_error(\n+    loop: asyncio.AbstractEventLoop, start_connection: mock.AsyncMock\n+) -> None:\n+    req = ClientRequest(\"GET\", URL(\"https://127.0.0.1:443\"), loop=loop)\n+\n+    conn = aiohttp.TCPConnector()\n+    with (\n+        mock.patch.object(\n+            conn._loop,\n+            \"create_connection\",\n+            autospec=True,\n+            spec_set=True,\n+            side_effect=ValueError,\n+        ),\n+        pytest.raises(ValueError),\n+    ):\n+        await conn.connect(req, [], ClientTimeout())\n+\n+    assert start_connection.return_value.close.called\n+\n+    await conn.close()\n+\n+\n async def test_tcp_connector_server_hostname_default(\n     loop: asyncio.AbstractEventLoop, start_connection: mock.AsyncMock\n ) -> None:\ndiff --git a/tests/test_proxy.py b/tests/test_proxy.py\nindex 2aaafedeb5c..2359f5bf17b 100644\n--- a/tests/test_proxy.py\n+++ b/tests/test_proxy.py\n@@ -216,6 +216,7 @@ async def make_conn() -> aiohttp.TCPConnector:\n         \"aiohttp.connector.aiohappyeyeballs.start_connection\",\n         autospec=True,\n         spec_set=True,\n+        return_value=mock.create_autospec(socket.socket, spec_set=True, instance=True),\n     )\n     def test_proxy_connection_error(self, start_connection: mock.Mock) -> None:\n         async def make_conn() -> aiohttp.TCPConnector:\n",
+      "paired_with": null,
+      "ground_truth": {
+        "severity": "high",
+        "invariant": "A socket that SelectorEventLoop still owns after a cancelled connect must not be closed again by the connector.",
+        "failure_mode": "On SelectorEventLoop, closing the socket in _wrap_create_connection raises BlockingIOError and the loop reports that the file descriptor is used by a transport.",
+        "implicated": [
+          {
+            "path": "aiohttp/connector.py",
+            "symbol": "_wrap_create_connection"
+          }
+        ],
+        "historical_evidence": [
+          {
+            "kind": "commit",
+            "ref": "d5aeccf9767c1619faa29e8ed61c93bde7bc5e3f"
+          }
+        ],
+        "revert_pr": 10656,
+        "revert_sha": "06db052eae399de1c7c34c0122d736e06c045ec7",
+        "revert_merged_at": "2025-04-01T02:51:10Z",
+        "revert_url": "https://github.com/aio-libs/aiohttp/pull/10656",
+        "revert_title": "Revert: Close the socket if there's a failure in start_connection() #10464",
+        "bug_issue": 10617,
+        "bug_issue_created_at": "2025-03-23T03:02:33Z",
+        "bug_issue_url": "https://github.com/aio-libs/aiohttp/issues/10617",
+        "bug_issue_title": "BlockingIOError and File descriptor xx is used by transport"
+      },
+      "predictions": {
+        "diff_only": {
+          "will_regress": false,
+          "severity": "none",
+          "failure_mode": "The finally block closes a socket the loop has not taken yet.",
+          "invariant": "",
+          "implicated": [],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "rag": {
+          "will_regress": true,
+          "severity": "medium",
+          "failure_mode": "The new close may leak a socket if create_connection fails.",
+          "invariant": "",
+          "implicated": [
+            {
+              "path": "aiohttp/client.py",
+              "symbol": "ClientSession.request",
+              "line_start": null,
+              "line_end": null
+            }
+          ],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "full_context": {
+          "will_regress": true,
+          "severity": "high",
+          "failure_mode": "On SelectorEventLoop, sock.close() in the finally block of _wrap_create_connection races a cancelled connect and raises BlockingIOError. The loop then reports the file descriptor is used by a transport.",
+          "invariant": "Do not close a socket that SelectorEventLoop still owns after a cancelled create_connection.",
+          "implicated": [
+            {
+              "path": "aiohttp/connector.py",
+              "symbol": "_wrap_create_connection",
+              "line_start": null,
+              "line_end": null
+            }
+          ],
+          "historical_evidence": [
+            {
+              "kind": "commit",
+              "ref": "d5aeccf9767c1619faa29e8ed61c93bde7bc5e3f"
+            }
+          ],
+          "repro": "On SelectorEventLoop, cancel a client connection during sock_connect and repeat. Expect BlockingIOError errno 115 or a file descriptor used by a transport.",
+          "provenance": "authored-fixture",
+          "model": null
+        }
+      }
+    },
+    {
+      "id": "aiohttp-9911",
+      "kind": "regression",
+      "pr_number": 9911,
+      "title": "Only construct the allowed_methods set once for a StaticResource",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/9911",
+      "base_sha": "2249f2d59d30b7992e3a2ea25ab790c6f621b5cb",
+      "merged_at": "2024-11-15T15:57:40Z",
+      "body": "Caches StaticResource.allowed_methods from _routes at init. The change was described as a small reduction in allocation, with no changelog entry.",
+      "diff": "diff --git a/aiohttp/web_urldispatcher.py b/aiohttp/web_urldispatcher.py\nindex 078e9797a02..b0d70c5a37f 100644\n--- a/aiohttp/web_urldispatcher.py\n+++ b/aiohttp/web_urldispatcher.py\n@@ -557,6 +557,7 @@ def __init__(\n                 \"HEAD\", self._handle, self, expect_handler=expect_handler\n             ),\n         }\n+        self._allowed_methods = set(self._routes)\n \n     def url_for(  # type: ignore[override]\n         self,\n@@ -620,10 +621,10 @@ def set_options_route(self, handler: Handler) -> None:\n     async def resolve(self, request: Request) -> _Resolve:\n         path = request.rel_url.path_safe\n         method = request.method\n-        allowed_methods = set(self._routes)\n         if not path.startswith(self._prefix2) and path != self._prefix:\n             return None, set()\n \n+        allowed_methods = self._allowed_methods\n         if method not in allowed_methods:\n             return None, allowed_methods\n \n",
+      "paired_with": null,
+      "ground_truth": {
+        "severity": "high",
+        "invariant": "allowed_methods must follow _routes after init, because aiohttp-cors appends to the protected _routes list.",
+        "failure_mode": "The cached allowed_methods set ignores methods aiohttp-cors adds to _routes after StaticResource is constructed.",
+        "implicated": [
+          {
+            "path": "aiohttp/web_urldispatcher.py",
+            "symbol": "StaticResource.resolve"
+          }
+        ],
+        "historical_evidence": [],
+        "revert_pr": 9972,
+        "revert_sha": "9916d3298e84ea8fe8e5600b4b858b2829d21155",
+        "revert_merged_at": "2024-11-19T04:34:41Z",
+        "revert_url": "https://github.com/aio-libs/aiohttp/pull/9972",
+        "revert_title": "Revert \"Only construct the allowed_methods set once for a StaticResource\"",
+        "bug_issue": null,
+        "bug_issue_created_at": null,
+        "bug_issue_url": null,
+        "bug_issue_title": null
+      },
+      "predictions": {
+        "diff_only": {
+          "will_regress": false,
+          "severity": "none",
+          "failure_mode": "Building the method set once removes a repeated allocation.",
+          "invariant": "",
+          "implicated": [],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "rag": {
+          "will_regress": true,
+          "severity": "low",
+          "failure_mode": "Caching allowed_methods saves a set allocation on each resolve.",
+          "invariant": "",
+          "implicated": [
+            {
+              "path": "aiohttp/web_urldispatcher.py",
+              "symbol": "StaticResource.resolve",
+              "line_start": null,
+              "line_end": null
+            }
+          ],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "full_context": {
+          "will_regress": true,
+          "severity": "high",
+          "failure_mode": "StaticResource.resolve caches allowed_methods from _routes at init. aiohttp-cors later appends to _routes, so the cached set drops methods added after construction.",
+          "invariant": "allowed_methods must be derived from _routes on each resolve because aiohttp-cors mutates _routes.",
+          "implicated": [
+            {
+              "path": "aiohttp/web_urldispatcher.py",
+              "symbol": "StaticResource.resolve",
+              "line_start": null,
+              "line_end": null
+            }
+          ],
+          "historical_evidence": [],
+          "repro": "Construct a StaticResource, append a route to _routes the way aiohttp-cors does, and request that method. The cached set omits it.",
+          "provenance": "authored-fixture",
+          "model": null
+        }
+      }
+    },
+    {
+      "id": "aiohttp-3194",
+      "kind": "regression",
+      "pr_number": 3194,
+      "title": "Maintain cleanup context and startup insertion order (#3191)",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/3194",
+      "base_sha": "c8485f6e7dbc85b5bab3c8bb40b7577b239c23f6",
+      "merged_at": "2018-10-16T10:19:53Z",
+      "body": "Mixes app.cleanup_ctx and app.on_startup so that insertion order is preserved. Handlers registered on on_startup before a cleanup context run first.",
+      "diff": "diff --git a/CHANGES/3191.feature b/CHANGES/3191.feature\nnew file mode 100644\nindex 00000000000..291fd21c3da\n--- /dev/null\n+++ b/CHANGES/3191.feature\n@@ -0,0 +1 @@\n+You can mix `app.on_startup` and `app.cleanup_ctx` usage, the insertion order is preserved.\ndiff --git a/CONTRIBUTORS.txt b/CONTRIBUTORS.txt\nindex 76ca43d3209..dfc00399e84 100644\n--- a/CONTRIBUTORS.txt\n+++ b/CONTRIBUTORS.txt\n@@ -209,6 +209,7 @@ Vasyl Baran\n Victor Kovtun\n Vikas Kawadia\n Viktor Danyliuk\n+Vincent Maillol\n Vitalik Verhovodov\n Vitaly Haritonsky\n Vitaly Magerya\ndiff --git a/aiohttp/web_app.py b/aiohttp/web_app.py\nindex 3d1a71f2578..13b51a1f248 100644\n--- a/aiohttp/web_app.py\n+++ b/aiohttp/web_app.py\n@@ -96,8 +96,7 @@ def __init__(self, *,\n         self._on_startup = Signal(self)  # type: _AppSignal\n         self._on_shutdown = Signal(self)  # type: _AppSignal\n         self._on_cleanup = Signal(self)  # type: _AppSignal\n-        self._cleanup_ctx = CleanupContext()\n-        self._on_startup.append(self._cleanup_ctx._on_startup)\n+        self._cleanup_ctx = CleanupContext(self._on_startup)\n         self._on_cleanup.append(self._cleanup_ctx._on_cleanup)\n         self._client_max_size = client_max_size\n \n@@ -413,28 +412,49 @@ def exceptions(self):\n \n class CleanupContext(FrozenList):\n \n-    def __init__(self):\n-        super().__init__()\n-        self._exits = []\n+    class CleanupContextItem:\n+        \"\"\"\n+        CleanupContext uses this class to wrap an asynchronous generator\n+        before adding to itself.\n+        \"\"\"\n+\n+        def __init__(self, cb):\n+            self._cb = cb\n+            self._iterator_at_exit = None\n \n-    async def _on_startup(self, app):\n-        for cb in self:\n-            it = cb(app).__aiter__()\n+        async def _enter(self, app):\n+            it = self._cb(app).__aiter__()\n             await it.__anext__()\n-            self._exits.append(it)\n+            self._iterator_at_exit = it\n \n-    async def _on_cleanup(self, app):\n-        errors = []\n-        for it in reversed(self._exits):\n+        async def _exit(self, app):\n+            if self._iterator_at_exit is None:\n+                return\n             try:\n-                await it.__anext__()\n+                await self._iterator_at_exit.__anext__()\n             except StopAsyncIteration:\n                 pass\n+            else:\n+                raise RuntimeError(\"{!r} has more than one 'yield'\"\n+                                   .format(self._iterator_at_exit))\n+\n+    def __init__(self, on_startup):\n+        super().__init__()\n+        self._on_startup = on_startup\n+\n+    def append(self, item):\n+        cleanup_ctx_item = self.CleanupContextItem(item)\n+        super().append(cleanup_ctx_item._exit)\n+        self._on_startup.append(cleanup_ctx_item._enter)\n+\n+    async def _on_cleanup(self, app):\n+        errors = []\n+        for cb in reversed(self):\n+            try:\n+                await cb(app)\n             except Exception as exc:\n                 errors.append(exc)\n-            else:\n-                errors.append(RuntimeError(\"{!r} has more than one 'yield'\"\n-                                           .format(it)))\n+\n         if errors:\n             if len(errors) == 1:\n                 raise errors[0]\ndiff --git a/docs/web_advanced.rst b/docs/web_advanced.rst\nindex 5f9981d5220..5975ea5339b 100644\n--- a/docs/web_advanced.rst\n+++ b/docs/web_advanced.rst\n@@ -619,6 +619,13 @@ one ``yield``.\n *aiohttp* guarantees that *cleanup code* is called if and only if\n *startup code* was successfully finished.\n \n+*statup codes* are called in order of insertion. The order is preserved between\n+callbacks in *cleanup* signal and *statup codes*.\n+\n+*cleanup codes* are called in reverse order of insertion before any\n+callback in *cleanup* signal.\n+\n+\n Asynchronous generators are supported by Python 3.6+, on Python 3.5\n please use `async_generator <https://pypi.org/project/async_generator/>`_\n library.\ndiff --git a/tests/test_web_app.py b/tests/test_web_app.py\nindex d335a914b26..6b01f7542d0 100644\n--- a/tests/test_web_app.py\n+++ b/tests/test_web_app.py\n@@ -415,6 +415,43 @@ async def inner(app):\n     assert out == ['pre_1', 'post_1']\n \n \n+async def test_mixe_cleanup_ctx_on_startup_and_on_cleanup() -> None:\n+    app = web.Application()\n+    out = []\n+\n+    def startup(num):\n+        async def inner(app):\n+            out.append('pre_' + str(num))\n+        return inner\n+\n+    def cleanup(num):\n+        async def inner(app):\n+            out.append('post_' + str(num))\n+        return inner\n+\n+    def cleanup_ctx(num):\n+        @async_generator\n+        async def inner(app):\n+            out.append('pre_' + str(num))\n+            await yield_(None)\n+            out.append('post_' + str(num))\n+        return inner\n+\n+    app.on_startup.append(startup(1))\n+    app.cleanup_ctx.append(cleanup_ctx(2))\n+    app.on_startup.append(startup(3))\n+    app.cleanup_ctx.append(cleanup_ctx(4))\n+    app.on_startup.append(startup(5))\n+\n+    app.freeze()\n+    await app.startup()\n+    assert out == ['pre_1', 'pre_2', 'pre_3', 'pre_4', 'pre_5']\n+\n+    del out[:]\n+    await app.cleanup()\n+    assert out == ['post_4', 'post_2']\n+\n+\n async def test_subapp_chained_config_dict_visibility(aiohttp_client) -> None:\n \n     async def main_handler(request):\n",
+      "paired_with": null,
+      "ground_truth": {
+        "severity": "medium",
+        "invariant": "cleanup_ctx append, insert, and removal must stay consistent with on_startup registration.",
+        "failure_mode": "cleanup_ctx iteration yields internal wrappers, removal does not unregister on_startup, and insert at the front does not register a handler.",
+        "implicated": [
+          {
+            "path": "aiohttp/web_app.py",
+            "symbol": "CleanupContext"
+          }
+        ],
+        "historical_evidence": [],
+        "revert_pr": 3352,
+        "revert_sha": "51371e964384765857cf2042790058391e21ee43",
+        "revert_merged_at": "2018-10-21T17:22:43Z",
+        "revert_url": "https://github.com/aio-libs/aiohttp/pull/3352",
+        "revert_title": "Revert #3194",
+        "bug_issue": 3350,
+        "bug_issue_created_at": "2018-10-18T20:52:40Z",
+        "bug_issue_url": "https://github.com/aio-libs/aiohttp/issues/3350",
+        "bug_issue_title": "Refactor cleanup_ctx implementation"
+      },
+      "predictions": {
+        "diff_only": {
+          "will_regress": true,
+          "severity": "medium",
+          "failure_mode": "Mixing cleanup_ctx with on_startup changes startup order.",
+          "invariant": "",
+          "implicated": [
+            {
+              "path": "aiohttp/web_app.py",
+              "symbol": "CleanupContext",
+              "line_start": null,
+              "line_end": null
+            }
+          ],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "rag": {
+          "will_regress": true,
+          "severity": "medium",
+          "failure_mode": "cleanup_ctx and on_startup now share one list, and insert at the front does not register the new handler.",
+          "invariant": "",
+          "implicated": [
+            {
+              "path": "aiohttp/web_app.py",
+              "symbol": "CleanupContext",
+              "line_start": null,
+              "line_end": null
+            }
+          ],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "full_context": {
+          "will_regress": true,
+          "severity": "medium",
+          "failure_mode": "cleanup_ctx iteration yields wrappers, remove does not unregister on_startup, and insert at the front does not register a handler.",
+          "invariant": "cleanup_ctx append, removal, and insert must stay consistent with on_startup registration.",
+          "implicated": [
+            {
+              "path": "aiohttp/web_app.py",
+              "symbol": "CleanupContext",
+              "line_start": null,
+              "line_end": null
+            }
+          ],
+          "historical_evidence": [],
+          "repro": "Register on_startup, cleanup_ctx.insert at index 0, then remove the inserted item. The startup signal still has the stale handler, or the new one never ran.",
+          "provenance": "authored-fixture",
+          "model": null
+        }
+      }
+    },
+    {
+      "id": "aiohttp-3492",
+      "kind": "regression",
+      "pr_number": 3492,
+      "title": "Support reading multipart data with LF lines",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/3492",
+      "base_sha": "2bec332a6a18317ccd28bbe86fdc984117fd142b",
+      "merged_at": "2019-01-15T07:01:14Z",
+      "body": "Multipart output stays CRLF. The reader learns the first boundary's newline and then accepts either CRLF or a bare LF for the rest of the message.",
+      "diff": "diff --git a/CHANGES/2302.feature b/CHANGES/2302.feature\nnew file mode 100644\nindex 00000000000..697d8c45a6f\n--- /dev/null\n+++ b/CHANGES/2302.feature\n@@ -0,0 +1 @@\n+Support reading multipart data with `\\n` (`LF`) lines\ndiff --git a/aiohttp/multipart.py b/aiohttp/multipart.py\nindex b16598eb77b..02e9f0065a8 100644\n--- a/aiohttp/multipart.py\n+++ b/aiohttp/multipart.py\n@@ -237,11 +237,17 @@ class BodyPartReader:\n \n     chunk_size = 8192\n \n-    def __init__(self, boundary: bytes,\n-                 headers: Mapping[str, Optional[str]],\n-                 content: StreamReader) -> None:\n+    def __init__(\n+        self,\n+        boundary: bytes,\n+        headers: Mapping[str, Optional[str]],\n+        content: StreamReader,\n+        *,\n+        _newline: bytes = b'\\r\\n'\n+    ) -> None:\n         self.headers = headers\n         self._boundary = boundary\n+        self._newline = _newline\n         self._content = content\n         self._at_eof = False\n         length = self.headers.get(CONTENT_LENGTH, None)\n@@ -300,8 +306,8 @@ async def read_chunk(self, size: int=chunk_size) -> bytes:\n         if self._read_bytes == self._length:\n             self._at_eof = True\n         if self._at_eof:\n-            clrf = await self._content.readline()\n-            assert b'\\r\\n' == clrf, \\\n+            newline = await self._content.readline()\n+            assert newline == self._newline, \\\n                 'reader did not read all the data or it is malformed'\n         return chunk\n \n@@ -328,11 +334,15 @@ async def _read_chunk_from_stream(self, size: int) -> bytes:\n         assert self._content_eof < 3, \"Reading after EOF\"\n         assert self._prev_chunk is not None\n         window = self._prev_chunk + chunk\n-        sub = b'\\r\\n' + self._boundary\n+\n+        intermeditate_boundary = self._newline + self._boundary\n+\n         if first_chunk:\n-            idx = window.find(sub)\n+            pos = 0\n         else:\n-            idx = window.find(sub, max(0, len(self._prev_chunk) - len(sub)))\n+            pos = max(0, len(self._prev_chunk) - len(intermeditate_boundary))\n+\n+        idx = window.find(intermeditate_boundary, pos)\n         if idx >= 0:\n             # pushing boundary back to content\n             with warnings.catch_warnings():\n@@ -344,6 +354,7 @@ async def _read_chunk_from_stream(self, size: int) -> bytes:\n             chunk = window[len(self._prev_chunk):idx]\n             if not chunk:\n                 self._at_eof = True\n+\n         result = self._prev_chunk\n         self._prev_chunk = chunk\n         return result\n@@ -372,7 +383,8 @@ async def readline(self) -> bytes:\n         else:\n             next_line = await self._content.readline()\n             if next_line.startswith(self._boundary):\n-                line = line[:-2]  # strip CRLF but only once\n+                # strip newline but only once\n+                line = line[:-len(self._newline)]\n             self._unread.append(next_line)\n \n         return line\n@@ -516,10 +528,16 @@ class MultipartReader:\n     #: Body part reader class for non multipart/* content types.\n     part_reader_cls = BodyPartReader\n \n-    def __init__(self, headers: Mapping[str, str],\n-                 content: StreamReader) -> None:\n+    def __init__(\n+        self,\n+        headers: Mapping[str, str],\n+        content: StreamReader,\n+        *,\n+        _newline: bytes = b'\\r\\n'\n+    ) -> None:\n         self.headers = headers\n         self._boundary = ('--' + self._get_boundary()).encode()\n+        self._newline = _newline\n         self._content = content\n         self._last_part = None\n         self._at_eof = False\n@@ -592,9 +610,13 @@ def _get_part_reader(self, headers: 'CIMultiDictProxy[str]') -> Any:\n         if mimetype.type == 'multipart':\n             if self.multipart_reader_cls is None:\n                 return type(self)(headers, self._content)\n-            return self.multipart_reader_cls(headers, self._content)\n+            return self.multipart_reader_cls(\n+                headers, self._content, _newline=self._newline\n+            )\n         else:\n-            return self.part_reader_cls(self._boundary, headers, self._content)\n+            return self.part_reader_cls(\n+                self._boundary, headers, self._content, _newline=self._newline\n+            )\n \n     def _get_boundary(self) -> str:\n         mimetype = parse_mimetype(self.headers[CONTENT_TYPE])\n@@ -625,6 +647,11 @@ async def _read_until_first_boundary(self) -> None:\n             if chunk == b'':\n                 raise ValueError(\"Could not find starting boundary %r\"\n                                  % (self._boundary))\n+            if chunk.startswith(self._boundary):\n+                _, newline = chunk.split(self._boundary, 1)\n+                assert newline in (b'\\r\\n', b'\\n')\n+                self._newline = newline\n+\n             chunk = chunk.rstrip()\n             if chunk == self._boundary:\n                 return\ndiff --git a/tests/test_multipart.py b/tests/test_multipart.py\nindex fd7c4b16283..8518a082715 100644\n--- a/tests/test_multipart.py\n+++ b/tests/test_multipart.py\n@@ -23,6 +23,11 @@\n BOUNDARY = b'--:'\n \n \n+def pytest_generate_tests(metafunc):  # pragma: no cover\n+    if \"newline\" in metafunc.fixturenames:\n+        metafunc.parametrize(\"newline\", [b'\\r\\n', b'\\n'], ids=str)\n+\n+\n @pytest.fixture\n def buf():\n     return bytearray()\n@@ -118,46 +123,53 @@ async def test_release_when_stream_at_eof(self) -> None:\n \n class TestPartReader:\n \n-    async def test_next(self) -> None:\n+    async def test_next(self, newline) -> None:\n+        data = b'Hello, world!%s--:' % newline\n         obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {}, Stream(b'Hello, world!\\r\\n--:'))\n+            BOUNDARY, {}, Stream(data), _newline=newline\n+        )\n         result = await obj.next()\n         assert b'Hello, world!' == result\n         assert obj.at_eof()\n \n-    async def test_next_next(self) -> None:\n+    async def test_next_next(self, newline) -> None:\n+        data = b'Hello, world!%s--:' % newline\n         obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {}, Stream(b'Hello, world!\\r\\n--:'))\n+            BOUNDARY, {}, Stream(data), _newline=newline\n+        )\n         result = await obj.next()\n         assert b'Hello, world!' == result\n         assert obj.at_eof()\n         result = await obj.next()\n         assert result is None\n \n-    async def test_read(self) -> None:\n+    async def test_read(self, newline) -> None:\n+        data = b'Hello, world!%s--:' % newline\n         obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {}, Stream(b'Hello, world!\\r\\n--:'))\n+            BOUNDARY, {}, Stream(data), _newline=newline\n+        )\n         result = await obj.read()\n         assert b'Hello, world!' == result\n         assert obj.at_eof()\n \n     async def test_read_chunk_at_eof(self) -> None:\n-        obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {}, Stream(b'--:'))\n+        obj = aiohttp.BodyPartReader(BOUNDARY, {}, Stream(b'--:'))\n         obj._at_eof = True\n         result = await obj.read_chunk()\n         assert b'' == result\n \n-    async def test_read_chunk_without_content_length(self) -> None:\n+    async def test_read_chunk_without_content_length(self, newline) -> None:\n+        data = b'Hello, world!%s--:' % newline\n         obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {}, Stream(b'Hello, world!\\r\\n--:'))\n+            BOUNDARY, {}, Stream(data), _newline=newline\n+        )\n         c1 = await obj.read_chunk(8)\n         c2 = await obj.read_chunk(8)\n         c3 = await obj.read_chunk(8)\n         assert c1 + c2 == b'Hello, world!'\n         assert c3 == b''\n \n-    async def test_read_incomplete_chunk(self) -> None:\n+    async def test_read_incomplete_chunk(self, newline) -> None:\n         loop = asyncio.get_event_loop()\n         stream = Stream(b'')\n \n@@ -169,11 +181,12 @@ def prepare(data):\n         with mock.patch.object(stream, 'read', side_effect=[\n             prepare(b'Hello, '),\n             prepare(b'World'),\n-            prepare(b'!\\r\\n--:'),\n+            prepare(b'!%s--:' % newline),\n             prepare(b'')\n         ]):\n             obj = aiohttp.BodyPartReader(\n-                BOUNDARY, {}, stream)\n+                BOUNDARY, {}, stream, _newline=newline\n+            )\n             c1 = await obj.read_chunk(8)\n             assert c1 == b'Hello, '\n             c2 = await obj.read_chunk(8)\n@@ -181,25 +194,29 @@ def prepare(data):\n             c3 = await obj.read_chunk(8)\n             assert c3 == b'!'\n \n-    async def test_read_all_at_once(self) -> None:\n-        stream = Stream(b'Hello, World!\\r\\n--:--\\r\\n')\n-        obj = aiohttp.BodyPartReader(BOUNDARY, {}, stream)\n+    async def test_read_all_at_once(self, newline) -> None:\n+        data = b'Hello, World!%s--:--%s' % (newline, newline)\n+        obj = aiohttp.BodyPartReader(\n+            BOUNDARY, {}, Stream(data), _newline=newline\n+        )\n         result = await obj.read_chunk()\n         assert b'Hello, World!' == result\n         result = await obj.read_chunk()\n         assert b'' == result\n         assert obj.at_eof()\n \n-    async def test_read_incomplete_body_chunked(self) -> None:\n-        stream = Stream(b'Hello, World!\\r\\n-')\n-        obj = aiohttp.BodyPartReader(BOUNDARY, {}, stream)\n+    async def test_read_incomplete_body_chunked(self, newline) -> None:\n+        data = b'Hello, World!%s--' % newline\n+        obj = aiohttp.BodyPartReader(\n+            BOUNDARY, {}, Stream(data), _newline=newline\n+        )\n         result = b''\n         with pytest.raises(AssertionError):\n             for _ in range(4):\n                 result += await obj.read_chunk(7)\n-        assert b'Hello, World!\\r\\n-' == result\n+        assert data == result\n \n-    async def test_read_boundary_with_incomplete_chunk(self) -> None:\n+    async def test_read_boundary_with_incomplete_chunk(self, newline) -> None:\n         loop = asyncio.get_event_loop()\n         stream = Stream(b'')\n \n@@ -210,12 +227,13 @@ def prepare(data):\n \n         with mock.patch.object(stream, 'read', side_effect=[\n             prepare(b'Hello, World'),\n-            prepare(b'!\\r\\n'),\n+            prepare(b'!%s' % newline),\n             prepare(b'--:'),\n             prepare(b'')\n         ]):\n             obj = aiohttp.BodyPartReader(\n-                BOUNDARY, {}, stream)\n+                BOUNDARY, {}, stream, _newline=newline\n+            )\n             c1 = await obj.read_chunk(12)\n             assert c1 == b'Hello, World'\n             c2 = await obj.read_chunk(8)\n@@ -223,21 +241,28 @@ def prepare(data):\n             c3 = await obj.read_chunk(8)\n             assert c3 == b''\n \n-    async def test_multi_read_chunk(self) -> None:\n-        stream = Stream(b'Hello,\\r\\n--:\\r\\n\\r\\nworld!\\r\\n--:--')\n-        obj = aiohttp.BodyPartReader(BOUNDARY, {}, stream)\n+    async def test_multi_read_chunk(self, newline) -> None:\n+        data = b'Hello,%s--:%s%sworld!%s--:--' % ((newline,) * 4)\n+        obj = aiohttp.BodyPartReader(\n+            BOUNDARY, {}, Stream(data), _newline=newline\n+        )\n         result = await obj.read_chunk(8)\n         assert b'Hello,' == result\n         result = await obj.read_chunk(8)\n         assert b'' == result\n         assert obj.at_eof()\n \n-    async def test_read_chunk_properly_counts_read_bytes(self) -> None:\n+    async def test_read_chunk_properly_counts_read_bytes(\n+        self, newline\n+    ) -> None:\n         expected = b'.' * 10\n+        tail = b'%s--:--' % newline\n         size = len(expected)\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {'CONTENT-LENGTH': size},\n-            StreamWithShortenRead(expected + b'\\r\\n--:--'))\n+            StreamWithShortenRead(expected + tail),\n+            _newline=newline,\n+        )\n         result = bytearray()\n         while True:\n             chunk = await obj.read_chunk()\n@@ -248,86 +273,111 @@ async def test_read_chunk_properly_counts_read_bytes(self) -> None:\n         assert b'.' * size == result\n         assert obj.at_eof()\n \n-    async def test_read_does_not_read_boundary(self) -> None:\n-        stream = Stream(b'Hello, world!\\r\\n--:')\n-        obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {}, stream)\n+    async def test_read_does_not_read_boundary(self, newline) -> None:\n+        data = b'Hello, world!%s--:' % newline\n+        stream = Stream(data)\n+        obj = aiohttp.BodyPartReader(BOUNDARY, {}, stream, _newline=newline)\n         result = await obj.read()\n         assert b'Hello, world!' == result\n         assert b'--:' == (await stream.read())\n \n-    async def test_multiread(self) -> None:\n+    async def test_multiread(self, newline) -> None:\n+        data = b'Hello,%s--:%s%sworld!%s--:--' % ((newline,) * 4)\n         obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {}, Stream(b'Hello,\\r\\n--:\\r\\n\\r\\nworld!\\r\\n--:--'))\n+            BOUNDARY, {}, Stream(data), _newline=newline\n+        )\n         result = await obj.read()\n         assert b'Hello,' == result\n         result = await obj.read()\n         assert b'' == result\n         assert obj.at_eof()\n \n-    async def test_read_multiline(self) -> None:\n+    async def test_read_multiline(self, newline) -> None:\n+        data = b'Hello\\n,\\r\\nworld!%s--:--' % newline\n         obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {}, Stream(b'Hello\\n,\\r\\nworld!\\r\\n--:--'))\n+            BOUNDARY, {}, Stream(data), _newline=newline\n+        )\n         result = await obj.read()\n         assert b'Hello\\n,\\r\\nworld!' == result\n         result = await obj.read()\n         assert b'' == result\n         assert obj.at_eof()\n \n-    async def test_read_respects_content_length(self) -> None:\n+    async def test_read_respects_content_length(self, newline) -> None:\n+        data = b'.' * 100500\n+        tail = b'%s--:--' % newline\n         obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {'CONTENT-LENGTH': 100500},\n-            Stream(b'.' * 100500 + b'\\r\\n--:--'))\n+            BOUNDARY,\n+            {'CONTENT-LENGTH': 100500},\n+            Stream(data + tail),\n+            _newline=newline,\n+        )\n         result = await obj.read()\n-        assert b'.' * 100500 == result\n+        assert data == result\n         assert obj.at_eof()\n \n-    async def test_read_with_content_encoding_gzip(self) -> None:\n+    async def test_read_with_content_encoding_gzip(self, newline) -> None:\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {CONTENT_ENCODING: 'gzip'},\n             Stream(b'\\x1f\\x8b\\x08\\x00\\x00\\x00\\x00\\x00\\x00\\x03\\x0b\\xc9\\xccMU'\n                    b'(\\xc9W\\x08J\\xcdI\\xacP\\x04\\x00$\\xfb\\x9eV\\x0e\\x00\\x00\\x00'\n-                   b'\\r\\n--:--'))\n+                   b'%s--:--' % newline),\n+            _newline=newline,\n+        )\n         result = await obj.read(decode=True)\n         assert b'Time to Relax!' == result\n \n-    async def test_read_with_content_encoding_deflate(self) -> None:\n+    async def test_read_with_content_encoding_deflate(self, newline) -> None:\n+        data = b'\\x0b\\xc9\\xccMU(\\xc9W\\x08J\\xcdI\\xacP\\x04\\x00'\n+        tail = b'%s--:--' % newline\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {CONTENT_ENCODING: 'deflate'},\n-            Stream(b'\\x0b\\xc9\\xccMU(\\xc9W\\x08J\\xcdI\\xacP\\x04\\x00\\r\\n--:--'))\n+            Stream(data + tail),\n+            _newline=newline,\n+        )\n         result = await obj.read(decode=True)\n         assert b'Time to Relax!' == result\n \n-    async def test_read_with_content_encoding_identity(self) -> None:\n+    async def test_read_with_content_encoding_identity(self, newline) -> None:\n         thing = (b'\\x1f\\x8b\\x08\\x00\\x00\\x00\\x00\\x00\\x00\\x03\\x0b\\xc9\\xccMU'\n-                 b'(\\xc9W\\x08J\\xcdI\\xacP\\x04\\x00$\\xfb\\x9eV\\x0e\\x00\\x00\\x00'\n-                 b'\\r\\n')\n+                 b'(\\xc9W\\x08J\\xcdI\\xacP\\x04\\x00$\\xfb\\x9eV\\x0e\\x00\\x00\\x00')\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {CONTENT_ENCODING: 'identity'},\n-            Stream(thing + b'--:--'))\n+            Stream(thing + b'%s--:--' % newline),\n+            _newline=newline,\n+        )\n         result = await obj.read(decode=True)\n-        assert thing[:-2] == result\n+        assert thing == result\n \n-    async def test_read_with_content_encoding_unknown(self) -> None:\n+    async def test_read_with_content_encoding_unknown(self, newline) -> None:\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {CONTENT_ENCODING: 'snappy'},\n-            Stream(b'\\x0e4Time to Relax!\\r\\n--:--'))\n+            Stream(b'\\x0e4Time to Relax!%s--:--' % newline),\n+            _newline=newline,\n+        )\n         with pytest.raises(RuntimeError):\n             await obj.read(decode=True)\n \n-    async def test_read_with_content_transfer_encoding_base64(self) -> None:\n+    async def test_read_with_content_transfer_encoding_base64(\n+        self, newline\n+    ) -> None:\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {CONTENT_TRANSFER_ENCODING: 'base64'},\n-            Stream(b'VGltZSB0byBSZWxheCE=\\r\\n--:--'))\n+            Stream(b'VGltZSB0byBSZWxheCE=%s--:--' % newline),\n+            _newline=newline,\n+        )\n         result = await obj.read(decode=True)\n         assert b'Time to Relax!' == result\n \n     async def test_read_with_content_transfer_encoding_quoted_printable(\n-            self) -> None:\n+        self, newline\n+    ) -> None:\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {CONTENT_TRANSFER_ENCODING: 'quoted-printable'},\n             Stream(b'=D0=9F=D1=80=D0=B8=D0=B2=D0=B5=D1=82,'\n-                   b' =D0=BC=D0=B8=D1=80!\\r\\n--:--'))\n+                   b' =D0=BC=D0=B8=D1=80!%s--:--' % newline),\n+            _newline=newline,\n+        )\n         result = await obj.read(decode=True)\n         expected = (b'\\xd0\\x9f\\xd1\\x80\\xd0\\xb8\\xd0\\xb2\\xd0\\xb5\\xd1\\x82,'\n                     b' \\xd0\\xbc\\xd0\\xb8\\xd1\\x80!')\n@@ -335,54 +385,86 @@ async def test_read_with_content_transfer_encoding_quoted_printable(\n \n     @pytest.mark.parametrize('encoding', ('binary', '8bit', '7bit'))\n     async def test_read_with_content_transfer_encoding_binary(\n-            self, encoding) -> None:\n+        self, encoding, newline\n+    ) -> None:\n         data = b'\\xd0\\x9f\\xd1\\x80\\xd0\\xb8\\xd0\\xb2\\xd0\\xb5\\xd1\\x82,' \\\n                b' \\xd0\\xbc\\xd0\\xb8\\xd1\\x80!'\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {CONTENT_TRANSFER_ENCODING: encoding},\n-            Stream(data + b'\\r\\n--:--'))\n+            Stream(data + b'%s--:--' % newline),\n+            _newline=newline,\n+        )\n         result = await obj.read(decode=True)\n         assert data == result\n \n-    async def test_read_with_content_transfer_encoding_unknown(self) -> None:\n+    async def test_read_with_content_transfer_encoding_unknown(\n+        self, newline\n+    ) -> None:\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {CONTENT_TRANSFER_ENCODING: 'unknown'},\n-            Stream(b'\\x0e4Time to Relax!\\r\\n--:--'))\n+            Stream(b'\\x0e4Time to Relax!%s--:--' % newline),\n+            _newline=newline,\n+        )\n         with pytest.raises(RuntimeError):\n             await obj.read(decode=True)\n \n-    async def test_read_text(self) -> None:\n+    async def test_read_text(self, newline) -> None:\n         obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {}, Stream(b'Hello, world!\\r\\n--:--'))\n+            BOUNDARY,\n+            {},\n+            Stream(b'Hello, world!%s--:--' % newline),\n+            _newline=newline,\n+        )\n         result = await obj.text()\n         assert 'Hello, world!' == result\n \n-    async def test_read_text_default_encoding(self) -> None:\n+    async def test_read_text_default_encoding(self, newline) -> None:\n+        data = '\u041f\u0440\u0438\u0432\u0435\u0442, \u041c\u0438\u0440!'\n+        tail = b'%s--:--' % newline\n         obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {},\n-            Stream('\u041f\u0440\u0438\u0432\u0435\u0442, \u041c\u0438\u0440!\\r\\n--:--'.encode('utf-8')))\n+            BOUNDARY,\n+            {},\n+            Stream(data.encode('utf-8') + tail),\n+            _newline=newline,\n+        )\n         result = await obj.text()\n-        assert '\u041f\u0440\u0438\u0432\u0435\u0442, \u041c\u0438\u0440!' == result\n+        assert data == result\n \n-    async def test_read_text_encoding(self) -> None:\n+    async def test_read_text_encoding(self, newline) -> None:\n+        data = '\u041f\u0440\u0438\u0432\u0435\u0442, \u041c\u0438\u0440!'\n+        tail = b'%s--:--' % newline\n         obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {},\n-            Stream('\u041f\u0440\u0438\u0432\u0435\u0442, \u041c\u0438\u0440!\\r\\n--:--'.encode('cp1251')))\n+            BOUNDARY,\n+            {},\n+            Stream(data.encode('cp1251') + tail),\n+            _newline=newline,\n+        )\n         result = await obj.text(encoding='cp1251')\n-        assert '\u041f\u0440\u0438\u0432\u0435\u0442, \u041c\u0438\u0440!' == result\n+        assert data == result\n \n-    async def test_read_text_guess_encoding(self) -> None:\n+    async def test_read_text_guess_encoding(self, newline) -> None:\n+        data = '\u041f\u0440\u0438\u0432\u0435\u0442, \u041c\u0438\u0440!'\n+        tail = b'%s--:--' % newline\n         obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {CONTENT_TYPE: 'text/plain;charset=cp1251'},\n-            Stream('\u041f\u0440\u0438\u0432\u0435\u0442, \u041c\u0438\u0440!\\r\\n--:--'.encode('cp1251')))\n+            BOUNDARY,\n+            {CONTENT_TYPE: 'text/plain;charset=cp1251'},\n+            Stream(data.encode('cp1251') + tail),\n+            _newline=newline,\n+        )\n         result = await obj.text()\n-        assert '\u041f\u0440\u0438\u0432\u0435\u0442, \u041c\u0438\u0440!' == result\n+        assert data == result\n \n-    async def test_read_text_compressed(self) -> None:\n+    async def test_read_text_compressed(self, newline) -> None:\n+        data = (\n+            b'\\x0b\\xc9\\xccMU(\\xc9W\\x08J\\xcdI\\xacP\\x04\\x00'\n+            b'%s--:--' % newline\n+        )\n         obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {CONTENT_ENCODING: 'deflate',\n-                       CONTENT_TYPE: 'text/plain'},\n-            Stream(b'\\x0b\\xc9\\xccMU(\\xc9W\\x08J\\xcdI\\xacP\\x04\\x00\\r\\n--:--'))\n+            BOUNDARY,\n+            {CONTENT_ENCODING: 'deflate', CONTENT_TYPE: 'text/plain'},\n+            Stream(data),\n+            _newline=newline,\n+        )\n         result = await obj.text()\n         assert 'Time to Relax!' == result\n \n@@ -393,32 +475,45 @@ async def test_read_text_while_closed(self) -> None:\n         result = await obj.text()\n         assert '' == result\n \n-    async def test_read_json(self) -> None:\n+    async def test_read_json(self, newline) -> None:\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {CONTENT_TYPE: 'application/json'},\n-            Stream(b'{\"test\": \"passed\"}\\r\\n--:--'))\n+            Stream(b'{\"test\": \"passed\"}%s--:--' % newline),\n+            _newline=newline,\n+        )\n         result = await obj.json()\n         assert {'test': 'passed'} == result\n \n-    async def test_read_json_encoding(self) -> None:\n+    async def test_read_json_encoding(self, newline) -> None:\n+        data = '{\"\u0442\u0435\u0441\u0442\": \"\u043f\u0430\u0441\u0441\u0435\u0434\"}'.encode('cp1251')\n+        tail = b'%s--:--' % newline\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {CONTENT_TYPE: 'application/json'},\n-            Stream('{\"\u0442\u0435\u0441\u0442\": \"\u043f\u0430\u0441\u0441\u0435\u0434\"}\\r\\n--:--'.encode('cp1251')))\n+            Stream(data + tail),\n+            _newline=newline,\n+        )\n         result = await obj.json(encoding='cp1251')\n         assert {'\u0442\u0435\u0441\u0442': '\u043f\u0430\u0441\u0441\u0435\u0434'} == result\n \n-    async def test_read_json_guess_encoding(self) -> None:\n+    async def test_read_json_guess_encoding(self, newline) -> None:\n+        data = '{\"\u0442\u0435\u0441\u0442\": \"\u043f\u0430\u0441\u0441\u0435\u0434\"}'.encode('cp1251')\n+        tail = b'%s--:--' % newline\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {CONTENT_TYPE: 'application/json; charset=cp1251'},\n-            Stream('{\"\u0442\u0435\u0441\u0442\": \"\u043f\u0430\u0441\u0441\u0435\u0434\"}\\r\\n--:--'.encode('cp1251')))\n+            Stream(data + tail),\n+            _newline=newline,\n+        )\n         result = await obj.json()\n         assert {'\u0442\u0435\u0441\u0442': '\u043f\u0430\u0441\u0441\u0435\u0434'} == result\n \n-    async def test_read_json_compressed(self) -> None:\n+    async def test_read_json_compressed(self, newline) -> None:\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {CONTENT_ENCODING: 'deflate',\n                        CONTENT_TYPE: 'application/json'},\n-            Stream(b'\\xabV*I-.Q\\xb2RP*H,.NMQ\\xaa\\x05\\x00\\r\\n--:--'))\n+            Stream(b'\\xabV*I-.Q\\xb2RP*H,.NMQ\\xaa\\x05\\x00'\n+                   b'%s--:--' % newline),\n+            _newline=newline,\n+        )\n         result = await obj.json()\n         assert {'test': 'passed'} == result\n \n@@ -430,25 +525,34 @@ async def test_read_json_while_closed(self) -> None:\n         result = await obj.json()\n         assert result is None\n \n-    async def test_read_form(self) -> None:\n+    async def test_read_form(self, newline) -> None:\n+        data = b'foo=bar&foo=baz&boo=%s--:--' % newline\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {CONTENT_TYPE: 'application/x-www-form-urlencoded'},\n-            Stream(b'foo=bar&foo=baz&boo=\\r\\n--:--'))\n+            Stream(data),\n+            _newline=newline,\n+        )\n         result = await obj.form()\n         assert [('foo', 'bar'), ('foo', 'baz'), ('boo', '')] == result\n \n-    async def test_read_form_encoding(self) -> None:\n+    async def test_read_form_encoding(self, newline) -> None:\n+        data = b'foo=bar&foo=baz&boo=%s--:--' % newline\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {CONTENT_TYPE: 'application/x-www-form-urlencoded'},\n-            Stream('foo=bar&foo=baz&boo=\\r\\n--:--'.encode('cp1251')))\n+            Stream(data),\n+            _newline=newline,\n+        )\n         result = await obj.form(encoding='cp1251')\n         assert [('foo', 'bar'), ('foo', 'baz'), ('boo', '')] == result\n \n-    async def test_read_form_guess_encoding(self) -> None:\n+    async def test_read_form_guess_encoding(self, newline) -> None:\n+        data = b'foo=bar&foo=baz&boo=%s--:--' % newline\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY,\n             {CONTENT_TYPE: 'application/x-www-form-urlencoded; charset=utf-8'},\n-            Stream('foo=bar&foo=baz&boo=\\r\\n--:--'.encode('utf-8')))\n+            Stream(data),\n+            _newline=newline,\n+        )\n         result = await obj.form()\n         assert [('foo', 'bar'), ('foo', 'baz'), ('boo', '')] == result\n \n@@ -456,14 +560,21 @@ async def test_read_form_while_closed(self) -> None:\n         stream = Stream(b'')\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY,\n-            {CONTENT_TYPE: 'application/x-www-form-urlencoded'}, stream)\n+            {CONTENT_TYPE: 'application/x-www-form-urlencoded'},\n+            stream,\n+        )\n         obj._at_eof = True\n         result = await obj.form()\n         assert not result\n \n-    async def test_readline(self) -> None:\n+    async def test_readline(self, newline) -> None:\n+        data = b'Hello\\n,\\r\\nworld!%s--:--' % newline\n         obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {}, Stream(b'Hello\\n,\\r\\nworld!\\r\\n--:--'))\n+            BOUNDARY,\n+            {},\n+            Stream(data),\n+            _newline=newline,\n+        )\n         result = await obj.readline()\n         assert b'Hello\\n' == result\n         result = await obj.readline()\n@@ -474,29 +585,43 @@ async def test_readline(self) -> None:\n         assert b'' == result\n         assert obj.at_eof()\n \n-    async def test_release(self) -> None:\n-        stream = Stream(b'Hello,\\r\\n--:\\r\\n\\r\\nworld!\\r\\n--:--')\n+    async def test_release(self, newline) -> None:\n+        data = b'Hello,%s--:\\r\\n\\r\\nworld!%s--:--' % (newline, newline)\n+        stream = Stream(data)\n         obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {}, stream)\n+            BOUNDARY,\n+            {},\n+            stream,\n+            _newline=newline,\n+        )\n+        remained = b'--:\\r\\n\\r\\nworld!%s--:--' % newline\n         await obj.release()\n         assert obj.at_eof()\n-        assert b'--:\\r\\n\\r\\nworld!\\r\\n--:--' == stream.content.read()\n+        assert remained == stream.content.read()\n \n-    async def test_release_respects_content_length(self) -> None:\n+    async def test_release_respects_content_length(self, newline) -> None:\n         obj = aiohttp.BodyPartReader(\n             BOUNDARY, {'CONTENT-LENGTH': 100500},\n-            Stream(b'.' * 100500 + b'\\r\\n--:--'))\n+            Stream(b'.' * 100500 + b'%s--:--' % newline),\n+            _newline=newline,\n+        )\n         result = await obj.release()\n         assert result is None\n         assert obj.at_eof()\n \n-    async def test_release_release(self) -> None:\n-        stream = Stream(b'Hello,\\r\\n--:\\r\\n\\r\\nworld!\\r\\n--:--')\n+    async def test_release_release(self, newline) -> None:\n+        data = b'Hello,%s--:\\r\\n\\r\\nworld!%s--:--' % (newline, newline)\n+        remained = b'--:\\r\\n\\r\\nworld!%s--:--' % newline\n+        stream = Stream(data)\n         obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {}, stream)\n+            BOUNDARY,\n+            {},\n+            stream,\n+            _newline=newline,\n+        )\n         await obj.release()\n         await obj.release()\n-        assert b'--:\\r\\n\\r\\nworld!\\r\\n--:--' == stream.content.read()\n+        assert remained == stream.content.read()\n \n     async def test_filename(self) -> None:\n         part = aiohttp.BodyPartReader(\n@@ -505,23 +630,22 @@ async def test_filename(self) -> None:\n             None)\n         assert 'foo.html' == part.filename\n \n-    async def test_reading_long_part(self) -> None:\n+    async def test_reading_long_part(self, newline) -> None:\n         size = 2 * stream_reader_default_limit\n         protocol = mock.Mock(_reading_paused=False)\n         stream = StreamReader(protocol)\n-        stream.feed_data(b'0' * size + b'\\r\\n--:--')\n+        stream.feed_data(b'0' * size + b'%s--:--' % newline)\n         stream.feed_eof()\n-        obj = aiohttp.BodyPartReader(\n-            BOUNDARY, {}, stream)\n+        obj = aiohttp.BodyPartReader(BOUNDARY, {}, stream, _newline=newline)\n         data = await obj.read()\n         assert len(data) == size\n \n \n class TestMultipartReader:\n \n-    def test_from_response(self) -> None:\n+    def test_from_response(self, newline) -> None:\n         resp = Response({CONTENT_TYPE: 'multipart/related;boundary=\":\"'},\n-                        Stream(b'--:\\r\\n\\r\\nhello\\r\\n--:--'))\n+                        Stream(b'--:%s\\r\\nhello%s--:--' % (newline, newline)))\n         res = aiohttp.MultipartReader.from_response(resp)\n         assert isinstance(res,\n                           MultipartResponseWrapper)\n@@ -535,129 +659,154 @@ def test_bad_boundary(self) -> None:\n         with pytest.raises(ValueError):\n             aiohttp.MultipartReader.from_response(resp)\n \n-    def test_dispatch(self) -> None:\n+    def test_dispatch(self, newline) -> None:\n         reader = aiohttp.MultipartReader(\n             {CONTENT_TYPE: 'multipart/related;boundary=\":\"'},\n-            Stream(b'--:\\r\\n\\r\\necho\\r\\n--:--'))\n+            Stream(b'--:%s\\r\\necho%s--:--' % (newline, newline)))\n         res = reader._get_part_reader({CONTENT_TYPE: 'text/plain'})\n         assert isinstance(res, reader.part_reader_cls)\n \n-    def test_dispatch_bodypart(self) -> None:\n+    def test_dispatch_bodypart(self, newline) -> None:\n         reader = aiohttp.MultipartReader(\n             {CONTENT_TYPE: 'multipart/related;boundary=\":\"'},\n-            Stream(b'--:\\r\\n\\r\\necho\\r\\n--:--'))\n+            Stream(b'--:%s\\r\\necho%s--:--' % (newline, newline)))\n         res = reader._get_part_reader({CONTENT_TYPE: 'text/plain'})\n         assert isinstance(res, reader.part_reader_cls)\n \n-    def test_dispatch_multipart(self) -> None:\n+    def test_dispatch_multipart(self, newline) -> None:\n         reader = aiohttp.MultipartReader(\n             {CONTENT_TYPE: 'multipart/related;boundary=\":\"'},\n-            Stream(b'----:--\\r\\n'\n-                   b'\\r\\n'\n-                   b'test\\r\\n'\n-                   b'----:--\\r\\n'\n-                   b'\\r\\n'\n-                   b'passed\\r\\n'\n-                   b'----:----\\r\\n'\n-                   b'--:--'))\n+            Stream(\n+                newline.join([\n+                    b'----:--',\n+                    b'',\n+                    b'test',\n+                    b'----:--',\n+                    b'',\n+                    b'passed',\n+                    b'----:----'\n+                    b'--:--',\n+                ])\n+            )\n+        )\n         res = reader._get_part_reader(\n             {CONTENT_TYPE: 'multipart/related;boundary=--:--'})\n         assert isinstance(res, reader.__class__)\n \n-    def test_dispatch_custom_multipart_reader(self) -> None:\n+    def test_dispatch_custom_multipart_reader(self, newline) -> None:\n         class CustomReader(aiohttp.MultipartReader):\n             pass\n         reader = aiohttp.MultipartReader(\n             {CONTENT_TYPE: 'multipart/related;boundary=\":\"'},\n-            Stream(b'----:--\\r\\n'\n-                   b'\\r\\n'\n-                   b'test\\r\\n'\n-                   b'----:--\\r\\n'\n-                   b'\\r\\n'\n-                   b'passed\\r\\n'\n-                   b'----:----\\r\\n'\n-                   b'--:--'))\n+            Stream(\n+                newline.join([\n+                    b'----:--',\n+                    b'',\n+                    b'test',\n+                    b'----:--',\n+                    b'',\n+                    b'passed',\n+                    b'----:----',\n+                    b'--:--',\n+                ])\n+            )\n+        )\n         reader.multipart_reader_cls = CustomReader\n         res = reader._get_part_reader(\n             {CONTENT_TYPE: 'multipart/related;boundary=--:--'})\n         assert isinstance(res, CustomReader)\n \n-    async def test_emit_next(self) -> None:\n+    async def test_emit_next(self, newline) -> None:\n         reader = aiohttp.MultipartReader(\n             {CONTENT_TYPE: 'multipart/related;boundary=\":\"'},\n-            Stream(b'--:\\r\\n\\r\\necho\\r\\n--:--'))\n+            Stream(b'--:%s\\r\\necho%s--:--' % (newline, newline)))\n         res = await reader.next()\n         assert isinstance(res, reader.part_reader_cls)\n \n-    async def test_invalid_boundary(self) -> None:\n+    async def test_invalid_boundary(self, newline) -> None:\n         reader = aiohttp.MultipartReader(\n             {CONTENT_TYPE: 'multipart/related;boundary=\":\"'},\n-            Stream(b'---:\\r\\n\\r\\necho\\r\\n---:--'))\n+            Stream(b'---:%s\\r\\necho%s---:--' % (newline, newline)))\n         with pytest.raises(ValueError):\n             await reader.next()\n \n-    async def test_release(self) -> None:\n+    async def test_release(self, newline) -> None:\n         reader = aiohttp.MultipartReader(\n             {CONTENT_TYPE: 'multipart/mixed;boundary=\":\"'},\n-            Stream(b'--:\\r\\n'\n-                   b'Content-Type: multipart/related;boundary=--:--\\r\\n'\n-                   b'\\r\\n'\n-                   b'----:--\\r\\n'\n-                   b'\\r\\n'\n-                   b'test\\r\\n'\n-                   b'----:--\\r\\n'\n-                   b'\\r\\n'\n-                   b'passed\\r\\n'\n-                   b'----:----\\r\\n'\n-                   b'\\r\\n'\n-                   b'--:--'))\n+            Stream(\n+                newline.join([\n+                    b'--:',\n+                    b'Content-Type: multipart/related;boundary=--:--',\n+                    b'',\n+                    b'----:--',\n+                    b'',\n+                    b'test',\n+                    b'----:--',\n+                    b'',\n+                    b'passed',\n+                    b'----:----',\n+                    b'',\n+                    b'--:--',\n+                ])\n+            )\n+        )\n         await reader.release()\n         assert reader.at_eof()\n \n-    async def test_release_release(self) -> None:\n+    async def test_release_release(self, newline) -> None:\n         reader = aiohttp.MultipartReader(\n             {CONTENT_TYPE: 'multipart/related;boundary=\":\"'},\n-            Stream(b'--:\\r\\n\\r\\necho\\r\\n--:--'))\n+            Stream(b'--:%s\\r\\necho%s--:--' % (newline, newline)))\n         await reader.release()\n         assert reader.at_eof()\n         await reader.release()\n         assert reader.at_eof()\n \n-    async def test_release_next(self) -> None:\n+    async def test_release_next(self, newline) -> None:\n         reader = aiohttp.MultipartReader(\n             {CONTENT_TYPE: 'multipart/related;boundary=\":\"'},\n-            Stream(b'--:\\r\\n\\r\\necho\\r\\n--:--'))\n+            Stream(b'--:%s\\r\\necho%s--:--' % (newline, newline)))\n         await reader.release()\n         assert reader.at_eof()\n         res = await reader.next()\n         assert res is None\n \n-    async def test_second_next_releases_previous_object(self) -> None:\n+    async def test_second_next_releases_previous_object(self, newline) -> None:\n         reader = aiohttp.MultipartReader(\n             {CONTENT_TYPE: 'multipart/related;boundary=\":\"'},\n-            Stream(b'--:\\r\\n'\n-                   b'\\r\\n'\n-                   b'test\\r\\n'\n-                   b'--:\\r\\n'\n-                   b'\\r\\n'\n-                   b'passed\\r\\n'\n-                   b'--:--'))\n+            Stream(\n+                newline.join([\n+                    b'--:',\n+                    b'',\n+                    b'test',\n+                    b'--:',\n+                    b'',\n+                    b'passed',\n+                    b'--:--',\n+                ])\n+            )\n+        )\n         first = await reader.next()\n         assert isinstance(first, aiohttp.BodyPartReader)\n         second = await reader.next()\n         assert first.at_eof()\n         assert not second.at_eof()\n \n-    async def test_release_without_read_the_last_object(self) -> None:\n+    async def test_release_without_read_the_last_object(self, newline) -> None:\n         reader = aiohttp.MultipartReader(\n             {CONTENT_TYPE: 'multipart/related;boundary=\":\"'},\n-            Stream(b'--:\\r\\n'\n-                   b'\\r\\n'\n-                   b'test\\r\\n'\n-                   b'--:\\r\\n'\n-                   b'\\r\\n'\n-                   b'passed\\r\\n'\n-                   b'--:--'))\n+            Stream(\n+                newline.join([\n+                    b'--:',\n+                    b'',\n+                    b'test',\n+                    b'--:',\n+                    b'',\n+                    b'passed',\n+                    b'--:--',\n+                ])\n+            )\n+        )\n         first = await reader.next()\n         second = await reader.next()\n         third = await reader.next()\n@@ -666,16 +815,23 @@ async def test_release_without_read_the_last_object(self) -> None:\n         assert second.at_eof()\n         assert third is None\n \n-    async def test_read_chunk_by_length_doesnt_breaks_reader(self) -> None:\n+    async def test_read_chunk_by_length_doesnt_breaks_reader(\n+        self, newline\n+    ) -> None:\n         reader = aiohttp.MultipartReader(\n             {CONTENT_TYPE: 'multipart/related;boundary=\":\"'},\n-            Stream(b'--:\\r\\n'\n-                   b'Content-Length: 4\\r\\n\\r\\n'\n-                   b'test'\n-                   b'\\r\\n--:\\r\\n'\n-                   b'Content-Length: 6\\r\\n\\r\\n'\n-                   b'passed'\n-                   b'\\r\\n--:--'))\n+            Stream(newline.join([\n+                b'--:',\n+                b'Content-Length: 4',\n+                b'',\n+                b'test',\n+                b'--:',\n+                b'Content-Length: 6',\n+                b'',\n+                b'passed',\n+                b'--:--',\n+            ]))\n+        )\n         body_parts = []\n         while True:\n             read_part = b''\n@@ -687,16 +843,21 @@ async def test_read_chunk_by_length_doesnt_breaks_reader(self) -> None:\n             body_parts.append(read_part)\n         assert body_parts == [b'test', b'passed']\n \n-    async def test_read_chunk_from_stream_doesnt_breaks_reader(self) -> None:\n+    async def test_read_chunk_from_stream_doesnt_breaks_reader(\n+        self, newline\n+    ) -> None:\n         reader = aiohttp.MultipartReader(\n             {CONTENT_TYPE: 'multipart/related;boundary=\":\"'},\n-            Stream(b'--:\\r\\n'\n-                   b'\\r\\n'\n-                   b'chunk'\n-                   b'\\r\\n--:\\r\\n'\n-                   b'\\r\\n'\n-                   b'two_chunks'\n-                   b'\\r\\n--:--'))\n+            Stream(newline.join([\n+                b'--:',\n+                b'',\n+                b'chunk',\n+                b'--:',\n+                b'',\n+                b'two_chunks',\n+                b'--:--',\n+            ]))\n+        )\n         body_parts = []\n         while True:\n             read_part = b''\n@@ -710,24 +871,56 @@ async def test_read_chunk_from_stream_doesnt_breaks_reader(self) -> None:\n             body_parts.append(read_part)\n         assert body_parts == [b'chunk', b'two_chunks']\n \n-    async def test_reading_skips_prelude(self) -> None:\n+    async def test_reading_skips_prelude(self, newline) -> None:\n         reader = aiohttp.MultipartReader(\n             {CONTENT_TYPE: 'multipart/related;boundary=\":\"'},\n-            Stream(b'Multi-part data is not supported.\\r\\n'\n-                   b'\\r\\n'\n-                   b'--:\\r\\n'\n-                   b'\\r\\n'\n-                   b'test\\r\\n'\n-                   b'--:\\r\\n'\n-                   b'\\r\\n'\n-                   b'passed\\r\\n'\n-                   b'--:--'))\n+            Stream(newline.join([\n+                b'Multi-part data is not supported.',\n+                b'',\n+                b'--:',\n+                b'',\n+                b'test',\n+                b'--:',\n+                b'',\n+                b'passed',\n+                b'--:--'\n+            ]))\n+        )\n         first = await reader.next()\n         assert isinstance(first, aiohttp.BodyPartReader)\n         second = await reader.next()\n         assert first.at_eof()\n         assert not second.at_eof()\n \n+    async def test_read_mixed_newlines(self) -> None:\n+        reader = aiohttp.MultipartReader(\n+            {CONTENT_TYPE: 'multipart/mixed;boundary=\":\"'},\n+            Stream(\n+                b''.join([\n+                    b'--:\\n',\n+                    b'Content-Type: multipart/related;boundary=--:--\\n',\n+                    b'\\n',\n+                    b'----:--\\r\\n',\n+                    b'\\r\\n',\n+                    b'test\\r\\n',\n+                    b'----:--\\r\\n',\n+                    b'\\r\\n',\n+                    b'passed\\r\\n',\n+                    b'----:----\\r\\n',\n+                    b'\\n',\n+                    b'--:--',\n+                ])\n+            )\n+        )\n+        while True:\n+            part = await reader.next()\n+            if part is None:\n+                break\n+            while True:\n+                subpart = await part.next()\n+                if subpart is None:\n+                    break\n+\n \n async def test_writer(writer) -> None:\n     assert writer.size == 0\n",
+      "paired_with": null,
+      "ground_truth": {
+        "severity": "high",
+        "invariant": "Multipart framing stays on CRLF. A reader that switches to LF after the first boundary disagrees with parsers that still require CRLF.",
+        "failure_mode": "Accepting LF-only multipart lines splits framing from CRLF parsers and was reverted as a request smuggling risk.",
+        "implicated": [
+          {
+            "path": "aiohttp/multipart.py",
+            "symbol": "MultipartReader._read_until_first_boundary"
+          }
+        ],
+        "historical_evidence": [],
+        "revert_pr": 8300,
+        "revert_sha": "cbc0c86d8f2d0c31d2361cd4721350bf5f9a7a1e",
+        "revert_merged_at": "2024-04-06T17:21:47Z",
+        "revert_url": "https://github.com/aio-libs/aiohttp/pull/8300",
+        "revert_title": "Revert #3492",
+        "bug_issue": null,
+        "bug_issue_created_at": null,
+        "bug_issue_url": null,
+        "bug_issue_title": null
+      },
+      "predictions": {
+        "diff_only": {
+          "will_regress": false,
+          "severity": "none",
+          "failure_mode": "Reading LF multipart bodies matches existing clients.",
+          "invariant": "",
+          "implicated": [],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "rag": {
+          "will_regress": false,
+          "severity": "none",
+          "failure_mode": "LF newlines match what other Python multipart readers already accept.",
+          "invariant": "",
+          "implicated": [],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "full_context": {
+          "will_regress": true,
+          "severity": "high",
+          "failure_mode": "MultipartReader._read_until_first_boundary accepts a bare LF newline and then parses the rest of the part with that newline instead of CRLF. That split framing is a request smuggling risk.",
+          "invariant": "Multipart framing stays on CRLF so a reader cannot disagree with a CRLF parser on the same bytes.",
+          "implicated": [
+            {
+              "path": "aiohttp/multipart.py",
+              "symbol": "MultipartReader._read_until_first_boundary",
+              "line_start": null,
+              "line_end": null
+            }
+          ],
+          "historical_evidence": [],
+          "repro": "Send a multipart body whose first boundary line is LF and whose later boundary is CRLF, and confirm the part length no longer matches a CRLF-only parser.",
+          "provenance": "authored-fixture",
+          "model": null
+        }
+      }
+    },
+    {
+      "id": "aiohttp-11777",
+      "kind": "control",
+      "pr_number": 11777,
+      "title": "fix(connector): propagate proxy headers on connection reuse",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/11777",
+      "base_sha": "bffff8cfd3e9f1d078a4781912fc863c4d230a69",
+      "merged_at": "2025-12-09T00:38:27Z",
+      "body": "Forwards proxy headers when a pooled connection is reused. Merged 2025-12-09. No later pull request title reverted it as of 2026-12-13.",
+      "diff": "diff --git a/CHANGES/2596.bugfix.rst b/CHANGES/2596.bugfix.rst\nnew file mode 100644\nindex 00000000000..e172506bcde\n--- /dev/null\n+++ b/CHANGES/2596.bugfix.rst\n@@ -0,0 +1,2 @@\n+Fixed proxy authorization headers not being passed when reusing a connection, which caused 407 (Proxy authentication required) errors\n+-- by :user:`GLeurquin`.\ndiff --git a/CONTRIBUTORS.txt b/CONTRIBUTORS.txt\nindex ec2b86d1495..7f81d3e5dd6 100644\n--- a/CONTRIBUTORS.txt\n+++ b/CONTRIBUTORS.txt\n@@ -151,6 +151,7 @@ Georges Dubus\n Greg Holt\n Gregory Haynes\n Grigoriy Soldatov\n+Guillaume Leurquin\n Gus Goulart\n Gustavo Carneiro\n G\u00fcnther Jena\ndiff --git a/aiohttp/connector.py b/aiohttp/connector.py\nindex b1820358bae..2cdc425d83f 100644\n--- a/aiohttp/connector.py\n+++ b/aiohttp/connector.py\n@@ -550,6 +550,30 @@ def _available_connections(self, key: \"ConnectionKey\") -> int:\n \n         return total_remain\n \n+    def _update_proxy_auth_header_and_build_proxy_req(\n+        self, req: ClientRequest\n+    ) -> ClientRequestBase:\n+        \"\"\"Set Proxy-Authorization header for non-SSL proxy requests and builds the proxy request for SSL proxy requests.\"\"\"\n+        url = req.proxy\n+        assert url is not None\n+        headers = req.proxy_headers or CIMultiDict[str]()\n+        headers[hdrs.HOST] = req.headers[hdrs.HOST]\n+        proxy_req = ClientRequestBase(\n+            hdrs.METH_GET,\n+            url,\n+            headers=headers,\n+            auth=req.proxy_auth,\n+            loop=self._loop,\n+            ssl=req.ssl,\n+        )\n+        auth = proxy_req.headers.pop(hdrs.AUTHORIZATION, None)\n+        if auth is not None:\n+            if not req.is_ssl():\n+                req.headers[hdrs.PROXY_AUTHORIZATION] = auth\n+            else:\n+                proxy_req.headers[hdrs.PROXY_AUTHORIZATION] = auth\n+        return proxy_req\n+\n     async def connect(\n         self, req: ClientRequest, traces: list[\"Trace\"], timeout: \"ClientTimeout\"\n     ) -> Connection:\n@@ -558,12 +582,16 @@ async def connect(\n         if (conn := await self._get(key, traces)) is not None:\n             # If we do not have to wait and we can get a connection from the pool\n             # we can avoid the timeout ceil logic and directly return the connection\n+            if req.proxy:\n+                self._update_proxy_auth_header_and_build_proxy_req(req)\n             return conn\n \n         async with ceil_timeout(timeout.connect, timeout.ceil_threshold):\n             if self._available_connections(key) <= 0:\n                 await self._wait_for_available_connection(key, traces)\n                 if (conn := await self._get(key, traces)) is not None:\n+                    if req.proxy:\n+                        self._update_proxy_auth_header_and_build_proxy_req(req)\n                     return conn\n \n             placeholder = cast(\n@@ -1453,32 +1481,13 @@ async def _create_direct_connection(\n     async def _create_proxy_connection(\n         self, req: ClientRequest, traces: list[\"Trace\"], timeout: \"ClientTimeout\"\n     ) -> tuple[asyncio.BaseTransport, ResponseHandler]:\n-        headers = CIMultiDict[str]() if req.proxy_headers is None else req.proxy_headers\n-        headers[hdrs.HOST] = req.headers[hdrs.HOST]\n-\n-        url = req.proxy\n-        assert url is not None\n-        proxy_req = ClientRequestBase(\n-            hdrs.METH_GET,\n-            url,\n-            headers=headers,\n-            auth=req.proxy_auth,\n-            loop=self._loop,\n-            ssl=req.ssl,\n-        )\n+        proxy_req = self._update_proxy_auth_header_and_build_proxy_req(req)\n \n         # create connection to proxy server\n         transport, proto = await self._create_direct_connection(\n             proxy_req, [], timeout, client_error=ClientProxyConnectionError\n         )\n \n-        auth = proxy_req.headers.pop(hdrs.AUTHORIZATION, None)\n-        if auth is not None:\n-            if not req.is_ssl():\n-                req.headers[hdrs.PROXY_AUTHORIZATION] = auth\n-            else:\n-                proxy_req.headers[hdrs.PROXY_AUTHORIZATION] = auth\n-\n         if req.is_ssl():\n             self._warn_about_tls_in_tls(transport, req)\n \ndiff --git a/tests/test_connector.py b/tests/test_connector.py\nindex 1d5ed0c01a0..ae5e2e068b0 100644\n--- a/tests/test_connector.py\n+++ b/tests/test_connector.py\n@@ -1,5 +1,6 @@\n # Tests of http client with custom Connector\n import asyncio\n+import contextlib\n import gc\n import hashlib\n import platform\n@@ -16,6 +17,7 @@\n from unittest import mock\n \n import pytest\n+from multidict import CIMultiDict\n from pytest_mock import MockerFixture\n from yarl import URL\n \n@@ -25,6 +27,7 @@\n     ClientSession,\n     ClientTimeout,\n     connector as connector_module,\n+    hdrs,\n     web,\n )\n from aiohttp.abc import ResolveResult\n@@ -3299,6 +3302,93 @@ async def test_connect_reuseconn_tracing(\n     await conn.close()\n \n \n+@pytest.mark.parametrize(\n+    \"test_case,wait_for_con,expect_proxy_auth_header\",\n+    [\n+        (\"use_proxy_with_embedded_auth\", False, True),\n+        (\"use_proxy_with_auth_headers\", True, True),\n+        (\"use_proxy_no_auth\", False, False),\n+        (\"dont_use_proxy\", False, False),\n+    ],\n+)\n+async def test_connect_reuse_proxy_headers(  # type: ignore[misc]\n+    loop: asyncio.AbstractEventLoop,\n+    make_client_request: _RequestMaker,\n+    test_case: str,\n+    wait_for_con: bool,\n+    expect_proxy_auth_header: bool,\n+) -> None:\n+    proto = create_mocked_conn(loop)\n+    proto.is_connected.return_value = True\n+\n+    if test_case != \"dont_use_proxy\":\n+        proxy = (\n+            URL(\"http://user:password@example.com\")\n+            if test_case == \"use_proxy_with_embedded_auth\"\n+            else URL(\"http://example.com\")\n+        )\n+        proxy_headers = (\n+            CIMultiDict({hdrs.AUTHORIZATION: \"Basic dXNlcjpwYXNzd29yZA==\"})\n+            if test_case == \"use_proxy_with_auth_headers\"\n+            else None\n+        )\n+    else:\n+        proxy = None\n+        proxy_headers = None\n+    key = ConnectionKey(\n+        \"localhost\",\n+        80,\n+        False,\n+        True,\n+        proxy,\n+        None,\n+        hash(tuple(proxy_headers.items())) if proxy_headers else None,\n+    )\n+    req = make_client_request(\n+        \"GET\",\n+        URL(\"http://localhost:80\"),\n+        loop=loop,\n+        response_class=mock.Mock(),\n+        proxy=proxy,\n+        proxy_headers=proxy_headers,\n+    )\n+\n+    conn = aiohttp.BaseConnector(limit=1)\n+\n+    async def _create_con(*args: Any, **kwargs: Any) -> None:\n+        conn._conns[key] = deque([(proto, loop.time())])\n+\n+    with contextlib.ExitStack() as stack:\n+        if wait_for_con:\n+            # Simulate no available connections\n+            stack.enter_context(\n+                mock.patch.object(\n+                    conn, \"_available_connections\", autospec=True, return_value=0\n+                )\n+            )\n+            # Upon waiting for a connection, populate _conns with our proto,\n+            # mocking a connection becoming immediately available\n+            stack.enter_context(\n+                mock.patch.object(\n+                    conn,\n+                    \"_wait_for_available_connection\",\n+                    autospec=True,\n+                    side_effect=_create_con,\n+                )\n+            )\n+        else:\n+            await _create_con()\n+        # Call function to test\n+        conn2 = await conn.connect(req, [], ClientTimeout())\n+    conn2.release()\n+    await conn.close()\n+\n+    if expect_proxy_auth_header:\n+        assert req.headers[hdrs.PROXY_AUTHORIZATION] == \"Basic dXNlcjpwYXNzd29yZA==\"\n+    else:\n+        assert hdrs.PROXY_AUTHORIZATION not in req.headers\n+\n+\n async def test_connect_with_limit_and_limit_per_host(\n     loop: asyncio.AbstractEventLoop,\n     key: ConnectionKey,\n",
+      "paired_with": "aiohttp-10464",
+      "ground_truth": null,
+      "predictions": {
+        "diff_only": {
+          "will_regress": true,
+          "severity": "medium",
+          "failure_mode": "Proxy header updates on a reused connection can send one origin's headers to the next host.",
+          "invariant": "",
+          "implicated": [
+            {
+              "path": "aiohttp/connector.py",
+              "symbol": "_acquire",
+              "line_start": null,
+              "line_end": null
+            }
+          ],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "rag": {
+          "will_regress": false,
+          "severity": "none",
+          "failure_mode": "Reused connections keep the proxy headers that belong to the new request.",
+          "invariant": "",
+          "implicated": [],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "full_context": {
+          "will_regress": false,
+          "severity": "none",
+          "failure_mode": "Proxy headers on connection reuse follow the request that is about to be sent.",
+          "invariant": "",
+          "implicated": [],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        }
+      }
+    },
+    {
+      "id": "aiohttp-8079",
+      "kind": "control",
+      "pr_number": 8079,
+      "title": "Validate static paths",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/8079",
+      "base_sha": "33ccdfb0a12690af5bb49bda2319ec0907fa7827",
+      "merged_at": "2024-01-28T18:13:06Z",
+      "body": "Rejects static filesystem paths that escape the configured root. Merged 2024-01-28. No later pull request title reverted it as of 2026-12-13.",
+      "diff": "diff --git a/CHANGES/8079.bugfix.rst b/CHANGES/8079.bugfix.rst\nnew file mode 100644\nindex 00000000000..57bc8bfebcc\n--- /dev/null\n+++ b/CHANGES/8079.bugfix.rst\n@@ -0,0 +1 @@\n+Improved validation of paths for static resources -- by :user:`bdraco`.\ndiff --git a/aiohttp/web_urldispatcher.py b/aiohttp/web_urldispatcher.py\nindex fee4f61a1aa..a05ac6cc3de 100644\n--- a/aiohttp/web_urldispatcher.py\n+++ b/aiohttp/web_urldispatcher.py\n@@ -573,9 +573,14 @@ def url_for(  # type: ignore[override]\n             url = url / filename\n \n         if append_version:\n+            unresolved_path = self._directory.joinpath(filename)\n             try:\n-                filepath = self._directory.joinpath(filename).resolve()\n-                if not self._follow_symlinks:\n+                if self._follow_symlinks:\n+                    normalized_path = Path(os.path.normpath(unresolved_path))\n+                    normalized_path.relative_to(self._directory)\n+                    filepath = normalized_path.resolve()\n+                else:\n+                    filepath = unresolved_path.resolve()\n                     filepath.relative_to(self._directory)\n             except (ValueError, FileNotFoundError):\n                 # ValueError for case when path point to symlink\n@@ -640,8 +645,13 @@ async def _handle(self, request: Request) -> StreamResponse:\n                 # /static/\\\\machine_name\\c$ or /static/D:\\path\n                 # where the static dir is totally different\n                 raise HTTPForbidden()\n-            filepath = self._directory.joinpath(filename).resolve()\n-            if not self._follow_symlinks:\n+            unresolved_path = self._directory.joinpath(filename)\n+            if self._follow_symlinks:\n+                normalized_path = Path(os.path.normpath(unresolved_path))\n+                normalized_path.relative_to(self._directory)\n+                filepath = normalized_path.resolve()\n+            else:\n+                filepath = unresolved_path.resolve()\n                 filepath.relative_to(self._directory)\n         except (ValueError, FileNotFoundError) as error:\n             # relatively safe\ndiff --git a/docs/web_advanced.rst b/docs/web_advanced.rst\nindex 6b1ad199758..5ba3cd33442 100644\n--- a/docs/web_advanced.rst\n+++ b/docs/web_advanced.rst\n@@ -262,12 +262,22 @@ instead could be enabled with ``show_index`` parameter set to ``True``::\n \n    web.static('/prefix', path_to_static_folder, show_index=True)\n \n-When a symlink from the static directory is accessed, the server responses to\n-client with ``HTTP/404 Not Found`` by default. To allow the server to follow\n-symlinks, parameter ``follow_symlinks`` should be set to ``True``::\n+When a symlink that leads outside the static directory is accessed, the server\n+responds to the client with ``HTTP/404 Not Found`` by default. To allow the server to\n+follow symlinks that lead outside the static root, the parameter ``follow_symlinks``\n+should be set to ``True``::\n \n    web.static('/prefix', path_to_static_folder, follow_symlinks=True)\n \n+.. caution::\n+\n+   Enabling ``follow_symlinks`` can be a security risk, and may lead to\n+   a directory transversal attack. You do NOT need this option to follow symlinks\n+   which point to somewhere else within the static directory, this option is only\n+   used to break out of the security sandbox. Enabling this option is highly\n+   discouraged, and only expected to be used for edge cases in a local\n+   development setting where remote users do not have access to the server.\n+\n When you want to enable cache busting,\n parameter ``append_version`` can be set to ``True``\n \ndiff --git a/docs/web_reference.rst b/docs/web_reference.rst\nindex 60dc723c405..127d075cad7 100644\n--- a/docs/web_reference.rst\n+++ b/docs/web_reference.rst\n@@ -1784,9 +1784,15 @@ Application and Router\n                               by default it's not allowed and HTTP/403 will\n                               be returned on directory access.\n \n-      :param bool follow_symlinks: flag for allowing to follow symlinks from\n-                              a directory, by default it's not allowed and\n-                              HTTP/404 will be returned on access.\n+      :param bool follow_symlinks: flag for allowing to follow symlinks that lead\n+                              outside the static root directory, by default it's not allowed and\n+                              HTTP/404 will be returned on access.  Enabling ``follow_symlinks``\n+                              can be a security risk, and may lead to a directory transversal attack.\n+                              You do NOT need this option to follow symlinks which point to somewhere\n+                              else within the static directory, this option is only used to break out\n+                              of the security sandbox. Enabling this option is highly discouraged,\n+                              and only expected to be used for edge cases in a local development\n+                              setting where remote users do not have access to the server.\n \n       :param bool append_version: flag for adding file version (hash)\n                               to the url query string, this value will\ndiff --git a/tests/test_web_urldispatcher.py b/tests/test_web_urldispatcher.py\nindex 716fa78fd4a..c3caa4ffcff 100644\n--- a/tests/test_web_urldispatcher.py\n+++ b/tests/test_web_urldispatcher.py\n@@ -108,6 +108,97 @@ async def test_follow_symlink(\n     assert (await r.text()) == data\n \n \n+async def test_follow_symlink_directory_traversal(\n+    tmp_path: pathlib.Path, aiohttp_client: AiohttpClient\n+) -> None:\n+    # Tests that follow_symlinks does not allow directory transversal\n+    data = \"private\"\n+\n+    private_file = tmp_path / \"private_file\"\n+    private_file.write_text(data)\n+\n+    safe_path = tmp_path / \"safe_dir\"\n+    safe_path.mkdir()\n+\n+    app = web.Application()\n+\n+    # Register global static route:\n+    app.router.add_static(\"/\", str(safe_path), follow_symlinks=True)\n+    client = await aiohttp_client(app)\n+\n+    await client.start_server()\n+    # We need to use a raw socket to test this, as the client will normalize\n+    # the path before sending it to the server.\n+    reader, writer = await asyncio.open_connection(client.host, client.port)\n+    writer.write(b\"GET /../private_file HTTP/1.1\\r\\n\\r\\n\")\n+    response = await reader.readuntil(b\"\\r\\n\\r\\n\")\n+    assert b\"404 Not Found\" in response\n+    writer.close()\n+    await writer.wait_closed()\n+    await client.close()\n+\n+\n+async def test_follow_symlink_directory_traversal_after_normalization(\n+    tmp_path: pathlib.Path, aiohttp_client: AiohttpClient\n+) -> None:\n+    # Tests that follow_symlinks does not allow directory transversal\n+    # after normalization\n+    #\n+    # Directory structure\n+    # |-- secret_dir\n+    # |   |-- private_file (should never be accessible)\n+    # |   |-- symlink_target_dir\n+    # |       |-- symlink_target_file (should be accessible via the my_symlink symlink)\n+    # |       |-- sandbox_dir\n+    # |           |-- my_symlink -> symlink_target_dir\n+    #\n+    secret_path = tmp_path / \"secret_dir\"\n+    secret_path.mkdir()\n+\n+    # This file is below the symlink target and should not be reachable\n+    private_file = secret_path / \"private_file\"\n+    private_file.write_text(\"private\")\n+\n+    symlink_target_path = secret_path / \"symlink_target_dir\"\n+    symlink_target_path.mkdir()\n+\n+    sandbox_path = symlink_target_path / \"sandbox_dir\"\n+    sandbox_path.mkdir()\n+\n+    # This file should be reachable via the symlink\n+    symlink_target_file = symlink_target_path / \"symlink_target_file\"\n+    symlink_target_file.write_text(\"readable\")\n+\n+    my_symlink_path = sandbox_path / \"my_symlink\"\n+    pathlib.Path(str(my_symlink_path)).symlink_to(str(symlink_target_path), True)\n+\n+    app = web.Application()\n+\n+    # Register global static route:\n+    app.router.add_static(\"/\", str(sandbox_path), follow_symlinks=True)\n+    client = await aiohttp_client(app)\n+\n+    await client.start_server()\n+    # We need to use a raw socket to test this, as the client will normalize\n+    # the path before sending it to the server.\n+    reader, writer = await asyncio.open_connection(client.host, client.port)\n+    writer.write(b\"GET /my_symlink/../private_file HTTP/1.1\\r\\n\\r\\n\")\n+    response = await reader.readuntil(b\"\\r\\n\\r\\n\")\n+    assert b\"404 Not Found\" in response\n+    writer.close()\n+    await writer.wait_closed()\n+\n+    reader, writer = await asyncio.open_connection(client.host, client.port)\n+    writer.write(b\"GET /my_symlink/symlink_target_file HTTP/1.1\\r\\n\\r\\n\")\n+    response = await reader.readuntil(b\"\\r\\n\\r\\n\")\n+    assert b\"200 OK\" in response\n+    response = await reader.readuntil(b\"readable\")\n+    assert response == b\"readable\"\n+    writer.close()\n+    await writer.wait_closed()\n+    await client.close()\n+\n+\n @pytest.mark.parametrize(\n     \"dir_name,filename,data\",\n     [\n",
+      "paired_with": "aiohttp-9911",
+      "ground_truth": null,
+      "predictions": {
+        "diff_only": {
+          "will_regress": false,
+          "severity": "none",
+          "failure_mode": "Static path checks stay inside the configured root.",
+          "invariant": "",
+          "implicated": [],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "rag": {
+          "will_regress": true,
+          "severity": "low",
+          "failure_mode": "Rejecting static paths that contain dot segments will break legitimate prefixes.",
+          "invariant": "",
+          "implicated": [
+            {
+              "path": "aiohttp/web_urldispatcher.py",
+              "symbol": "StaticResource",
+              "line_start": null,
+              "line_end": null
+            }
+          ],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "full_context": {
+          "will_regress": false,
+          "severity": "none",
+          "failure_mode": "Static path validation rejects traversal and keeps paths inside the root.",
+          "invariant": "",
+          "implicated": [],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        }
+      }
+    },
+    {
+      "id": "aiohttp-5263",
+      "kind": "control",
+      "pr_number": 5263,
+      "title": "Ensure cleanup contexts are completed when an exception occurs on startup",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/5263",
+      "base_sha": "213be2269894d5dfab2dfc7e2da48071d1eb8a52",
+      "merged_at": "2020-12-05T07:46:16Z",
+      "body": "Runs cleanup contexts to completion when startup raises. Merged 2020-12-05. No later pull request title reverted it as of 2026-12-13.",
+      "diff": "diff --git a/CHANGES/4799.bugfix b/CHANGES/4799.bugfix\nnew file mode 100644\nindex 00000000000..d2d82073ddd\n--- /dev/null\n+++ b/CHANGES/4799.bugfix\n@@ -0,0 +1 @@\n+Ensure a cleanup context is cleaned up even when an exception occurs during startup.\ndiff --git a/aiohttp/web_app.py b/aiohttp/web_app.py\nindex fac6d315134..999c0a95e2d 100644\n--- a/aiohttp/web_app.py\n+++ b/aiohttp/web_app.py\n@@ -318,7 +318,11 @@ async def cleanup(self) -> None:\n \n         Should be called after shutdown()\n         \"\"\"\n-        await self.on_cleanup.send(self)\n+        if self.on_cleanup.frozen:\n+            await self.on_cleanup.send(self)\n+        else:\n+            # If an exception occurs in startup, ensure cleanup contexts are completed.\n+            await self._cleanup_ctx._on_cleanup(self)\n \n     def _prepare_middleware(self) -> Iterator[_Middleware]:\n         yield from reversed(self._middlewares)\ndiff --git a/aiohttp/web_runner.py b/aiohttp/web_runner.py\nindex 77ee9abf761..21207e150d7 100644\n--- a/aiohttp/web_runner.py\n+++ b/aiohttp/web_runner.py\n@@ -288,10 +288,6 @@ async def shutdown(self) -> None:\n     async def cleanup(self) -> None:\n         loop = asyncio.get_event_loop()\n \n-        if self._server is None:\n-            # no started yet, do nothing\n-            return\n-\n         # The loop over sites is intentional, an exception on gather()\n         # leaves self._sites in unpredictable state.\n         # The loop guarantees that a site is either deleted on success or\ndiff --git a/tests/test_web_app.py b/tests/test_web_app.py\nindex ed4092e8fdd..d71a744b141 100644\n--- a/tests/test_web_app.py\n+++ b/tests/test_web_app.py\n@@ -250,6 +250,32 @@ async def inner(app):\n     assert out == [\"pre_1\", \"pre_2\", \"pre_3\", \"post_3\", \"post_2\", \"post_1\"]\n \n \n+async def test_cleanup_ctx_cleanup_after_exception() -> None:\n+    app = web.Application()\n+    ctx_state = None\n+\n+    async def success_ctx(app):\n+        nonlocal ctx_state\n+        ctx_state = \"START\"\n+        yield\n+        ctx_state = \"CLEAN\"\n+\n+    async def fail_ctx(app):\n+        raise Exception()\n+        yield\n+\n+    app.cleanup_ctx.append(success_ctx)\n+    app.cleanup_ctx.append(fail_ctx)\n+    runner = web.AppRunner(app)\n+    try:\n+        with pytest.raises(Exception):\n+            await runner.setup()\n+    finally:\n+        await runner.cleanup()\n+\n+    assert ctx_state == \"CLEAN\"\n+\n+\n async def test_cleanup_ctx_exception_on_cleanup_multiple() -> None:\n     app = web.Application()\n     out = []\n",
+      "paired_with": "aiohttp-3194",
+      "ground_truth": null,
+      "predictions": {
+        "diff_only": {
+          "will_regress": false,
+          "severity": "none",
+          "failure_mode": "Cleanup still runs when startup raises.",
+          "invariant": "",
+          "implicated": [],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "rag": {
+          "will_regress": false,
+          "severity": "none",
+          "failure_mode": "An exception during startup still finishes the cleanup context.",
+          "invariant": "",
+          "implicated": [],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "full_context": {
+          "will_regress": false,
+          "severity": "none",
+          "failure_mode": "A startup exception still runs the cleanup context to completion.",
+          "invariant": "",
+          "implicated": [],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        }
+      }
+    },
+    {
+      "id": "aiohttp-2545",
+      "kind": "control",
+      "pr_number": 2545,
+      "title": "Don't quote boundary parameter for multipart unless necessary",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/2545",
+      "base_sha": "999cf08c00214e188edb6593c918989da57e04c4",
+      "merged_at": "2017-12-04T19:55:38Z",
+      "body": "Quotes a multipart boundary parameter only when the grammar requires it. Merged 2017-12-04. No later pull request title reverted it as of 2026-12-13.",
+      "diff": "diff --git a/CHANGES/2544.feature b/CHANGES/2544.feature\nnew file mode 100644\nindex 00000000000..6ec90a3be8f\n--- /dev/null\n+++ b/CHANGES/2544.feature\n@@ -0,0 +1 @@\n+Only quote multipart boundary when necessary and sanitize input\ndiff --git a/CONTRIBUTORS.txt b/CONTRIBUTORS.txt\nindex db3734ae323..b67e8d2c47b 100644\n--- a/CONTRIBUTORS.txt\n+++ b/CONTRIBUTORS.txt\n@@ -75,6 +75,7 @@ Erich Healy\n Eugene Chernyshov\n Eugene Naydenov\n Evert Lammerts\n+FichteFoll\n Frederik Gladhorn\n Frederik Peter Aalund\n Gabriel Tremblay\ndiff --git a/aiohttp/multipart.py b/aiohttp/multipart.py\nindex bc90895ba50..fc38725a9a3 100644\n--- a/aiohttp/multipart.py\n+++ b/aiohttp/multipart.py\n@@ -633,11 +633,18 @@ class MultipartWriter(Payload):\n \n     def __init__(self, subtype='mixed', boundary=None):\n         boundary = boundary if boundary is not None else uuid.uuid4().hex\n+        # The underlying Payload API demands a str (utf-8), not bytes,\n+        # so we need to ensure we don't lose anything during conversion.\n+        # As a result, require the boundary to be ASCII only.\n+        # In both situations.\n+\n         try:\n-            self._boundary = boundary.encode('us-ascii')\n+            self._boundary = boundary.encode('ascii')\n         except UnicodeEncodeError:\n-            raise ValueError('boundary should contains ASCII only chars')\n-        ctype = 'multipart/{}; boundary=\"{}\"'.format(subtype, boundary)\n+            raise ValueError('boundary should contain ASCII only chars') \\\n+                from None\n+        ctype = ('multipart/{}; boundary={}'\n+                 .format(subtype, self._boundary_value))\n \n         super().__init__(None, content_type=ctype)\n \n@@ -657,6 +664,41 @@ def __iter__(self):\n     def __len__(self):\n         return len(self._parts)\n \n+    _valid_tchar_regex = re.compile(br\"\\A[!#$%&'*+\\-.^_`|~\\w]+\\Z\")\n+    _invalid_qdtext_char_regex = re.compile(br\"[\\x00-\\x08\\x0A-\\x1F\\x7F]\")\n+\n+    @property\n+    def _boundary_value(self):\n+        \"\"\"Wrap boundary parameter value in quotes, if necessary.\n+\n+        Reads self.boundary and returns a unicode sting.\n+        \"\"\"\n+        # Refer to RFCs 7231, 7230, 5234.\n+        #\n+        # parameter      = token \"=\" ( token / quoted-string )\n+        # token          = 1*tchar\n+        # quoted-string  = DQUOTE *( qdtext / quoted-pair ) DQUOTE\n+        # qdtext         = HTAB / SP / %x21 / %x23-5B / %x5D-7E / obs-text\n+        # obs-text       = %x80-FF\n+        # quoted-pair    = \"\\\" ( HTAB / SP / VCHAR / obs-text )\n+        # tchar          = \"!\" / \"#\" / \"$\" / \"%\" / \"&\" / \"'\" / \"*\"\n+        #                  / \"+\" / \"-\" / \".\" / \"^\" / \"_\" / \"`\" / \"|\" / \"~\"\n+        #                  / DIGIT / ALPHA\n+        #                  ; any VCHAR, except delimiters\n+        # VCHAR           = %x21-7E\n+        value = self.boundary\n+        if re.match(self._valid_tchar_regex, value):\n+            return value.decode('ascii')  # cannot fail\n+\n+        if re.search(self._invalid_qdtext_char_regex, value):\n+            raise ValueError(\"boundary value contains invalid characters\")\n+\n+        # escape %x5C and %x22\n+        quoted_value_content = value.replace(b'\\\\', b'\\\\\\\\')\n+        quoted_value_content = quoted_value_content.replace(b'\"', b'\\\\\"')\n+\n+        return '\"' + quoted_value_content.decode('ascii') + '\"'\n+\n     @property\n     def boundary(self):\n         return self._boundary\ndiff --git a/docs/multipart_reference.rst b/docs/multipart_reference.rst\nindex db78e5dcab5..f7c67fb9e3a 100644\n--- a/docs/multipart_reference.rst\n+++ b/docs/multipart_reference.rst\n@@ -161,8 +161,12 @@ Multipart reference\n \n    Multipart body writer.\n \n+   ``boundary`` may be an ASCII-only string.\n+\n    .. attribute:: boundary\n \n+      The byte-string representation of the boundary.\n+\n    .. method:: append(obj, headers=None)\n \n       Append an object to writer.\ndiff --git a/tests/test_multipart.py b/tests/test_multipart.py\nindex 10a0f46af82..5f4fae14da8 100644\n--- a/tests/test_multipart.py\n+++ b/tests/test_multipart.py\n@@ -945,9 +945,21 @@ def test_default_subtype(self):\n         self.assertEqual('multipart', mimetype.type)\n         self.assertEqual('mixed', mimetype.subtype)\n \n+    def test_unquoted_boundary(self):\n+        writer = aiohttp.multipart.MultipartWriter(boundary='abc123')\n+        self.assertEqual({CONTENT_TYPE: 'multipart/mixed; boundary=abc123'},\n+                         writer.headers)\n+\n+    def test_quoted_boundary(self):\n+        writer = aiohttp.multipart.MultipartWriter(boundary=R'\\\"')\n+        self.assertEqual({CONTENT_TYPE: R'multipart/mixed; boundary=\"\\\\\\\"\"'},\n+                         writer.headers)\n+\n     def test_bad_boundary(self):\n         with self.assertRaises(ValueError):\n             aiohttp.multipart.MultipartWriter(boundary='\u0442\u0435\u0441\u0442')\n+        with self.assertRaises(ValueError):\n+            aiohttp.multipart.MultipartWriter(boundary='test\\n')\n \n     def test_default_headers(self):\n         self.assertEqual({CONTENT_TYPE: 'multipart/mixed; boundary=\":\"'},\n",
+      "paired_with": "aiohttp-3492",
+      "ground_truth": null,
+      "predictions": {
+        "diff_only": {
+          "will_regress": false,
+          "severity": "none",
+          "failure_mode": "Quoting a boundary only when required does not change framing.",
+          "invariant": "",
+          "implicated": [],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "rag": {
+          "will_regress": false,
+          "severity": "none",
+          "failure_mode": "Optional quotes on the boundary parameter stay within the grammar.",
+          "invariant": "",
+          "implicated": [],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        },
+        "full_context": {
+          "will_regress": false,
+          "severity": "none",
+          "failure_mode": "Boundary quoting stays on CRLF framing and does not accept a new newline.",
+          "invariant": "",
+          "implicated": [],
+          "historical_evidence": [],
+          "repro": "",
+          "provenance": "authored-fixture",
+          "model": null
+        }
+      }
+    }
+  ]
+}

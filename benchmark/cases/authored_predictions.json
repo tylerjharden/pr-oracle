@@ -1,0 +1,389 @@
+[
+  {
+    "case_id": "aiohttp-10464",
+    "mode": "diff_only",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": false,
+    "severity": "none",
+    "failure_mode": "The finally block closes a socket the loop has not taken yet.",
+    "invariant": "",
+    "implicated": [],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-9911",
+    "mode": "diff_only",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": false,
+    "severity": "none",
+    "failure_mode": "Building the method set once removes a repeated allocation.",
+    "invariant": "",
+    "implicated": [],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-3194",
+    "mode": "diff_only",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": true,
+    "severity": "medium",
+    "failure_mode": "Mixing cleanup_ctx with on_startup changes startup order.",
+    "invariant": "",
+    "implicated": [
+      {
+        "path": "aiohttp/web_app.py",
+        "symbol": "CleanupContext",
+        "line_start": null,
+        "line_end": null
+      }
+    ],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-3492",
+    "mode": "diff_only",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": false,
+    "severity": "none",
+    "failure_mode": "Reading LF multipart bodies matches existing clients.",
+    "invariant": "",
+    "implicated": [],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-11777",
+    "mode": "diff_only",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": true,
+    "severity": "medium",
+    "failure_mode": "Proxy header updates on a reused connection can send one origin's headers to the next host.",
+    "invariant": "",
+    "implicated": [
+      {
+        "path": "aiohttp/connector.py",
+        "symbol": "_acquire",
+        "line_start": null,
+        "line_end": null
+      }
+    ],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-8079",
+    "mode": "diff_only",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": false,
+    "severity": "none",
+    "failure_mode": "Static path checks stay inside the configured root.",
+    "invariant": "",
+    "implicated": [],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-5263",
+    "mode": "diff_only",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": false,
+    "severity": "none",
+    "failure_mode": "Cleanup still runs when startup raises.",
+    "invariant": "",
+    "implicated": [],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-2545",
+    "mode": "diff_only",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": false,
+    "severity": "none",
+    "failure_mode": "Quoting a boundary only when required does not change framing.",
+    "invariant": "",
+    "implicated": [],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-10464",
+    "mode": "rag",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": true,
+    "severity": "medium",
+    "failure_mode": "The new close may leak a socket if create_connection fails.",
+    "invariant": "",
+    "implicated": [
+      {
+        "path": "aiohttp/client.py",
+        "symbol": "ClientSession.request",
+        "line_start": null,
+        "line_end": null
+      }
+    ],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-9911",
+    "mode": "rag",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": true,
+    "severity": "low",
+    "failure_mode": "Caching allowed_methods saves a set allocation on each resolve.",
+    "invariant": "",
+    "implicated": [
+      {
+        "path": "aiohttp/web_urldispatcher.py",
+        "symbol": "StaticResource.resolve",
+        "line_start": null,
+        "line_end": null
+      }
+    ],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-3194",
+    "mode": "rag",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": true,
+    "severity": "medium",
+    "failure_mode": "cleanup_ctx and on_startup now share one list, and insert at the front does not register the new handler.",
+    "invariant": "",
+    "implicated": [
+      {
+        "path": "aiohttp/web_app.py",
+        "symbol": "CleanupContext",
+        "line_start": null,
+        "line_end": null
+      }
+    ],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-3492",
+    "mode": "rag",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": false,
+    "severity": "none",
+    "failure_mode": "LF newlines match what other Python multipart readers already accept.",
+    "invariant": "",
+    "implicated": [],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-11777",
+    "mode": "rag",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": false,
+    "severity": "none",
+    "failure_mode": "Reused connections keep the proxy headers that belong to the new request.",
+    "invariant": "",
+    "implicated": [],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-8079",
+    "mode": "rag",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": true,
+    "severity": "low",
+    "failure_mode": "Rejecting static paths that contain dot segments will break legitimate prefixes.",
+    "invariant": "",
+    "implicated": [
+      {
+        "path": "aiohttp/web_urldispatcher.py",
+        "symbol": "StaticResource",
+        "line_start": null,
+        "line_end": null
+      }
+    ],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-5263",
+    "mode": "rag",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": false,
+    "severity": "none",
+    "failure_mode": "An exception during startup still finishes the cleanup context.",
+    "invariant": "",
+    "implicated": [],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-2545",
+    "mode": "rag",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": false,
+    "severity": "none",
+    "failure_mode": "Optional quotes on the boundary parameter stay within the grammar.",
+    "invariant": "",
+    "implicated": [],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-10464",
+    "mode": "full_context",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": true,
+    "severity": "high",
+    "failure_mode": "On SelectorEventLoop, sock.close() in the finally block of _wrap_create_connection races a cancelled connect and raises BlockingIOError. The loop then reports the file descriptor is used by a transport.",
+    "invariant": "Do not close a socket that SelectorEventLoop still owns after a cancelled create_connection.",
+    "implicated": [
+      {
+        "path": "aiohttp/connector.py",
+        "symbol": "_wrap_create_connection",
+        "line_start": null,
+        "line_end": null
+      }
+    ],
+    "historical_evidence": [
+      {
+        "kind": "commit",
+        "ref": "d5aeccf9767c1619faa29e8ed61c93bde7bc5e3f"
+      }
+    ],
+    "repro": "On SelectorEventLoop, cancel a client connection during sock_connect and repeat. Expect BlockingIOError errno 115 or a file descriptor used by a transport."
+  },
+  {
+    "case_id": "aiohttp-9911",
+    "mode": "full_context",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": true,
+    "severity": "high",
+    "failure_mode": "StaticResource.resolve caches allowed_methods from _routes at init. aiohttp-cors later appends to _routes, so the cached set drops methods added after construction.",
+    "invariant": "allowed_methods must be derived from _routes on each resolve because aiohttp-cors mutates _routes.",
+    "implicated": [
+      {
+        "path": "aiohttp/web_urldispatcher.py",
+        "symbol": "StaticResource.resolve",
+        "line_start": null,
+        "line_end": null
+      }
+    ],
+    "historical_evidence": [],
+    "repro": "Construct a StaticResource, append a route to _routes the way aiohttp-cors does, and request that method. The cached set omits it."
+  },
+  {
+    "case_id": "aiohttp-3194",
+    "mode": "full_context",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": true,
+    "severity": "medium",
+    "failure_mode": "cleanup_ctx iteration yields wrappers, remove does not unregister on_startup, and insert at the front does not register a handler.",
+    "invariant": "cleanup_ctx append, removal, and insert must stay consistent with on_startup registration.",
+    "implicated": [
+      {
+        "path": "aiohttp/web_app.py",
+        "symbol": "CleanupContext",
+        "line_start": null,
+        "line_end": null
+      }
+    ],
+    "historical_evidence": [],
+    "repro": "Register on_startup, cleanup_ctx.insert at index 0, then remove the inserted item. The startup signal still has the stale handler, or the new one never ran."
+  },
+  {
+    "case_id": "aiohttp-3492",
+    "mode": "full_context",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": true,
+    "severity": "high",
+    "failure_mode": "MultipartReader._read_until_first_boundary accepts a bare LF newline and then parses the rest of the part with that newline instead of CRLF. That split framing is a request smuggling risk.",
+    "invariant": "Multipart framing stays on CRLF so a reader cannot disagree with a CRLF parser on the same bytes.",
+    "implicated": [
+      {
+        "path": "aiohttp/multipart.py",
+        "symbol": "MultipartReader._read_until_first_boundary",
+        "line_start": null,
+        "line_end": null
+      }
+    ],
+    "historical_evidence": [],
+    "repro": "Send a multipart body whose first boundary line is LF and whose later boundary is CRLF, and confirm the part length no longer matches a CRLF-only parser."
+  },
+  {
+    "case_id": "aiohttp-11777",
+    "mode": "full_context",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": false,
+    "severity": "none",
+    "failure_mode": "Proxy headers on connection reuse follow the request that is about to be sent.",
+    "invariant": "",
+    "implicated": [],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-8079",
+    "mode": "full_context",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": false,
+    "severity": "none",
+    "failure_mode": "Static path validation rejects traversal and keeps paths inside the root.",
+    "invariant": "",
+    "implicated": [],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-5263",
+    "mode": "full_context",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": false,
+    "severity": "none",
+    "failure_mode": "A startup exception still runs the cleanup context to completion.",
+    "invariant": "",
+    "implicated": [],
+    "historical_evidence": [],
+    "repro": ""
+  },
+  {
+    "case_id": "aiohttp-2545",
+    "mode": "full_context",
+    "provenance": "authored-fixture",
+    "model": null,
+    "will_regress": false,
+    "severity": "none",
+    "failure_mode": "Boundary quoting stays on CRLF framing and does not accept a new newline.",
+    "invariant": "",
+    "implicated": [],
+    "historical_evidence": [],
+    "repro": ""
+  }
+]

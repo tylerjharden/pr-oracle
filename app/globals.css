@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #f7f5f2;
+  --foreground: #1a1916;
+  --card: #fffcf8;
+  --muted: #efece6;
+  --muted-foreground: #4f4a43;
+  --border: #d9d3c8;
+  --primary: #1a1916;
+  --primary-foreground: #f7f5f2;
+  --ring: #1a1916;
+  --diff: #f6e4de;
+  --added: #e3f0e6;
+  --rag: #e6edf5;
+  --oracle: #e4f0e8;
+  --rag-bar: #7f9bb8;
+  --oracle-bar: #6ea884;
+}
+
+.dark {
+  --background: #141614;
+  --foreground: #eceae4;
+  --card: #1c1f1c;
+  --muted: #242824;
+  --muted-foreground: #c2bdb3;
+  --border: #343832;
+  --primary: #eceae4;
+  --primary-foreground: #141614;
+  --ring: #eceae4;
+  --diff: #3a2420;
+  --added: #1c3324;
+  --rag: #1d2833;
+  --oracle: #1a2c22;
+  --rag-bar: #8eabc4;
+  --oracle-bar: #7daf93;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-diff: var(--diff);
+  --color-added: var(--added);
+  --color-rag: var(--rag);
+  --color-oracle: var(--oracle);
+  --color-rag-bar: var(--rag-bar);
+  --color-oracle-bar: var(--oracle-bar);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+body {
+  font-family: var(--font-sans), "IBM Plex Sans", sans-serif;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-mono), "IBM Plex Mono", ui-monospace, monospace;
+}

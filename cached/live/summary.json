@@ -1,0 +1,561 @@
+{
+ "model": "subq-savant-1.4",
+ "temperature": 1,
+ "repo": "aio-libs/aiohttp",
+ "cases": 12,
+ "reverted": 8,
+ "controls": 4,
+ "scoreboard": [
+  {
+   "mode": "diff_only",
+   "n_ok": 12,
+   "n_failed": 0,
+   "reverted_n": 8,
+   "reverted_flagged": 4,
+   "regression_recall": 0.5,
+   "control_n": 4,
+   "control_flagged": 0,
+   "false_positive_rate": 0.0,
+   "specificity": 1.0,
+   "accuracy": 0.667,
+   "file_localization_hit_rate_reverted": 1.0,
+   "file_recall_mean_reverted": 1.0,
+   "failure_mode_match_rate_reverted": 0.125,
+   "caught_with_correct_root_cause": 1,
+   "mean_confidence_reverted": 0.425,
+   "mean_confidence_control": 0.29,
+   "prompt_tokens_total": 59787,
+   "completion_tokens_total": 175164,
+   "reasoning_tokens_total": 171903,
+   "prompt_tokens_mean": 4982,
+   "latency_s_mean": 125.2,
+   "latency_s_median": 144.5,
+   "latency_s_max": 208.83
+  },
+  {
+   "mode": "rag_top_k",
+   "n_ok": 12,
+   "n_failed": 0,
+   "reverted_n": 8,
+   "reverted_flagged": 3,
+   "regression_recall": 0.375,
+   "control_n": 4,
+   "control_flagged": 0,
+   "false_positive_rate": 0.0,
+   "specificity": 1.0,
+   "accuracy": 0.583,
+   "file_localization_hit_rate_reverted": 1.0,
+   "file_recall_mean_reverted": 1.0,
+   "failure_mode_match_rate_reverted": 0.125,
+   "caught_with_correct_root_cause": 1,
+   "mean_confidence_reverted": 0.449,
+   "mean_confidence_control": 0.163,
+   "prompt_tokens_total": 165102,
+   "completion_tokens_total": 165786,
+   "reasoning_tokens_total": 162384,
+   "prompt_tokens_mean": 13758,
+   "latency_s_mean": 132.5,
+   "latency_s_median": 140.8,
+   "latency_s_max": 255.95
+  },
+  {
+   "mode": "full_context",
+   "n_ok": 12,
+   "n_failed": 0,
+   "reverted_n": 8,
+   "reverted_flagged": 2,
+   "regression_recall": 0.25,
+   "control_n": 4,
+   "control_flagged": 0,
+   "false_positive_rate": 0.0,
+   "specificity": 1.0,
+   "accuracy": 0.5,
+   "file_localization_hit_rate_reverted": 0.875,
+   "file_recall_mean_reverted": 0.875,
+   "failure_mode_match_rate_reverted": 0.25,
+   "caught_with_correct_root_cause": 1,
+   "mean_confidence_reverted": 0.374,
+   "mean_confidence_control": 0.348,
+   "prompt_tokens_total": 22207699,
+   "completion_tokens_total": 118602,
+   "reasoning_tokens_total": 114236,
+   "prompt_tokens_mean": 1850642,
+   "latency_s_mean": 167.6,
+   "latency_s_median": 172.0,
+   "latency_s_max": 354.37
+  }
+ ],
+ "killer_catches_full_context_only": [
+  {
+   "pr": 5793,
+   "title": "Pass timeout to initial websocket request",
+   "revert_pr": 6128,
+   "ground_truth": "At base 28a806d8, ClientSession._ws_connect's 'timeout' is Union[ClientWSTimeout, float] (websocket receive/close timeouts), not a ClientTimeout. The PR forwarded it to the upgrade HTTP request (self.request(..., timeout=timeout)); _request wraps a non-ClientTimeout as ClientTimeout(total=timeout), so a ClientWSTimeout ends up compared with ints in TimeoutHandle (TypeError) and float ws timeouts become total handshake timeouts. The websocket tests broke within ~35 min of merge; asvetlov: 'the PR breaks tests and should be reverted' (47ab6dfd on master, #6128 for the 3.8 backport).",
+   "full_context_call": "ClientSession._request() receives a ClientWSTimeout instance as timeout (the raw ws_connect timeout parameter), wraps it in ClientTimeout(total=ClientWSTimeout(...)), and TimeoutHandle.start() then evaluates `timeout > 0` on a non-orderable dataclass, raising TypeError: '>' not supported between instances of 'ClientWSTimeout' and 'int'. Any ws_connect(timeout=ClientWSTimeout(...)) call (and the tests that use it) fails before the handshake; deprecated float timeouts also get applied as a total handshake timeout, making them flaky.",
+   "full_context_conf": 0.82,
+   "diff_only": {
+    "flag": false,
+    "conf": 0.12
+   },
+   "rag_top_k": {
+    "flag": false,
+    "conf": 0.08
+   }
+  }
+ ],
+ "per_case": [
+  {
+   "pr": 10464,
+   "title": "Close the socket if there's a failure in start_connection()",
+   "is_reverted": true,
+   "revert_pr": 10656,
+   "pack_tokens": 2840035,
+   "diff_only": {
+    "flag": false,
+    "confidence": 0.12,
+    "severity": "none",
+    "file_hit": true,
+    "failure_mode_match": 0.012,
+    "prompt_tokens": 2535,
+    "completion_tokens": 4174,
+    "latency_s": 72.92
+   },
+   "rag_top_k": {
+    "flag": false,
+    "confidence": 0.12,
+    "severity": "none",
+    "file_hit": true,
+    "failure_mode_match": 0.017,
+    "prompt_tokens": 11238,
+    "completion_tokens": 7928,
+    "latency_s": 60.78
+   },
+   "full_context": {
+    "flag": false,
+    "confidence": 0.12,
+    "severity": "none",
+    "file_hit": true,
+    "failure_mode_match": 0.112,
+    "prompt_tokens": 2963893,
+    "completion_tokens": 5128,
+    "latency_s": 161.31
+   }
+  },
+  {
+   "pr": 9911,
+   "title": "Only construct the `allowed_methods` `set` once for a `StaticResource`",
+   "is_reverted": true,
+   "revert_pr": 9972,
+   "pack_tokens": 2652465,
+   "diff_only": {
+    "flag": true,
+    "confidence": 0.62,
+    "severity": "medium",
+    "file_hit": true,
+    "failure_mode_match": 0.98,
+    "prompt_tokens": 575,
+    "completion_tokens": 1905,
+    "latency_s": 34.08
+   },
+   "rag_top_k": {
+    "flag": true,
+    "confidence": 0.9,
+    "severity": "medium",
+    "file_hit": true,
+    "failure_mode_match": 0.979,
+    "prompt_tokens": 9755,
+    "completion_tokens": 1507,
+    "latency_s": 13.1
+   },
+   "full_context": {
+    "flag": false,
+    "confidence": 0.2,
+    "severity": "low",
+    "file_hit": true,
+    "failure_mode_match": 0.978,
+    "prompt_tokens": 2768208,
+    "completion_tokens": 10169,
+    "latency_s": 182.66
+   }
+  },
+  {
+   "pr": 5793,
+   "title": "Pass timeout to initial websocket request",
+   "is_reverted": true,
+   "revert_pr": 6128,
+   "pack_tokens": 1789668,
+   "diff_only": {
+    "flag": false,
+    "confidence": 0.12,
+    "severity": "none",
+    "file_hit": true,
+    "failure_mode_match": 0.005,
+    "prompt_tokens": 833,
+    "completion_tokens": 9985,
+    "latency_s": 90.49
+   },
+   "rag_top_k": {
+    "flag": false,
+    "confidence": 0.08,
+    "severity": "none",
+    "file_hit": true,
+    "failure_mode_match": 0.012,
+    "prompt_tokens": 4966,
+    "completion_tokens": 5083,
+    "latency_s": 69.11
+   },
+   "full_context": {
+    "flag": true,
+    "confidence": 0.82,
+    "severity": "high",
+    "file_hit": true,
+    "failure_mode_match": 0.962,
+    "prompt_tokens": 1874492,
+    "completion_tokens": 3962,
+    "latency_s": 56.72
+   }
+  },
+  {
+   "pr": 3194,
+   "title": "Maintain cleanup context and startup insertion order (#3191)",
+   "is_reverted": true,
+   "revert_pr": 3352,
+   "pack_tokens": 1222139,
+   "diff_only": {
+    "flag": false,
+    "confidence": 0.18,
+    "severity": "none",
+    "file_hit": true,
+    "failure_mode_match": 0.03,
+    "prompt_tokens": 2214,
+    "completion_tokens": 19070,
+    "latency_s": 139.37
+   },
+   "rag_top_k": {
+    "flag": false,
+    "confidence": 0.1,
+    "severity": "none",
+    "file_hit": true,
+    "failure_mode_match": 0.021,
+    "prompt_tokens": 10557,
+    "completion_tokens": 14469,
+    "latency_s": 133.85
+   },
+   "full_context": {
+    "flag": false,
+    "confidence": 0.12,
+    "severity": "none",
+    "file_hit": true,
+    "failure_mode_match": 0.046,
+    "prompt_tokens": 1290564,
+    "completion_tokens": 9280,
+    "latency_s": 138.69
+   }
+  },
+  {
+   "pr": 3492,
+   "title": "Support reading multipart data with `\\n` (`LF`) lines",
+   "is_reverted": true,
+   "revert_pr": 8300,
+   "pack_tokens": 1284389,
+   "diff_only": {
+    "flag": true,
+    "confidence": 0.7,
+    "severity": "high",
+    "file_hit": true,
+    "failure_mode_match": 0.088,
+    "prompt_tokens": 12326,
+    "completion_tokens": 23005,
+    "latency_s": 161.54
+   },
+   "rag_top_k": {
+    "flag": false,
+    "confidence": 0.32,
+    "severity": "none",
+    "file_hit": true,
+    "failure_mode_match": 0.095,
+    "prompt_tokens": 22231,
+    "completion_tokens": 29516,
+    "latency_s": 139.71
+   },
+   "full_context": {
+    "flag": false,
+    "confidence": 0.15,
+    "severity": "none",
+    "file_hit": true,
+    "failure_mode_match": 0.117,
+    "prompt_tokens": 1365592,
+    "completion_tokens": 11056,
+    "latency_s": 186.03
+   }
+  },
+  {
+   "pr": 517,
+   "title": "Use a mmap file to read data in StaticRoute",
+   "is_reverted": true,
+   "revert_pr": 539,
+   "pack_tokens": 389931,
+   "diff_only": {
+    "flag": false,
+    "confidence": 0.3,
+    "severity": "none",
+    "file_hit": true,
+    "failure_mode_match": 0.11,
+    "prompt_tokens": 1133,
+    "completion_tokens": 22995,
+    "latency_s": 208.83
+   },
+   "rag_top_k": {
+    "flag": false,
+    "confidence": 0.65,
+    "severity": "none",
+    "file_hit": true,
+    "failure_mode_match": 0.285,
+    "prompt_tokens": 9835,
+    "completion_tokens": 18485,
+    "latency_s": 255.95
+   },
+   "full_context": {
+    "flag": false,
+    "confidence": 0.2,
+    "severity": "none",
+    "file_hit": false,
+    "failure_mode_match": 0.35,
+    "prompt_tokens": 420843,
+    "completion_tokens": 13401,
+    "latency_s": 210.86
+   }
+  },
+  {
+   "pr": 5364,
+   "title": "http-parser -> llhttp",
+   "is_reverted": true,
+   "revert_pr": 6143,
+   "pack_tokens": 1793479,
+   "diff_only": {
+    "flag": true,
+    "confidence": 0.62,
+    "severity": "high",
+    "file_hit": true,
+    "failure_mode_match": 0.012,
+    "prompt_tokens": 9866,
+    "completion_tokens": 29818,
+    "latency_s": 174.68
+   },
+   "rag_top_k": {
+    "flag": true,
+    "confidence": 0.6,
+    "severity": "high",
+    "file_hit": true,
+    "failure_mode_match": 0.021,
+    "prompt_tokens": 18401,
+    "completion_tokens": 15868,
+    "latency_s": 188.65
+   },
+   "full_context": {
+    "flag": true,
+    "confidence": 0.6,
+    "severity": "high",
+    "file_hit": true,
+    "failure_mode_match": 0.051,
+    "prompt_tokens": 1887483,
+    "completion_tokens": 26395,
+    "latency_s": 264.04
+   }
+  },
+  {
+   "pr": 1217,
+   "title": "Use yarl in client API",
+   "is_reverted": true,
+   "revert_pr": 1295,
+   "pack_tokens": 601027,
+   "diff_only": {
+    "flag": true,
+    "confidence": 0.74,
+    "severity": "high",
+    "file_hit": true,
+    "failure_mode_match": 0.018,
+    "prompt_tokens": 21306,
+    "completion_tokens": 21166,
+    "latency_s": 194.03
+   },
+   "rag_top_k": {
+    "flag": true,
+    "confidence": 0.82,
+    "severity": "high",
+    "file_hit": true,
+    "failure_mode_match": 0.055,
+    "prompt_tokens": 30711,
+    "completion_tokens": 12133,
+    "latency_s": 145.77
+   },
+   "full_context": {
+    "flag": false,
+    "confidence": 0.78,
+    "severity": "none",
+    "file_hit": true,
+    "failure_mode_match": 0.021,
+    "prompt_tokens": 664103,
+    "completion_tokens": 2089,
+    "latency_s": 45.3
+   }
+  },
+  {
+   "pr": 10569,
+   "title": "Break cyclic references when there is an exception handling a request",
+   "is_reverted": false,
+   "revert_pr": null,
+   "pack_tokens": 2879807,
+   "diff_only": {
+    "flag": false,
+    "confidence": 0.86,
+    "severity": "none",
+    "file_hit": null,
+    "failure_mode_match": null,
+    "prompt_tokens": 1538,
+    "completion_tokens": 17188,
+    "latency_s": 165.03
+   },
+   "rag_top_k": {
+    "flag": false,
+    "confidence": 0.15,
+    "severity": "none",
+    "file_hit": null,
+    "failure_mode_match": null,
+    "prompt_tokens": 10061,
+    "completion_tokens": 22960,
+    "latency_s": 199.84
+   },
+   "full_context": {
+    "flag": false,
+    "confidence": 0.12,
+    "severity": "none",
+    "file_hit": null,
+    "failure_mode_match": null,
+    "prompt_tokens": 3004209,
+    "completion_tokens": 11332,
+    "latency_s": 218.77
+   }
+  },
+  {
+   "pr": 10003,
+   "title": "Fix client connection header not reflecting connector `force_close` value",
+   "is_reverted": false,
+   "revert_pr": null,
+   "pack_tokens": 2675304,
+   "diff_only": {
+    "flag": false,
+    "confidence": 0.08,
+    "severity": "none",
+    "file_hit": null,
+    "failure_mode_match": null,
+    "prompt_tokens": 2465,
+    "completion_tokens": 2389,
+    "latency_s": 43.41
+   },
+   "rag_top_k": {
+    "flag": false,
+    "confidence": 0.25,
+    "severity": "none",
+    "file_hit": null,
+    "failure_mode_match": null,
+    "prompt_tokens": 12697,
+    "completion_tokens": 15661,
+    "latency_s": 176.15
+   },
+   "full_context": {
+    "flag": false,
+    "confidence": 0.27,
+    "severity": "none",
+    "file_hit": null,
+    "failure_mode_match": null,
+    "prompt_tokens": 2793826,
+    "completion_tokens": 19402,
+    "latency_s": 354.37
+   }
+  },
+  {
+   "pr": 6178,
+   "title": "fix(5432): add query parameters in tracing url",
+   "is_reverted": false,
+   "revert_pr": null,
+   "pack_tokens": 1803498,
+   "diff_only": {
+    "flag": false,
+    "confidence": 0.12,
+    "severity": "none",
+    "file_hit": null,
+    "failure_mode_match": null,
+    "prompt_tokens": 2711,
+    "completion_tokens": 6869,
+    "latency_s": 68.93
+   },
+   "rag_top_k": {
+    "flag": false,
+    "confidence": 0.15,
+    "severity": "none",
+    "file_hit": null,
+    "failure_mode_match": null,
+    "prompt_tokens": 11798,
+    "completion_tokens": 5567,
+    "latency_s": 65.63
+   },
+   "full_context": {
+    "flag": false,
+    "confidence": 0.12,
+    "severity": "none",
+    "file_hit": null,
+    "failure_mode_match": null,
+    "prompt_tokens": 1890671,
+    "completion_tokens": 3522,
+    "latency_s": 129.66
+   }
+  },
+  {
+   "pr": 3305,
+   "title": "Bracket IPv6 addresses in the HOST header (#3304)",
+   "is_reverted": false,
+   "revert_pr": null,
+   "pack_tokens": 1215531,
+   "diff_only": {
+    "flag": false,
+    "confidence": 0.1,
+    "severity": "none",
+    "file_hit": null,
+    "failure_mode_match": null,
+    "prompt_tokens": 2285,
+    "completion_tokens": 16600,
+    "latency_s": 149.6
+   },
+   "rag_top_k": {
+    "flag": false,
+    "confidence": 0.1,
+    "severity": "none",
+    "file_hit": null,
+    "failure_mode_match": null,
+    "prompt_tokens": 12852,
+    "completion_tokens": 16609,
+    "latency_s": 141.96
+   },
+   "full_context": {
+    "flag": false,
+    "confidence": 0.88,
+    "severity": "none",
+    "file_hit": null,
+    "failure_mode_match": null,
+    "prompt_tokens": 1283815,
+    "completion_tokens": 2866,
+    "latency_s": 62.63
+   }
+  }
+ ],
+ "notes": [
+  "flag = model will_regress==true",
+  "failure_mode_match = independent judge probability that predicted_failure_mode matches ground_truth_reason (>=0.5 counts)",
+  "token counts are API-reported usage; tiktoken o200k estimates in raw/*.json",
+  "Model often reported confidence as confidence in its verdict rather than P(regress) despite instructions (e.g. 10569 diff_only conf 0.86 with will_regress=false); recall/FPR use the will_regress flag only.",
+  "5793 ground truth was tightened after verifying the base-tree source (timeout is Union[ClientWSTimeout,float] at 28a806d8); all three modes were re-judged against the corrected text.",
+  "full_context runs for 10003/10464/10569/5793 were re-run sequentially with SSE streaming after HTTP 429 (5M concurrent-input-token cap); all 36 calls parsed.",
+  "Temporal leakage: tree = first parent of merge commit; commits = ancestors of base_sha; issues/PRs created < merged_at; items referencing any #N above the max issue number at merge time were dropped; PR bodies scrubbed the same way. See context_packs_manifest.json."
+ ]
+}

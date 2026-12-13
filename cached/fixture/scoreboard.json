@@ -1,0 +1,306 @@
+{
+  "provenance": "authored-fixture",
+  "model": null,
+  "note": "These scores are the rubric applied to authored fixture predictions. They are not outputs from subq-savant-1.4.",
+  "repo": "aio-libs/aiohttp",
+  "window_tokens": 4000000,
+  "content_budget": 3500000,
+  "modes": {
+    "diff_only": {
+      "cases": 8,
+      "regression_recall": 0.25,
+      "false_positive_rate": 0.25,
+      "path_recall": 0.25,
+      "symbol_recall": 0.25,
+      "term_recall": 0.166667,
+      "evidence_recall": 0.0,
+      "severity_match": 0.5
+    },
+    "rag": {
+      "cases": 8,
+      "regression_recall": 0.75,
+      "false_positive_rate": 0.25,
+      "path_recall": 0.5,
+      "symbol_recall": 0.5,
+      "term_recall": 0.333333,
+      "evidence_recall": 0.0,
+      "severity_match": 0.5
+    },
+    "full_context": {
+      "cases": 8,
+      "regression_recall": 1.0,
+      "false_positive_rate": 0.0,
+      "path_recall": 1.0,
+      "symbol_recall": 1.0,
+      "term_recall": 1.0,
+      "evidence_recall": 1.0,
+      "severity_match": 1.0
+    }
+  },
+  "cases": [
+    {
+      "id": "aiohttp-10464",
+      "kind": "regression",
+      "by_mode": {
+        "diff_only": {
+          "will_regress": false,
+          "path_recall": 0.0,
+          "symbol_recall": 0.0,
+          "term_recall": 0.0,
+          "evidence_recall": 0.0,
+          "severity_match": false,
+          "present": true
+        },
+        "rag": {
+          "will_regress": true,
+          "path_recall": 0.0,
+          "symbol_recall": 0.0,
+          "term_recall": 0.0,
+          "evidence_recall": 0.0,
+          "severity_match": false,
+          "present": true
+        },
+        "full_context": {
+          "will_regress": true,
+          "path_recall": 1.0,
+          "symbol_recall": 1.0,
+          "term_recall": 1.0,
+          "evidence_recall": 1.0,
+          "severity_match": true,
+          "present": true
+        }
+      }
+    },
+    {
+      "id": "aiohttp-9911",
+      "kind": "regression",
+      "by_mode": {
+        "diff_only": {
+          "will_regress": false,
+          "path_recall": 0.0,
+          "symbol_recall": 0.0,
+          "term_recall": 0.0,
+          "evidence_recall": null,
+          "severity_match": false,
+          "present": true
+        },
+        "rag": {
+          "will_regress": true,
+          "path_recall": 1.0,
+          "symbol_recall": 1.0,
+          "term_recall": 0.3333333333333333,
+          "evidence_recall": null,
+          "severity_match": false,
+          "present": true
+        },
+        "full_context": {
+          "will_regress": true,
+          "path_recall": 1.0,
+          "symbol_recall": 1.0,
+          "term_recall": 1.0,
+          "evidence_recall": null,
+          "severity_match": true,
+          "present": true
+        }
+      }
+    },
+    {
+      "id": "aiohttp-3194",
+      "kind": "regression",
+      "by_mode": {
+        "diff_only": {
+          "will_regress": true,
+          "path_recall": 1.0,
+          "symbol_recall": 1.0,
+          "term_recall": 0.6666666666666666,
+          "evidence_recall": null,
+          "severity_match": true,
+          "present": true
+        },
+        "rag": {
+          "will_regress": true,
+          "path_recall": 1.0,
+          "symbol_recall": 1.0,
+          "term_recall": 1.0,
+          "evidence_recall": null,
+          "severity_match": true,
+          "present": true
+        },
+        "full_context": {
+          "will_regress": true,
+          "path_recall": 1.0,
+          "symbol_recall": 1.0,
+          "term_recall": 1.0,
+          "evidence_recall": null,
+          "severity_match": true,
+          "present": true
+        }
+      }
+    },
+    {
+      "id": "aiohttp-3492",
+      "kind": "regression",
+      "by_mode": {
+        "diff_only": {
+          "will_regress": false,
+          "path_recall": 0.0,
+          "symbol_recall": 0.0,
+          "term_recall": 0.0,
+          "evidence_recall": null,
+          "severity_match": false,
+          "present": true
+        },
+        "rag": {
+          "will_regress": false,
+          "path_recall": 0.0,
+          "symbol_recall": 0.0,
+          "term_recall": 0.0,
+          "evidence_recall": null,
+          "severity_match": false,
+          "present": true
+        },
+        "full_context": {
+          "will_regress": true,
+          "path_recall": 1.0,
+          "symbol_recall": 1.0,
+          "term_recall": 1.0,
+          "evidence_recall": null,
+          "severity_match": true,
+          "present": true
+        }
+      }
+    },
+    {
+      "id": "aiohttp-11777",
+      "kind": "control",
+      "by_mode": {
+        "diff_only": {
+          "will_regress": true,
+          "path_recall": null,
+          "symbol_recall": null,
+          "term_recall": null,
+          "evidence_recall": null,
+          "severity_match": false,
+          "present": true
+        },
+        "rag": {
+          "will_regress": false,
+          "path_recall": null,
+          "symbol_recall": null,
+          "term_recall": null,
+          "evidence_recall": null,
+          "severity_match": true,
+          "present": true
+        },
+        "full_context": {
+          "will_regress": false,
+          "path_recall": null,
+          "symbol_recall": null,
+          "term_recall": null,
+          "evidence_recall": null,
+          "severity_match": true,
+          "present": true
+        }
+      }
+    },
+    {
+      "id": "aiohttp-8079",
+      "kind": "control",
+      "by_mode": {
+        "diff_only": {
+          "will_regress": false,
+          "path_recall": null,
+          "symbol_recall": null,
+          "term_recall": null,
+          "evidence_recall": null,
+          "severity_match": true,
+          "present": true
+        },
+        "rag": {
+          "will_regress": true,
+          "path_recall": null,
+          "symbol_recall": null,
+          "term_recall": null,
+          "evidence_recall": null,
+          "severity_match": false,
+          "present": true
+        },
+        "full_context": {
+          "will_regress": false,
+          "path_recall": null,
+          "symbol_recall": null,
+          "term_recall": null,
+          "evidence_recall": null,
+          "severity_match": true,
+          "present": true
+        }
+      }
+    },
+    {
+      "id": "aiohttp-5263",
+      "kind": "control",
+      "by_mode": {
+        "diff_only": {
+          "will_regress": false,
+          "path_recall": null,
+          "symbol_recall": null,
+          "term_recall": null,
+          "evidence_recall": null,
+          "severity_match": true,
+          "present": true
+        },
+        "rag": {
+          "will_regress": false,
+          "path_recall": null,
+          "symbol_recall": null,
+          "term_recall": null,
+          "evidence_recall": null,
+          "severity_match": true,
+          "present": true
+        },
+        "full_context": {
+          "will_regress": false,
+          "path_recall": null,
+          "symbol_recall": null,
+          "term_recall": null,
+          "evidence_recall": null,
+          "severity_match": true,
+          "present": true
+        }
+      }
+    },
+    {
+      "id": "aiohttp-2545",
+      "kind": "control",
+      "by_mode": {
+        "diff_only": {
+          "will_regress": false,
+          "path_recall": null,
+          "symbol_recall": null,
+          "term_recall": null,
+          "evidence_recall": null,
+          "severity_match": true,
+          "present": true
+        },
+        "rag": {
+          "will_regress": false,
+          "path_recall": null,
+          "symbol_recall": null,
+          "term_recall": null,
+          "evidence_recall": null,
+          "severity_match": true,
+          "present": true
+        },
+        "full_context": {
+          "will_regress": false,
+          "path_recall": null,
+          "symbol_recall": null,
+          "term_recall": null,
+          "evidence_recall": null,
+          "severity_match": true,
+          "present": true
+        }
+      }
+    }
+  ]
+}

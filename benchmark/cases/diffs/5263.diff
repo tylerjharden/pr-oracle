@@ -1,0 +1,76 @@
+diff --git a/CHANGES/4799.bugfix b/CHANGES/4799.bugfix
+new file mode 100644
+index 00000000000..d2d82073ddd
+--- /dev/null
++++ b/CHANGES/4799.bugfix
+@@ -0,0 +1 @@
++Ensure a cleanup context is cleaned up even when an exception occurs during startup.
+diff --git a/aiohttp/web_app.py b/aiohttp/web_app.py
+index fac6d315134..999c0a95e2d 100644
+--- a/aiohttp/web_app.py
++++ b/aiohttp/web_app.py
+@@ -318,7 +318,11 @@ async def cleanup(self) -> None:
+ 
+         Should be called after shutdown()
+         """
+-        await self.on_cleanup.send(self)
++        if self.on_cleanup.frozen:
++            await self.on_cleanup.send(self)
++        else:
++            # If an exception occurs in startup, ensure cleanup contexts are completed.
++            await self._cleanup_ctx._on_cleanup(self)
+ 
+     def _prepare_middleware(self) -> Iterator[_Middleware]:
+         yield from reversed(self._middlewares)
+diff --git a/aiohttp/web_runner.py b/aiohttp/web_runner.py
+index 77ee9abf761..21207e150d7 100644
+--- a/aiohttp/web_runner.py
++++ b/aiohttp/web_runner.py
+@@ -288,10 +288,6 @@ async def shutdown(self) -> None:
+     async def cleanup(self) -> None:
+         loop = asyncio.get_event_loop()
+ 
+-        if self._server is None:
+-            # no started yet, do nothing
+-            return
+-
+         # The loop over sites is intentional, an exception on gather()
+         # leaves self._sites in unpredictable state.
+         # The loop guarantees that a site is either deleted on success or
+diff --git a/tests/test_web_app.py b/tests/test_web_app.py
+index ed4092e8fdd..d71a744b141 100644
+--- a/tests/test_web_app.py
++++ b/tests/test_web_app.py
+@@ -250,6 +250,32 @@ async def inner(app):
+     assert out == ["pre_1", "pre_2", "pre_3", "post_3", "post_2", "post_1"]
+ 
+ 
++async def test_cleanup_ctx_cleanup_after_exception() -> None:
++    app = web.Application()
++    ctx_state = None
++
++    async def success_ctx(app):
++        nonlocal ctx_state
++        ctx_state = "START"
++        yield
++        ctx_state = "CLEAN"
++
++    async def fail_ctx(app):
++        raise Exception()
++        yield
++
++    app.cleanup_ctx.append(success_ctx)
++    app.cleanup_ctx.append(fail_ctx)
++    runner = web.AppRunner(app)
++    try:
++        with pytest.raises(Exception):
++            await runner.setup()
++    finally:
++        await runner.cleanup()
++
++    assert ctx_state == "CLEAN"
++
++
+ async def test_cleanup_ctx_exception_on_cleanup_multiple() -> None:
+     app = web.Application()
+     out = []

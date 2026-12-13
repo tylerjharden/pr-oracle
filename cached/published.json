@@ -1,0 +1,6 @@
+{
+  "scoreboard": "cached/fixture/scoreboard.json",
+  "replays": "cached/fixture/replays.json",
+  "provenance": "authored-fixture",
+  "note": "These scores are the rubric applied to authored fixture predictions. They are not outputs from subq-savant-1.4."
+}

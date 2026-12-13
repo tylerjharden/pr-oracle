@@ -1,0 +1,27 @@
+{
+  "provenance": "local-pack",
+  "encoding": "o200k_base",
+  "repo": "aio-libs/aiohttp",
+  "case_id": "aiohttp-10464",
+  "base_sha": "e29d98945304051d884e60be2b251aab3b9a33e8",
+  "cutoff": "2025-02-20T19:07:07Z",
+  "measured_at": "2026-12-13",
+  "issues_fetched": 126,
+  "note": "Local pack of aio-libs/aiohttp at the parent of pull request 10464. Counted with tiktoken o200k_base on 2026-12-13. All 300 source files and all 11,573 commits before the cutoff fit. The issue text is a 126-issue sample: the 100 issues created most recently before the cutoff, plus issues matching connector. 58 of those issues fit in the 90,916 tokens left under the 3,500,000 content budget. This is not the whole issue tracker, and it is not a Savant completion.",
+  "report": {
+    "source": 759547,
+    "commits": 2648394,
+    "issues": 90916,
+    "diff": 1143,
+    "total": 3500000,
+    "budget": 3500000,
+    "window": 4000000,
+    "files_included": 300,
+    "files_omitted": 0,
+    "files_truncated": 0,
+    "commits_included": 11573,
+    "commits_omitted": 0,
+    "issues_included": 58,
+    "issues_omitted": 68
+  }
+}

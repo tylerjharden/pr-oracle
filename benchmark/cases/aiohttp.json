@@ -1,0 +1,192 @@
+{
+  "repo": "aio-libs/aiohttp",
+  "retrieved_at": "2026-12-13",
+  "control_check": "On 2026-12-13 a title search for Revert plus the pull request number returned no hits.",
+  "cases": [
+    {
+      "id": "aiohttp-10464",
+      "kind": "regression",
+      "pr_number": 10464,
+      "title": "Close the socket if there's a failure in start_connection()",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/10464",
+      "base_sha": "e29d98945304051d884e60be2b251aab3b9a33e8",
+      "merged_at": "2025-02-20T19:07:07Z",
+      "merge_commit_sha": "182198fccae2d71b857a0f26b18e7317fd6cff4f",
+      "diff_path": "benchmark/cases/diffs/10464.diff",
+      "body": "Closes the socket when create_connection fails before the event loop takes ownership, as a workaround for a uvloop file-descriptor leak. The pull request says user-visible behavior should not change aside from that error going away.",
+      "ground_truth": {
+        "severity": "high",
+        "invariant": "A socket that SelectorEventLoop still owns after a cancelled connect must not be closed again by the connector.",
+        "failure_mode": "On SelectorEventLoop, closing the socket in _wrap_create_connection raises BlockingIOError and the loop reports that the file descriptor is used by a transport.",
+        "term_groups": [["selectoreventloop"], ["blockingioerror", "file descriptor"]],
+        "implicated": [
+          {"path": "aiohttp/connector.py", "symbol": "_wrap_create_connection"}
+        ],
+        "historical_evidence": [
+          {"kind": "commit", "ref": "d5aeccf9767c1619faa29e8ed61c93bde7bc5e3f"}
+        ],
+        "revert_pr": 10656,
+        "revert_sha": "06db052eae399de1c7c34c0122d736e06c045ec7",
+        "revert_merged_at": "2025-04-01T02:51:10Z",
+        "revert_url": "https://github.com/aio-libs/aiohttp/pull/10656",
+        "revert_title": "Revert: Close the socket if there's a failure in start_connection() #10464",
+        "bug_issue": 10617,
+        "bug_issue_created_at": "2025-03-23T03:02:33Z",
+        "bug_issue_url": "https://github.com/aio-libs/aiohttp/issues/10617",
+        "bug_issue_title": "BlockingIOError and File descriptor xx is used by transport"
+      }
+    },
+    {
+      "id": "aiohttp-9911",
+      "kind": "regression",
+      "pr_number": 9911,
+      "title": "Only construct the allowed_methods set once for a StaticResource",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/9911",
+      "base_sha": "2249f2d59d30b7992e3a2ea25ab790c6f621b5cb",
+      "merged_at": "2024-11-15T15:57:40Z",
+      "merge_commit_sha": "4441d3c84b7cc03e1ab566faf8b6c9de4fa3c0ff",
+      "diff_path": "benchmark/cases/diffs/9911.diff",
+      "body": "Caches StaticResource.allowed_methods from _routes at init. The change was described as a small reduction in allocation, with no changelog entry.",
+      "ground_truth": {
+        "severity": "high",
+        "invariant": "allowed_methods must follow _routes after init, because aiohttp-cors appends to the protected _routes list.",
+        "failure_mode": "The cached allowed_methods set ignores methods aiohttp-cors adds to _routes after StaticResource is constructed.",
+        "term_groups": [["allowed_methods"], ["_routes"], ["cors"]],
+        "implicated": [
+          {"path": "aiohttp/web_urldispatcher.py", "symbol": "StaticResource.resolve"}
+        ],
+        "historical_evidence": [],
+        "revert_pr": 9972,
+        "revert_sha": "9916d3298e84ea8fe8e5600b4b858b2829d21155",
+        "revert_merged_at": "2024-11-19T04:34:41Z",
+        "revert_url": "https://github.com/aio-libs/aiohttp/pull/9972",
+        "revert_title": "Revert \"Only construct the allowed_methods set once for a StaticResource\"",
+        "bug_issue": null,
+        "bug_issue_created_at": null,
+        "bug_issue_url": null,
+        "bug_issue_title": null
+      }
+    },
+    {
+      "id": "aiohttp-3194",
+      "kind": "regression",
+      "pr_number": 3194,
+      "title": "Maintain cleanup context and startup insertion order (#3191)",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/3194",
+      "base_sha": "c8485f6e7dbc85b5bab3c8bb40b7577b239c23f6",
+      "merged_at": "2018-10-16T10:19:53Z",
+      "merge_commit_sha": "a4aeeb1d407781d53c88a070309f0d06aa7d1c8c",
+      "diff_path": "benchmark/cases/diffs/3194.diff",
+      "body": "Mixes app.cleanup_ctx and app.on_startup so that insertion order is preserved. Handlers registered on on_startup before a cleanup context run first.",
+      "ground_truth": {
+        "severity": "medium",
+        "invariant": "cleanup_ctx append, insert, and removal must stay consistent with on_startup registration.",
+        "failure_mode": "cleanup_ctx iteration yields internal wrappers, removal does not unregister on_startup, and insert at the front does not register a handler.",
+        "term_groups": [["cleanup_ctx"], ["on_startup"], ["unregister", "insert"]],
+        "implicated": [
+          {"path": "aiohttp/web_app.py", "symbol": "CleanupContext"}
+        ],
+        "historical_evidence": [],
+        "revert_pr": 3352,
+        "revert_sha": "51371e964384765857cf2042790058391e21ee43",
+        "revert_merged_at": "2018-10-21T17:22:43Z",
+        "revert_url": "https://github.com/aio-libs/aiohttp/pull/3352",
+        "revert_title": "Revert #3194",
+        "bug_issue": 3350,
+        "bug_issue_created_at": "2018-10-18T20:52:40Z",
+        "bug_issue_url": "https://github.com/aio-libs/aiohttp/issues/3350",
+        "bug_issue_title": "Refactor cleanup_ctx implementation"
+      }
+    },
+    {
+      "id": "aiohttp-3492",
+      "kind": "regression",
+      "pr_number": 3492,
+      "title": "Support reading multipart data with LF lines",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/3492",
+      "base_sha": "2bec332a6a18317ccd28bbe86fdc984117fd142b",
+      "merged_at": "2019-01-15T07:01:14Z",
+      "merge_commit_sha": "fcedc6603c18c96219bc3ac48484475d8e1cfc25",
+      "diff_path": "benchmark/cases/diffs/3492.diff",
+      "body": "Multipart output stays CRLF. The reader learns the first boundary's newline and then accepts either CRLF or a bare LF for the rest of the message.",
+      "ground_truth": {
+        "severity": "high",
+        "invariant": "Multipart framing stays on CRLF. A reader that switches to LF after the first boundary disagrees with parsers that still require CRLF.",
+        "failure_mode": "Accepting LF-only multipart lines splits framing from CRLF parsers and was reverted as a request smuggling risk.",
+        "term_groups": [["crlf"], ["smuggl"]],
+        "implicated": [
+          {
+            "path": "aiohttp/multipart.py",
+            "symbol": "MultipartReader._read_until_first_boundary"
+          }
+        ],
+        "historical_evidence": [],
+        "revert_pr": 8300,
+        "revert_sha": "cbc0c86d8f2d0c31d2361cd4721350bf5f9a7a1e",
+        "revert_merged_at": "2024-04-06T17:21:47Z",
+        "revert_url": "https://github.com/aio-libs/aiohttp/pull/8300",
+        "revert_title": "Revert #3492",
+        "bug_issue": null,
+        "bug_issue_created_at": null,
+        "bug_issue_url": null,
+        "bug_issue_title": null
+      }
+    },
+    {
+      "id": "aiohttp-11777",
+      "kind": "control",
+      "pr_number": 11777,
+      "title": "fix(connector): propagate proxy headers on connection reuse",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/11777",
+      "base_sha": "bffff8cfd3e9f1d078a4781912fc863c4d230a69",
+      "merged_at": "2025-12-09T00:38:27Z",
+      "merge_commit_sha": "7bbf17d09d5f87b93022d340e39d53f386d5d485",
+      "diff_path": "benchmark/cases/diffs/11777.diff",
+      "body": "Forwards proxy headers when a pooled connection is reused. Merged 2025-12-09. No later pull request title reverted it as of 2026-12-13.",
+      "paired_with": "aiohttp-10464",
+      "ground_truth": null
+    },
+    {
+      "id": "aiohttp-8079",
+      "kind": "control",
+      "pr_number": 8079,
+      "title": "Validate static paths",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/8079",
+      "base_sha": "33ccdfb0a12690af5bb49bda2319ec0907fa7827",
+      "merged_at": "2024-01-28T18:13:06Z",
+      "merge_commit_sha": "1c335944d6a8b1298baf179b7c0b3069f10c514b",
+      "diff_path": "benchmark/cases/diffs/8079.diff",
+      "body": "Rejects static filesystem paths that escape the configured root. Merged 2024-01-28. No later pull request title reverted it as of 2026-12-13.",
+      "paired_with": "aiohttp-9911",
+      "ground_truth": null
+    },
+    {
+      "id": "aiohttp-5263",
+      "kind": "control",
+      "pr_number": 5263,
+      "title": "Ensure cleanup contexts are completed when an exception occurs on startup",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/5263",
+      "base_sha": "213be2269894d5dfab2dfc7e2da48071d1eb8a52",
+      "merged_at": "2020-12-05T07:46:16Z",
+      "merge_commit_sha": "4121c9455024cc73459d138414c2fa3368962426",
+      "diff_path": "benchmark/cases/diffs/5263.diff",
+      "body": "Runs cleanup contexts to completion when startup raises. Merged 2020-12-05. No later pull request title reverted it as of 2026-12-13.",
+      "paired_with": "aiohttp-3194",
+      "ground_truth": null
+    },
+    {
+      "id": "aiohttp-2545",
+      "kind": "control",
+      "pr_number": 2545,
+      "title": "Don't quote boundary parameter for multipart unless necessary",
+      "html_url": "https://github.com/aio-libs/aiohttp/pull/2545",
+      "base_sha": "999cf08c00214e188edb6593c918989da57e04c4",
+      "merged_at": "2017-12-04T19:55:38Z",
+      "merge_commit_sha": "52dc7f0400984a8f5ee1a3b8ad2d6220fc4ab1a4",
+      "diff_path": "benchmark/cases/diffs/2545.diff",
+      "body": "Quotes a multipart boundary parameter only when the grammar requires it. Merged 2017-12-04. No later pull request title reverted it as of 2026-12-13.",
+      "paired_with": "aiohttp-3492",
+      "ground_truth": null
+    }
+  ]
+}

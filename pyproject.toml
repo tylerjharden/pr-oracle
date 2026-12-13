@@ -1,0 +1,26 @@
+[project]
+name = "pr-oracle"
+version = "0.1.0"
+description = "Full-repository regression check and revert benchmark for pull requests"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Tyler Harden" }]
+requires-python = ">=3.11"
+dependencies = ["tiktoken>=0.8,<1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+pr-oracle = "pr_oracle.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

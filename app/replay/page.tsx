@@ -7,11 +7,11 @@ export default async function ReplayPage({
   searchParams: Promise<{ case?: string }>;
 }) {
   const params = await searchParams;
-  const { replays, published } = loadPublished();
+  const view = loadPublished();
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm leading-6 text-muted-foreground">{published.note}</p>
-      <ReplayInspector cases={replays.cases} initialId={params.case} />
+      <p className="text-sm leading-6 text-muted-foreground">{view.note}</p>
+      <ReplayInspector cases={view.cases} initialId={params.case} />
     </div>
   );
 }

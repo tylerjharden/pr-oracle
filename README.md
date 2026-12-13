@@ -18,39 +18,37 @@ flowchart LR
   truth["Revert and post-merge issue"] --> score
 ```
 
-## What is measured
+## Published run
 
-Eight aiohttp pull requests. Four were reverted for a code regression. Four are controls in the same area with no later pull request whose title reverts that number, checked on 2026-12-13. A control can still regress later. That check is right-censored.
+`cached/published.json` points at `cached/live/`. The run is `subq-savant-1.4` at temperature 1. Twelve aiohttp pull requests, eight later reverted and four controls, three modes (`diff_only`, `rag_top_k`, `full_context`), 36 completions, all parsed. Full-context prompts total 22,207,699 tokens. Mean full-context prompt size is 1,850,642 tokens. The largest pack is 2,879,807 tokens. The largest full-context prompt reported by the API is 3,004,209 tokens.
 
-| Mode | Regression recall | False positive rate | Path recall | Symbol recall |
+Recall is the share of reverted pull requests with `will_regress` true. A failure-mode match is a judge score of at least 0.5 against the recorded cause, whether or not the flag is true. Flagged and matched requires both. The false positive rate is the share of controls with `will_regress` true. The model often put confidence in its own verdict into `confidence`, including high confidence on a no, so the rates below do not use that field.
+
+| Mode | Reverted flagged | Controls flagged | Failure-mode match | Flagged and matched |
 | --- | ---: | ---: | ---: | ---: |
-| Diff only | 25.0% | 25.0% | 25.0% | 25.0% |
-| RAG | 75.0% | 25.0% | 50.0% | 50.0% |
-| Full context | 100% | 0% | 100% | 100% |
+| Diff only | 4/8 (50%) | 0/4 | 1/8 | 1/8 |
+| RAG top-20 | 3/8 (37.5%) | 0/4 | 1/8 | 1/8 |
+| Full context | 2/8 (25%) | 0/4 | 2/8 | 1/8 |
 
-These rates are the rubric on authored fixture predictions in `cached/fixture/`. The model field is null. They are not outputs from `subq-savant-1.4`. A live run belongs in `cached/live/` with provenance `savant-1.4`. Point `cached/published.json` at it only after that run exists.
+File hit on the reverted pull requests was 8/8, 8/8, and 7/8. Full context missed the file on #517.
 
-Recall counts a regression when `will_regress` is true. Path and symbol recall are exact matches against the ground-truth file and symbol. The false positive rate is the share of controls called a regression. Term recall is a lexical check on the failure text. It is not a calibrated probability.
+#5793 is the full-context-only flag. Full context set `will_regress` true at confidence 0.82. The failure text traces `ClientWSTimeout` through `ClientTimeout(total=...)` into `TimeoutHandle.start`, where the comparison with an int raises `TypeError`, and says the websocket calls that pass `ClientWSTimeout` fail before the handshake. Diff only (0.12) and RAG top-20 (0.08) both set `will_regress` false. The recorded cause is that the websocket tests broke within about 35 minutes of the merge.
 
-## Pack measurement
+#9911 is a partial catch. Full context described the stale `allowed_methods` set (judge match 0.978) and set `will_regress` false at confidence 0.20. Diff only and RAG top-20 both flagged it. That call used a 2,768,208 token prompt.
 
-One local pack of aiohttp at the parent of pull request 10464, `e29d98945304051d884e60be2b251aab3b9a33e8`, cutoff `2025-02-20T19:07:07Z`. Counted with tiktoken `o200k_base`.
+Four full-context calls (#10003, #10464, #10569, #5793) were retried one at a time with SSE streaming after HTTP 429 from a 5,000,000 concurrent input-token cap. The notes in `cached/live/summary.json` are the rest of the scoring record. Every pack manifest row has `leakage_check` PASS, and its newest commit and issue are before that pull request's merge time.
 
-| Bucket | Tokens |
-| --- | ---: |
-| Source, 300 files | 759,547 |
-| Commits, 11,573 | 2,648,394 |
-| Issues, 58 of a 126-issue sample | 90,916 |
-| Diff | 1,143 |
-| Total | 3,500,000 |
+## Fixtures and an earlier local pack
 
-Every source file and every commit before the cutoff fit. The issue sample is the 100 issues created most recently before the cutoff, plus issues matching `connector`. 68 of those 126 did not fit. This is not the whole issue tracker. The 500,000 tokens between the content budget and the 4,000,000 window are left for the completion.
+`cached/fixture/` is the offline rubric on authored predictions. The model field is null. `python -m pytest` checks that those rates still match the scorer. They are not the published table.
+
+`cached/measurements/aiohttp-10464.json` is a separate local pack at parent `e29d98945304051d884e60be2b251aab3b9a33e8`, cutoff `2025-02-20T19:07:07Z`, counted with tiktoken `o200k_base`. It filled the 3,500,000 token content budget (759,547 source, 2,648,394 commits, 90,916 from a 126-issue sample, 1,143 diff). That parent SHA and that issue sample are not the published live pack. The live pack for #10464 is 2,840,035 tokens at base `0c4b1c74cd7bffb544dacb4a4d8793f80fd4ad32`.
 
 ## Layout
 
-The Python package is `pr_oracle`. `pr-oracle pack` is the packer. `benchmark/cases/` holds the aiohttp catalog, the diffs, and the authored predictions. `pr-oracle score` writes `cached/fixture/`.
+The Python package is `pr_oracle`. `pr-oracle pack` is the packer. `benchmark/cases/` holds the eight-case catalog used by the fixture scorer. `pr-oracle score` rewrites `cached/fixture/` and leaves `cached/published.json` on the live run.
 
-The Next.js app reads that cache. It needs no API key. Live check on `/analyze` sends a GitHub API slice, not the full tree, and reads `SUBQ_API_KEY` from the request header only.
+The Next.js app reads `cached/live/`. It needs no API key for the scoreboard. Live check on `/analyze` sends a GitHub API slice, not the full tree, and reads `SUBQ_API_KEY` from the request header only.
 
 ## Reproduce
 
@@ -93,6 +91,6 @@ SUBQ_API_KEY=... python -m pr_oracle.cli run --messages /tmp/messages.json
 
 ## Web
 
-`/` is the scoreboard. `/replay` shows one candidate diff, the three predictions, and the revert after you reveal it. `/budget` draws the measured pack inside the 4,000,000 token window. `/analyze` is the live slice.
+`/` is the scoreboard for the live run. `/replay` shows one candidate diff, the three completions, and the recorded cause after you reveal it. `/budget` draws each live pack inside the 4,000,000 token window. `/analyze` is the live slice.
 
 Vercel can build the app from the repository root. The cached pages do not call Savant.

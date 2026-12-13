@@ -121,14 +121,13 @@ test("GitHub fetches refuse other hosts and redirects", async () => {
   );
 });
 
-test("published cache is labeled as an authored fixture", () => {
-  const published = JSON.parse(readFileSync("cached/published.json", "utf8")) as { provenance: string; note: string };
+test("authored fixture scoreboard stays labeled and is not the published run", () => {
   const scoreboard = JSON.parse(readFileSync("cached/fixture/scoreboard.json", "utf8")) as {
     provenance: string;
     model: string | null;
+    note: string;
   };
-  assert.equal(published.provenance, "authored-fixture");
   assert.equal(scoreboard.provenance, "authored-fixture");
   assert.equal(scoreboard.model, null);
-  assert.match(published.note, /not outputs from subq-savant-1.4/);
+  assert.match(scoreboard.note, /not outputs from subq-savant-1.4/);
 });

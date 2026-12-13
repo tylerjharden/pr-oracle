@@ -313,7 +313,9 @@ def test_fixture_cache_matches_the_scorer():
     assert "not outputs from subq-savant-1.4" in committed["note"]
     assert fresh["modes"] == committed["modes"]
     published = json.loads((ROOT / "cached/published.json").read_text())
-    assert published["provenance"] == "authored-fixture"
+    assert published["provenance"] == "savant-1.4"
+    assert published["model"] == "subq-savant-1.4"
+    assert published["summary"] == "cached/live/summary.json"
 
 
 def test_aiohttp_pack_measurement_is_inside_the_window():

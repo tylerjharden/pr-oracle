@@ -1,6 +1,10 @@
 {
-  "scoreboard": "cached/fixture/scoreboard.json",
-  "replays": "cached/fixture/replays.json",
-  "provenance": "authored-fixture",
-  "note": "These scores are the rubric applied to authored fixture predictions. They are not outputs from subq-savant-1.4."
+  "summary": "cached/live/summary.json",
+  "dataset": "cached/live/dataset.json",
+  "results": "cached/live/benchmark_results.json",
+  "manifest": "cached/live/context_packs_manifest.json",
+  "judgments": "cached/live/failure_mode_judgments.json",
+  "provenance": "savant-1.4",
+  "model": "subq-savant-1.4",
+  "note": "Twelve aiohttp pull requests scored by subq-savant-1.4 at temperature 1. Recall uses the will_regress flag. Confidence is reported beside the flag and is not treated as the probability of regression."
 }

@@ -137,13 +137,6 @@ def write_cache(root: Path, *, cases_path: Path, predictions_path: Path) -> None
     fixture_dir.mkdir(parents=True, exist_ok=True)
     _dump(fixture_dir / "scoreboard.json", scoreboard)
     _dump(fixture_dir / "replays.json", replays)
-    published = {
-        "scoreboard": "cached/fixture/scoreboard.json",
-        "replays": "cached/fixture/replays.json",
-        "provenance": provenance,
-        "note": note,
-    }
-    _dump(root / "cached" / "published.json", published)
 
 
 def _dump(path: Path, payload: dict) -> None:

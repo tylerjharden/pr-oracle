@@ -6,9 +6,10 @@ import { DiffView } from "@/components/diff-view";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MODE_ORDER, modeLabel, type ModeKey, type PredictionView, type ReplayCase } from "@/lib/format";
+import { formatTokens } from "@/lib/format";
+import { LIVE_MODES, liveModeLabel, type LiveCase, type LiveCaseMode, type LiveMode } from "@/lib/liveView";
 
-export function ReplayInspector({ cases, initialId }: { cases: ReplayCase[]; initialId?: string }) {
+export function ReplayInspector({ cases, initialId }: { cases: LiveCase[]; initialId?: string }) {
   const first = cases.find((item) => item.id === initialId) ?? cases[0];
   const [caseId, setCaseId] = useState(first?.id ?? "");
   const [revealed, setRevealed] = useState(false);
@@ -33,7 +34,7 @@ export function ReplayInspector({ cases, initialId }: { cases: ReplayCase[]; ini
           >
             {cases.map((item) => (
               <option key={item.id} value={item.id}>
-                #{item.pr_number} {item.title}
+                #{item.pr} {item.title}
               </option>
             ))}
           </select>
@@ -51,7 +52,7 @@ export function ReplayInspector({ cases, initialId }: { cases: ReplayCase[]; ini
                   setRevealed(false);
                 }}
               >
-                #{item.pr_number}
+                #{item.pr} {item.kind === "control" ? "control" : "reverted"}
               </button>
             </li>
           ))}
@@ -60,13 +61,13 @@ export function ReplayInspector({ cases, initialId }: { cases: ReplayCase[]; ini
           <header className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant={selected.kind === "regression" ? "regression" : "control"}>{selected.kind}</Badge>
-              <a className="text-sm underline underline-offset-4" href={selected.html_url}>
-                aiohttp #{selected.pr_number}
+              <a className="text-sm underline underline-offset-4" href={selected.htmlUrl}>
+                aiohttp #{selected.pr}
               </a>
             </div>
             <h1 className="text-2xl font-semibold tracking-tight">{selected.title}</h1>
-            <p className="font-mono text-xs text-muted-foreground">
-              base {selected.base_sha.slice(0, 12)} · merged {selected.merged_at}
+            <p className="break-all font-mono text-xs text-muted-foreground">
+              base {selected.baseSha.slice(0, 12)} · merged {selected.mergedAt}
             </p>
           </header>
           <section className="min-w-0">
@@ -76,22 +77,22 @@ export function ReplayInspector({ cases, initialId }: { cases: ReplayCase[]; ini
           <section className="min-w-0">
             <h2 className="mb-2 text-sm font-medium">Predictions</h2>
             <div className="hidden gap-3 md:grid md:grid-cols-3">
-              {MODE_ORDER.map((mode) => (
-                <PredictionCard key={mode} mode={mode} prediction={selected.predictions[mode]} />
+              {LIVE_MODES.map((mode) => (
+                <PredictionCard key={mode} mode={mode} call={selected.byMode[mode]} />
               ))}
             </div>
             <div className="md:hidden">
               <Tabs defaultValue="full_context">
-                <TabsList>
-                  {MODE_ORDER.map((mode) => (
+                <TabsList className="flex h-auto w-full flex-wrap">
+                  {LIVE_MODES.map((mode) => (
                     <TabsTrigger key={mode} value={mode}>
-                      {modeLabel(mode)}
+                      {liveModeLabel(mode)}
                     </TabsTrigger>
                   ))}
                 </TabsList>
-                {MODE_ORDER.map((mode) => (
+                {LIVE_MODES.map((mode) => (
                   <TabsContent key={mode} value={mode}>
-                    <PredictionCard mode={mode} prediction={selected.predictions[mode]} />
+                    <PredictionCard mode={mode} call={selected.byMode[mode]} />
                   </TabsContent>
                 ))}
               </Tabs>
@@ -101,7 +102,7 @@ export function ReplayInspector({ cases, initialId }: { cases: ReplayCase[]; ini
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-sm font-medium">Ground truth</h2>
               <Button type="button" variant="outline" size="sm" onClick={() => setRevealed((value) => !value)}>
-                {revealed ? "Hide revert" : "Show revert and issue"}
+                {revealed ? "Hide ground truth" : "Show ground truth"}
               </Button>
             </div>
             {revealed ? <GroundTruth item={selected} /> : null}
@@ -112,65 +113,87 @@ export function ReplayInspector({ cases, initialId }: { cases: ReplayCase[]; ini
   );
 }
 
-function PredictionCard({ mode, prediction }: { mode: ModeKey; prediction: PredictionView | undefined }) {
-  const tone = mode === "diff_only" ? "bg-diff" : mode === "rag" ? "bg-rag" : "bg-oracle";
+function PredictionCard({ mode, call }: { mode: LiveMode; call: LiveCaseMode }) {
+  const tone = cardTone(mode);
   return (
-    <article className={`rounded-md border border-border p-3 ${tone}`}>
+    <article className={`min-w-0 rounded-md border border-border p-3 ${tone}`}>
       <header className="mb-2 flex items-baseline justify-between gap-2">
-        <h3 className="text-sm font-medium text-foreground">{modeLabel(mode)}</h3>
+        <h3 className="text-sm font-medium text-foreground">{liveModeLabel(mode)}</h3>
         <span className="font-mono text-xs text-foreground">
-          {prediction ? (prediction.will_regress ? prediction.severity : "clear") : "missing"}
+          {call.flag ? "flagged" : "no"} {call.confidence.toFixed(2)}
         </span>
       </header>
-      {prediction ? (
-        <div className="flex flex-col gap-2 text-sm leading-6 text-foreground">
-          <p>{prediction.failure_mode}</p>
-          <p className="text-xs">{prediction.invariant}</p>
-          <ul className="font-mono text-xs">
-            {prediction.implicated.map((item) => (
-              <li key={`${item.path}:${item.symbol ?? ""}`}>
-                {item.path}
-                {item.symbol ? ` · ${item.symbol}` : ""}
-              </li>
-            ))}
-          </ul>
-          {prediction.repro ? <p className="text-xs">{prediction.repro}</p> : null}
+      <p className="text-sm leading-6 break-words text-foreground">{call.failureMode}</p>
+      <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+        <div>
+          <dt className="text-muted-foreground">Severity</dt>
+          <dd className="font-mono">{call.severity}</dd>
         </div>
-      ) : (
-        <p className="text-sm text-foreground">No prediction in the cache.</p>
-      )}
+        <div>
+          <dt className="text-muted-foreground">Prompt tokens</dt>
+          <dd className="font-mono">{formatTokens(call.promptTokens)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">File hit</dt>
+          <dd className="font-mono">{call.fileHit == null ? "n/a" : call.fileHit ? "yes" : "no"}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Failure-mode match</dt>
+          <dd className="font-mono">{call.failureModeMatch == null ? "n/a" : call.failureModeMatch.toFixed(3)}</dd>
+        </div>
+      </dl>
     </article>
   );
 }
 
-function GroundTruth({ item }: { item: ReplayCase }) {
-  if (!item.ground_truth) {
-    return (
-      <p className="mt-3 text-sm leading-6 text-muted-foreground">
-        Control case. No later pull request title contains Revert and this number, checked with the catalog
-        retrieval date. That is a right-censored observation, not a promise the change can never regress.
-      </p>
-    );
+function cardTone(mode: LiveMode): string {
+  switch (mode) {
+    case "diff_only":
+      return "bg-diff";
+    case "rag_top_k":
+      return "bg-rag";
+    case "full_context":
+      return "bg-oracle";
+    default: {
+      const neverMode: never = mode;
+      return neverMode;
+    }
   }
-  const truth = item.ground_truth;
+}
+
+function GroundTruth({ item }: { item: LiveCase }) {
   return (
     <div className="mt-3 flex flex-col gap-2 text-sm leading-6">
-      <p>{truth.failure_mode}</p>
-      <p className="text-xs text-muted-foreground">{truth.invariant}</p>
-      <p>
-        <a className="underline underline-offset-4" href={truth.revert_url}>
-          Revert #{truth.revert_pr}
-        </a>
-        <span className="font-mono text-xs text-muted-foreground"> {truth.revert_sha.slice(0, 12)}</span>
-      </p>
-      {truth.bug_issue_url ? (
+      <p>{item.groundTruthReason}</p>
+      {item.implicatedFiles.length > 0 ? (
+        <ul className="font-mono text-xs">
+          {item.implicatedFiles.map((file) => (
+            <li key={file}>{file}</li>
+          ))}
+        </ul>
+      ) : null}
+      {item.revertPr != null ? (
         <p>
-          <a className="underline underline-offset-4" href={truth.bug_issue_url}>
-            Issue #{truth.bug_issue}: {truth.bug_issue_title}
+          <a className="underline underline-offset-4" href={`https://github.com/aio-libs/aiohttp/pull/${item.revertPr}`}>
+            Revert #{item.revertPr}
           </a>
+          {item.revertCommit ? <span className="font-mono text-xs text-muted-foreground"> {item.revertCommit}</span> : null}
         </p>
       ) : (
-        <p className="text-xs text-muted-foreground">No separate post-merge bug issue.</p>
+        <p className="text-xs text-muted-foreground">No revert is recorded for this pull request.</p>
+      )}
+      {item.linkedIssues.length > 0 ? (
+        <ul>
+          {item.linkedIssues.map((issue) => (
+            <li key={issue}>
+              <a className="underline underline-offset-4" href={`https://github.com/aio-libs/aiohttp/issues/${issue}`}>
+                Issue #{issue}
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs text-muted-foreground">No linked issue is recorded.</p>
       )}
     </div>
   );

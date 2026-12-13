@@ -114,7 +114,7 @@ def cmd_pack(args: argparse.Namespace) -> int:
 def cmd_score(args: argparse.Namespace) -> int:
     root = args.root.resolve()
     write_cache(root, cases_path=args.cases, predictions_path=args.predictions)
-    print(f"wrote {root / 'cached' / 'published.json'}")
+    print(f"wrote {root / 'cached' / 'fixture' / 'scoreboard.json'}")
     return 0
 
 

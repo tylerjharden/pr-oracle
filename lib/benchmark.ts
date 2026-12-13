@@ -1,51 +1,31 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import type { Measurement, Published, Replays, Scoreboard } from "@/lib/format";
+import { projectLive, type LiveView } from "@/lib/liveView";
 
-export type { Measurement, ModeKey, ModeScore, PredictionView, Published, ReplayCase, Replays, Scoreboard } from "@/lib/format";
-export { MODE_ORDER, formatRate, formatTokens, modeLabel } from "@/lib/format";
+export type { LiveCase, LiveFinding, LiveMode, LivePack, LiveView } from "@/lib/liveView";
+export { LIVE_MODES, WINDOW_TOKENS, liveModeLabel } from "@/lib/liveView";
+export { formatRate, formatTokens } from "@/lib/format";
 
-export function loadPublished(): { published: Published; scoreboard: Scoreboard; replays: Replays } {
+export function loadPublished(): LiveView {
   const published = JSON.parse(
     readFileSync(path.join(process.cwd(), "cached/published.json"), "utf8"),
-  ) as Published;
-  let scoreboard: Scoreboard;
-  if (published.scoreboard === "cached/fixture/scoreboard.json") {
-    scoreboard = JSON.parse(
-      readFileSync(path.join(process.cwd(), "cached/fixture/scoreboard.json"), "utf8"),
-    ) as Scoreboard;
-  } else if (published.scoreboard === "cached/live/scoreboard.json") {
-    scoreboard = JSON.parse(
-      readFileSync(path.join(process.cwd(), "cached/live/scoreboard.json"), "utf8"),
-    ) as Scoreboard;
-  } else {
-    throw new Error("unknown scoreboard path");
+  ) as { provenance?: string; summary?: string; dataset?: string; results?: string; manifest?: string; note?: string };
+  if (published.provenance !== "savant-1.4") {
+    throw new Error("published cache is not the live Savant run");
   }
-  let replays: Replays;
-  if (published.replays === "cached/fixture/replays.json") {
-    replays = JSON.parse(
-      readFileSync(path.join(process.cwd(), "cached/fixture/replays.json"), "utf8"),
-    ) as Replays;
-  } else if (published.replays === "cached/live/replays.json") {
-    replays = JSON.parse(
-      readFileSync(path.join(process.cwd(), "cached/live/replays.json"), "utf8"),
-    ) as Replays;
-  } else {
-    throw new Error("unknown replays path");
+  if (published.summary !== "cached/live/summary.json" || published.dataset !== "cached/live/dataset.json") {
+    throw new Error("published.json does not point at the live files");
   }
-  if (scoreboard.provenance !== published.provenance || replays.provenance !== published.provenance) {
-    throw new Error("cached provenance does not match published.json");
+  if (published.results !== "cached/live/benchmark_results.json" || published.manifest !== "cached/live/context_packs_manifest.json") {
+    throw new Error("published.json does not point at the live files");
   }
-  return { published, scoreboard, replays };
-}
-
-export function loadMeasurement(): Measurement | null {
-  const file = path.join(process.cwd(), "cached/measurements/aiohttp-10464.json");
-  if (!existsSync(file)) {
-    return null;
+  if (typeof published.note !== "string") {
+    throw new Error("published.json is missing a note");
   }
-  return JSON.parse(
-    readFileSync(path.join(process.cwd(), "cached/measurements/aiohttp-10464.json"), "utf8"),
-  ) as Measurement;
+  const summary = JSON.parse(readFileSync(path.join(process.cwd(), "cached/live/summary.json"), "utf8"));
+  const dataset = JSON.parse(readFileSync(path.join(process.cwd(), "cached/live/dataset.json"), "utf8"));
+  const results = JSON.parse(readFileSync(path.join(process.cwd(), "cached/live/benchmark_results.json"), "utf8"));
+  const manifest = JSON.parse(readFileSync(path.join(process.cwd(), "cached/live/context_packs_manifest.json"), "utf8"));
+  return projectLive({ summary, dataset, results, manifest, note: published.note });
 }

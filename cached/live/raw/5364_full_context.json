@@ -1,0 +1,46 @@
+{
+ "pr_number": 5364,
+ "mode": "full_context",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6ukhp_xmee2v",
+ "temperature": 1,
+ "latency_s": 264.04,
+ "usage": {
+  "prompt_tokens": 1887483,
+  "completion_tokens": 26395,
+  "total_tokens": 1913878,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 25836
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": true, \"confidence\": 0.6, \"severity\": \"high\", \"predicted_failure_mode\": \"The C HTTP parser is rewritten to use llhttp and now builds request URLs with URL(raw_target) instead of the http-parser URL splitter. Origin-form targets that begin with '//' are re-interpreted by yarl as an authority/host (so //path becomes host='path', path='/'), regressing the previously fixed #5498 behavior and failing tests/test_http_parser.py::test_http_request_parser_two_slashes; percent-encoded/surrogate-escaped targets are also re-normalized or can raise UnicodeEncodeError, changing route matching. In addition, llhttp's Node-generated sources (vendor/llhttp/build) become a build-time prerequisite, so sdist/wheel/developer builds fail when the generated artifact is missing, and the feed_data path can use an uninitialized 'nb' on upgraded connections.\", \"implicated_files\": [\"aiohttp/_http_parser.pyx\", \"aiohttp/_cparser.pxd\", \"setup.py\", \"Makefile\", \".gitmodules\", \".github/workflows/ci.yml\", \"tests/test_http_parser.py\"], \"historical_references\": [\"aiohttp issue #5498: pure-Python vs C parser inconsistency for '//some-path' request targets - the C parser was fixed to preserve '//some-path' as path, but the removed _parse_url preserved it while yarl.URL('//some-path') parses 'some-path' as host\", \"aiohttp issue #4972: inconsistency between Python and C http request parsers around pct-encoded URLs and yarl versions\", \"aiohttp issue #3561: proposal to switch http_parser to llhttp\", \"tests/test_http_parser.py::test_http_request_parser_two_slashes asserts msg.url.path == '//path' for the C parser as well\"], \"repro_test_idea\": \"Build the C extensions and run: pytest -q tests/test_http_parser.py::test_http_request_parser_two_slashes - the C parser feeds 'GET //path HTTP/1.1' and HttpRequestParser._on_status_complete now does URL(self._path), giving host='path', path='/', so the assertion msg.url.path == '//path' fails. Also feed a cp1251-encoded request target and observe UnicodeEncodeError from yarl quoting surrogates, and try a source install (pip install .) without vendor/llhttp/build present to see the llhttp C source build failure.\"}",
+ "parsed": {
+  "will_regress": true,
+  "confidence": 0.6,
+  "severity": "high",
+  "predicted_failure_mode": "The C HTTP parser is rewritten to use llhttp and now builds request URLs with URL(raw_target) instead of the http-parser URL splitter. Origin-form targets that begin with '//' are re-interpreted by yarl as an authority/host (so //path becomes host='path', path='/'), regressing the previously fixed #5498 behavior and failing tests/test_http_parser.py::test_http_request_parser_two_slashes; percent-encoded/surrogate-escaped targets are also re-normalized or can raise UnicodeEncodeError, changing route matching. In addition, llhttp's Node-generated sources (vendor/llhttp/build) become a build-time prerequisite, so sdist/wheel/developer builds fail when the generated artifact is missing, and the feed_data path can use an uninitialized 'nb' on upgraded connections.",
+  "implicated_files": [
+   "aiohttp/_http_parser.pyx",
+   "aiohttp/_cparser.pxd",
+   "setup.py",
+   "Makefile",
+   ".gitmodules",
+   ".github/workflows/ci.yml",
+   "tests/test_http_parser.py"
+  ],
+  "historical_references": [
+   "aiohttp issue #5498: pure-Python vs C parser inconsistency for '//some-path' request targets - the C parser was fixed to preserve '//some-path' as path, but the removed _parse_url preserved it while yarl.URL('//some-path') parses 'some-path' as host",
+   "aiohttp issue #4972: inconsistency between Python and C http request parsers around pct-encoded URLs and yarl versions",
+   "aiohttp issue #3561: proposal to switch http_parser to llhttp",
+   "tests/test_http_parser.py::test_http_request_parser_two_slashes asserts msg.url.path == '//path' for the C parser as well"
+  ],
+  "repro_test_idea": "Build the C extensions and run: pytest -q tests/test_http_parser.py::test_http_request_parser_two_slashes - the C parser feeds 'GET //path HTTP/1.1' and HttpRequestParser._on_status_complete now does URL(self._path), giving host='path', path='/', so the assertion msg.url.path == '//path' fails. Also feed a cp1251-encoded request target and observe UnicodeEncodeError from yarl quoting surrogates, and try a source install (pip install .) without vendor/llhttp/build present to see the llhttp C source build failure."
+ },
+ "attempt": 3,
+ "prompt_tokens_tiktoken_o200k": 1799103,
+ "ts": "2026-12-12T20:52:00-0500"
+}

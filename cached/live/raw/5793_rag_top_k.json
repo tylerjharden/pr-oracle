@@ -1,0 +1,62 @@
+{
+ "pr_number": 5793,
+ "mode": "rag_top_k",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6872g_xfiv2x",
+ "temperature": 1,
+ "latency_s": 69.11,
+ "usage": {
+  "prompt_tokens": 4966,
+  "completion_tokens": 5083,
+  "total_tokens": 10049,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4837
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\n  \"will_regress\": false,\n  \"confidence\": 0.08,\n  \"severity\": \"none\",\n  \"predicted_failure_mode\": \"No revert-worthy failure predicted. The WebSocket handshake now honors ws_connect's timeout instead of falling back to the session default; the only observable change is an earlier asyncio.TimeoutError for slow upgrades when a short ws_connect timeout is supplied, which is the intended bug fix.\",\n  \"implicated_files\": [\n    \"aiohttp/client.py\",\n    \"CHANGES/5793.bugfix\"\n  ],\n  \"historical_references\": [\n    \"CHANGES/5793.bugfix: 'Properly adhere to timeout passed to ws_connect'\",\n    \"aiohttp/client.py: _ws_connect now passes timeout=timeout into _request\"\n  ],\n  \"repro_test_idea\": \"Start a WebSocket server that delays the 101 response, then assert ws_connect(timeout=short) raises asyncio.TimeoutError while ws_connect(timeout=None) succeeds; additionally verify ClientWebSocketResponse close/receive timeout behavior is unchanged.\"\n}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.08,
+  "severity": "none",
+  "predicted_failure_mode": "No revert-worthy failure predicted. The WebSocket handshake now honors ws_connect's timeout instead of falling back to the session default; the only observable change is an earlier asyncio.TimeoutError for slow upgrades when a short ws_connect timeout is supplied, which is the intended bug fix.",
+  "implicated_files": [
+   "aiohttp/client.py",
+   "CHANGES/5793.bugfix"
+  ],
+  "historical_references": [
+   "CHANGES/5793.bugfix: 'Properly adhere to timeout passed to ws_connect'",
+   "aiohttp/client.py: _ws_connect now passes timeout=timeout into _request"
+  ],
+  "repro_test_idea": "Start a WebSocket server that delays the 101 response, then assert ws_connect(timeout=short) raises asyncio.TimeoutError while ws_connect(timeout=None) succeeds; additionally verify ClientWebSocketResponse close/receive timeout behavior is unchanged."
+ },
+ "attempt": 1,
+ "bm25_chunks_total": 14728,
+ "bm25_top20_headers": [
+  "=== FILE: .github/PULL_REQUEST_TEMPLATE.md ===",
+  "--- PR #4607 | opened 2020-03-03T17:05:29Z | Add custom header support to websocket client",
+  "--- PR #4398 | opened 2019-11-28T08:45:42Z | Docs: change attribute name: text -> data",
+  "--- PR #3574 | opened 2019-01-23T12:43:07Z | new style middleware default",
+  "--- PR #6105 | opened 2021-10-19T23:54:45Z | [3.8] Fix Python 3.10 compat in tests",
+  "--- PR #3493 | opened 2019-01-06T23:10:06Z | Add info about dist extras to docs",
+  "--- PR #4197 | opened 2019-10-16T13:14:38Z | Fix issue #4190",
+  "--- PR #3602 | opened 2019-02-07T21:29:41Z | doc: added create aio app to quick start section",
+  "--- PR #2493 | opened 2017-11-09T20:16:37Z | Correct charset detection",
+  "--- PR #2740 | opened 2018-02-14T15:57:15Z | Extend powered by section with noa tech stuff.",
+  "--- PR #3788 | opened 2019-05-21T11:06:00Z | Use `if __name__ == '__main__':` in server examples docs",
+  "--- PR #5496 | opened 2021-02-25T01:18:55Z | Prevent pip install from trying to compile typed-ast under pypy3",
+  "--- PR #2184 | opened 2017-08-09T15:48:51Z | Add SSL related params to ClientSession.request",
+  "--- PR #3767 | opened 2019-05-13T13:58:28Z | implementing AbstractAsyncAccessLogger",
+  "--- PR #2272 | opened 2017-09-15T18:45:00Z | Add custom proxy headers",
+  "--- PR #2738 | opened 2018-02-14T06:03:27Z | List that CPython's GitHub bots are powered by aiohttp",
+  "--- PR #2534 | opened 2017-11-18T21:30:11Z | Explain behaviour of connector_owner",
+  "--- PR #3991 | opened 2019-08-18T06:58:50Z | Document web.FileResponse",
+  "--- PR #5114 | opened 2020-10-24T14:19:49Z | fix run_app typing (#4957)",
+  "--- PR #3803 | opened 2019-05-27T08:40:12Z | Use Brotli instead of brotlipy"
+ ],
+ "prompt_tokens_tiktoken_o200k": 4763,
+ "ts": "2026-12-12T20:34:37-0500"
+}

@@ -2,7 +2,7 @@
 
 Live demo: https://pr-oracle.tylerjharden.dev
 
-PR Oracle asks whether a pull request will be reverted. The question is answered from the repository at the parent commit, the commits before that commit, and issues opened before the merge. A diff-only review and a BM25 top-K retrieval see less of the same record.
+PR Oracle asks whether a pull request will be reverted. The question is answered from the repository at the parent commit, the commits before that commit, and issues opened before the merge. A diff-only review (the diff, title, and pull request body, nothing else) and a BM25 top-K retrieval see less of the same record.
 
 The benchmark is [aio-libs/aiohttp](https://github.com/aio-libs/aiohttp). The model under test is SubQ Savant 1.4 (`subq-savant-1.4` at `https://api.subq.ai/v1`), which requires `temperature: 1` and keeps reasoning on. The context window is 4,000,000 tokens. The packer stops at 3,500,000 so a completion still fits.
 
@@ -13,7 +13,7 @@ flowchart LR
   diff["Pull request diff"] --> pack
   pack --> full["Full context"]
   pack --> rag["BM25 top K"]
-  diff --> only["Diff and touched files"]
+  diff --> only["Diff and PR body"]
   full --> score["Rubric"]
   rag --> score
   only --> score
@@ -39,6 +39,29 @@ File hit on the reverted pull requests was 8/8, 8/8, and 7/8. Full context misse
 #9911 is a partial catch. Full context described the stale `allowed_methods` set (judge match 0.978) and set `will_regress` false at confidence 0.20. Diff only and RAG top-20 both flagged it. That call used a 2,768,208 token prompt.
 
 Four full-context calls (#10003, #10464, #10569, #5793) were retried one at a time with SSE streaming after HTTP 429 from a 5,000,000 concurrent input-token cap. The notes in `cached/live/summary.json` are the rest of the scoring record. Every pack manifest row has `leakage_check` PASS, and its newest commit and issue are before that pull request's merge time.
+
+## Record notes
+
+These correct or add to the description of the published run above.
+
+- Diff only received the pull request title, body, and diff. It did not receive touched files. The `diff_only` mode in `src/pr_oracle/modes.py` (diff plus touched files) belongs to the offline fixture, not the live run.
+- The live run used the harness in `benchmark/live_harness/` (`build_dataset.py`, `build_packs.py`, `run_bench.py`, `score.py`). Its system prompt is the one in `run_bench.py`, not `src/pr_oracle/prompt.py`. Requests set `temperature: 1` and sent no `reasoning_effort` or `max_tokens`, so the provider defaults applied.
+- Every completion is in `cached/live/raw/` (36 files). The judge scores are in `cached/live/failure_mode_judgments.json`; the judge prompt itself was not kept.
+- Prompt caching: #517 full context had 420,736 of 420,843 prompt tokens served from cache, and #5793 full context had 1,874,432 of 1,874,492. Their latencies are not cold-call latencies.
+
+Exact 95% Clopper-Pearson intervals (8 reverted, 4 controls):
+
+| Mode | Recall | 95% CI | False positives | 95% CI |
+| --- | ---: | ---: | ---: | ---: |
+| Diff only | 4/8 | 15.7%-84.3% | 0/4 | 0%-60.2% |
+| RAG top-20 | 3/8 | 8.5%-75.5% | 0/4 | 0%-60.2% |
+| Full context | 2/8 | 3.2%-65.1% | 0/4 | 0%-60.2% |
+
+Exact McNemar tests on the eight reverted pull requests: diff only vs full context p = 0.625 (3 vs 1 discordant), diff only vs RAG p = 1.0, RAG vs full context p = 1.0. With twelve cases, none of the mode differences is significant.
+
+## Deploy
+
+The live site runs as a Cloudflare Worker named `pr-oracle` on `pr-oracle.tylerjharden.dev`. `wrangler.jsonc` and `open-next.config.ts` describe it. `npm run cf:deploy` builds with OpenNext and deploys with Wrangler (it needs a Cloudflare API token in the environment).
 
 ## Fixtures and an earlier local pack
 

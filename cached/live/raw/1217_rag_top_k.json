@@ -1,0 +1,65 @@
+{
+ "pr_number": 1217,
+ "mode": "rag_top_k",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6e1dt_nq4wep",
+ "temperature": 1,
+ "latency_s": 145.77,
+ "usage": {
+  "prompt_tokens": 30711,
+  "completion_tokens": 12133,
+  "total_tokens": 42844,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 11775
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\n  \"will_regress\": true,\n  \"confidence\": 0.82,\n  \"severity\": \"high\",\n  \"predicted_failure_mode\": \"Proxy requests break: ClientRequest.send() now builds the request target from self.url.raw_path/raw_query_string instead of self.path, but connector._create_proxy_connection mutates req.path/proxy_req.path to absolute-form or CONNECT authority-form. HTTP proxies receive origin-form paths, and HTTPS CONNECT receives the proxy URL path instead of host:port.\",\n  \"implicated_files\": [\n    \"aiohttp/client_reqrep.py\",\n    \"aiohttp/connector.py\",\n    \"tests/test_proxy.py\"\n  ],\n  \"historical_references\": [\n    \"Diff shows aiohttp/client_reqrep.py: path = self.url.raw_path; request = aiohttp.Request(writer, self.method, path, self.version)\",\n    \"Diff shows aiohttp/connector.py: if not req.ssl: req.path = str(req.url)\",\n    \"tests/test_proxy.py asserts proxy_req.path == 'www.python.org:443' but does not assert the request target actually sent\",\n    \"Pre-PR context shows ClientRequest.send() using self.path, which the proxy code mutates\"\n  ],\n  \"repro_test_idea\": \"Construct an HTTP proxy request, let connector._create_proxy_connection set req.path to the absolute URL, then mock aiohttp.Request and assert send() passes 'http://example.com/path' rather than '/path'. For HTTPS CONNECT, set proxy_req.path='example.com:443' and assert send() passes that authority-form target.\"\n}",
+ "parsed": {
+  "will_regress": true,
+  "confidence": 0.82,
+  "severity": "high",
+  "predicted_failure_mode": "Proxy requests break: ClientRequest.send() now builds the request target from self.url.raw_path/raw_query_string instead of self.path, but connector._create_proxy_connection mutates req.path/proxy_req.path to absolute-form or CONNECT authority-form. HTTP proxies receive origin-form paths, and HTTPS CONNECT receives the proxy URL path instead of host:port.",
+  "implicated_files": [
+   "aiohttp/client_reqrep.py",
+   "aiohttp/connector.py",
+   "tests/test_proxy.py"
+  ],
+  "historical_references": [
+   "Diff shows aiohttp/client_reqrep.py: path = self.url.raw_path; request = aiohttp.Request(writer, self.method, path, self.version)",
+   "Diff shows aiohttp/connector.py: if not req.ssl: req.path = str(req.url)",
+   "tests/test_proxy.py asserts proxy_req.path == 'www.python.org:443' but does not assert the request target actually sent",
+   "Pre-PR context shows ClientRequest.send() using self.path, which the proxy code mutates"
+  ],
+  "repro_test_idea": "Construct an HTTP proxy request, let connector._create_proxy_connection set req.path to the absolute URL, then mock aiohttp.Request and assert send() passes 'http://example.com/path' rather than '/path'. For HTTPS CONNECT, set proxy_req.path='example.com:443' and assert send() passes that authority-form target."
+ },
+ "attempt": 1,
+ "bm25_chunks_total": 5685,
+ "bm25_top20_headers": [
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py ===",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_proxy.py ===",
+  "=== FILE: tests/test_proxy.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_proxy.py === (cont.)"
+ ],
+ "prompt_tokens_tiktoken_o200k": 28076,
+ "ts": "2026-12-12T20:39:09-0500"
+}

@@ -1,0 +1,42 @@
+{
+ "pr_number": 10464,
+ "mode": "full_context",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl7e4tk_omc96b",
+ "temperature": 1,
+ "latency_s": 161.31,
+ "usage": {
+  "prompt_tokens": 2963893,
+  "completion_tokens": 5128,
+  "total_tokens": 2969021,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4791
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\n  \"will_regress\": false,\n  \"confidence\": 0.12,\n  \"severity\": \"none\",\n  \"predicted_failure_mode\": \"Hypothetically: in the rare cancellation/timeout race where loop.create_connection has already created a live transport but the awaiting task is cancelled before resuming, the new finally block would close a socket now owned by that transport, leading to EBADF-style errors or broken pooled connections; a test-only issue could also arise from tightening the start_connection fixture to an autospec socket.\",\n  \"implicated_files\": [\n    \"aiohttp/connector.py\",\n    \"tests/conftest.py\",\n    \"tests/test_connector.py\",\n    \"tests/test_proxy.py\"\n  ],\n  \"historical_references\": [\n    \"Issue #10362: RuntimeError 'File descriptor ... is used by transport' reported in production after aiohttp upgrade\",\n    \"PR description references MagicStack/uvloop#653 where create_connection raises and leaves a socket referenced by the loop\",\n    \"PR diff: sock is set to None after a successful create_connection so the finally-close only runs on the error path\"\n  ],\n  \"repro_test_idea\": \"Patch loop.create_connection so it creates a fake transport owning the socket and then raises CancelledError (simulating cancellation after ownership transfer), call connector.connect(), and assert the socket passed to the transport is not closed by _wrap_create_connection; additionally rerun the full connector/proxy test suite with the new autospec start_connection fixture to catch test-only breakage.\"\n}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.12,
+  "severity": "none",
+  "predicted_failure_mode": "Hypothetically: in the rare cancellation/timeout race where loop.create_connection has already created a live transport but the awaiting task is cancelled before resuming, the new finally block would close a socket now owned by that transport, leading to EBADF-style errors or broken pooled connections; a test-only issue could also arise from tightening the start_connection fixture to an autospec socket.",
+  "implicated_files": [
+   "aiohttp/connector.py",
+   "tests/conftest.py",
+   "tests/test_connector.py",
+   "tests/test_proxy.py"
+  ],
+  "historical_references": [
+   "Issue #10362: RuntimeError 'File descriptor ... is used by transport' reported in production after aiohttp upgrade",
+   "PR description references MagicStack/uvloop#653 where create_connection raises and leaves a socket referenced by the loop",
+   "PR diff: sock is set to None after a successful create_connection so the finally-close only runs on the error path"
+  ],
+  "repro_test_idea": "Patch loop.create_connection so it creates a fake transport owning the socket and then raises CancelledError (simulating cancellation after ownership transfer), call connector.connect(), and assert the socket passed to the transport is not closed by _wrap_create_connection; additionally rerun the full connector/proxy test suite with the new autospec start_connection fixture to catch test-only breakage."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 2838004,
+ "ts": "2026-12-12T21:08:45-0500"
+}

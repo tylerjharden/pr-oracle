@@ -1,0 +1,41 @@
+{
+ "pr_number": 1217,
+ "mode": "diff_only",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl662p3_imr8w0",
+ "temperature": 1,
+ "latency_s": 194.03,
+ "usage": {
+  "prompt_tokens": 21306,
+  "completion_tokens": 21166,
+  "total_tokens": 42472,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 20797
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": true, \"confidence\": 0.74, \"severity\": \"high\", \"predicted_failure_mode\": \"HTTP and HTTPS proxy requests send the wrong request-target: ClientRequest.send now builds the target only from self.url.raw_path/raw_query_string and ignores self.path, which connector.py sets for absolute-form proxy requests and CONNECT authority-form requests. Proxies will receive origin-form paths (or CONNECT /) instead of the required absolute URI or target authority, breaking proxy support.\", \"implicated_files\": [\"aiohttp/client_reqrep.py\", \"aiohttp/connector.py\", \"tests/test_proxy.py\"], \"historical_references\": [\"aiohttp/client_reqrep.py::ClientRequest.send: `path = self.url.raw_path; if self.url.raw_query_string: path += '?' + self.url.raw_query_string`\", \"aiohttp/connector.py::_create_proxy_connection: `if not req.ssl: req.path = str(req.url)`\", \"tests/test_proxy.py::test_https_connect asserts `proxy_req.path == 'www.python.org:443'`, but `proxy_req.send` is mocked so the actual request line is never checked\"], \"repro_test_idea\": \"Run a local TCP listener acting as an HTTP proxy. For HTTP, issue `session.get('http://example.com/path', proxy='http://127.0.0.1:PORT')` and assert the first request line is `GET http://example.com/path HTTP/1.1`; for HTTPS, assert the proxy receives `CONNECT example.com:443 HTTP/1.1`. The merged code sends the proxy URL path instead.\"}",
+ "parsed": {
+  "will_regress": true,
+  "confidence": 0.74,
+  "severity": "high",
+  "predicted_failure_mode": "HTTP and HTTPS proxy requests send the wrong request-target: ClientRequest.send now builds the target only from self.url.raw_path/raw_query_string and ignores self.path, which connector.py sets for absolute-form proxy requests and CONNECT authority-form requests. Proxies will receive origin-form paths (or CONNECT /) instead of the required absolute URI or target authority, breaking proxy support.",
+  "implicated_files": [
+   "aiohttp/client_reqrep.py",
+   "aiohttp/connector.py",
+   "tests/test_proxy.py"
+  ],
+  "historical_references": [
+   "aiohttp/client_reqrep.py::ClientRequest.send: `path = self.url.raw_path; if self.url.raw_query_string: path += '?' + self.url.raw_query_string`",
+   "aiohttp/connector.py::_create_proxy_connection: `if not req.ssl: req.path = str(req.url)`",
+   "tests/test_proxy.py::test_https_connect asserts `proxy_req.path == 'www.python.org:443'`, but `proxy_req.send` is mocked so the actual request line is never checked"
+  ],
+  "repro_test_idea": "Run a local TCP listener acting as an HTTP proxy. For HTTP, issue `session.get('http://example.com/path', proxy='http://127.0.0.1:PORT')` and assert the first request line is `GET http://example.com/path HTTP/1.1`; for HTTPS, assert the proxy receives `CONNECT example.com:443 HTTP/1.1`. The merged code sends the proxy URL path instead."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 19595,
+ "ts": "2026-12-12T20:32:58-0500"
+}

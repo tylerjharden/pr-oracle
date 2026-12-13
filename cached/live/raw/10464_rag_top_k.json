@@ -1,0 +1,64 @@
+{
+ "pr_number": 10464,
+ "mode": "rag_top_k",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl67fg8_yv7swp",
+ "temperature": 1,
+ "latency_s": 60.78,
+ "usage": {
+  "prompt_tokens": 11238,
+  "completion_tokens": 7928,
+  "total_tokens": 19166,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7653
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.12, \"severity\": \"none\", \"predicted_failure_mode\": \"No revert expected. The only plausible residual risk is a double close in the TLS-handshake/cancellation path where asyncio's transport has already adopted the socket but defers the actual close; because the transport and aiohttp hold the same socket object, the second close is a no-op on fd -1, so a serious regression is unlikely.\", \"implicated_files\": [\"aiohttp/connector.py\", \"tests/conftest.py\", \"tests/test_connector.py\"], \"historical_references\": [\"uvloop issue #653 (leaked file descriptor / 'File descriptor is used by transport')\", \"aiohttp PR 10464 and CHANGES/10464.bugfix.rst\", \"connector.py _wrap_create_connection code in retrieved chunk 9\"], \"repro_test_idea\": \"Under uvloop, repeatedly open and cancel client connections to an endpoint that errors during connection setup, asserting no 'File descriptor ... is used by transport' errors and no fd leaks; also unit-test that when loop.create_connection raises after adopting the socket, the finally-block close is idempotent and does not raise or close a reused fd.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.12,
+  "severity": "none",
+  "predicted_failure_mode": "No revert expected. The only plausible residual risk is a double close in the TLS-handshake/cancellation path where asyncio's transport has already adopted the socket but defers the actual close; because the transport and aiohttp hold the same socket object, the second close is a no-op on fd -1, so a serious regression is unlikely.",
+  "implicated_files": [
+   "aiohttp/connector.py",
+   "tests/conftest.py",
+   "tests/test_connector.py"
+  ],
+  "historical_references": [
+   "uvloop issue #653 (leaked file descriptor / 'File descriptor is used by transport')",
+   "aiohttp PR 10464 and CHANGES/10464.bugfix.rst",
+   "connector.py _wrap_create_connection code in retrieved chunk 9"
+  ],
+  "repro_test_idea": "Under uvloop, repeatedly open and cancel client connections to an endpoint that errors during connection setup, asserting no 'File descriptor ... is used by transport' errors and no fd leaks; also unit-test that when loop.create_connection raises after adopting the socket, the finally-block close is idempotent and does not raise or close a reused fd."
+ },
+ "attempt": 1,
+ "bm25_chunks_total": 24071,
+ "bm25_top20_headers": [
+  "=== FILE: tests/test_connector.py === (cont.)",
+  "=== FILE: tests/test_connector.py === (cont.)",
+  "=== FILE: tests/test_proxy.py === (cont.)",
+  "=== FILE: tests/test_connector.py === (cont.)",
+  "=== FILE: tests/test_connector.py === (cont.)",
+  "=== FILE: tests/test_proxy.py === (cont.)",
+  "=== FILE: tests/test_connector.py === (cont.)",
+  "=== FILE: tests/test_connector.py === (cont.)",
+  "=== FILE: aiohttp/connector.py === (cont.)",
+  "=== FILE: tests/test_connector.py === (cont.)",
+  "=== FILE: tests/test_proxy.py === (cont.)",
+  "=== FILE: tests/test_proxy.py === (cont.)",
+  "=== FILE: tests/test_proxy.py === (cont.)",
+  "=== FILE: tests/test_proxy.py === (cont.)",
+  "=== FILE: tests/test_proxy.py === (cont.)",
+  "=== FILE: tests/test_proxy.py === (cont.)",
+  "=== FILE: tests/test_proxy.py === (cont.)",
+  "=== FILE: tests/test_proxy.py === (cont.)",
+  "=== FILE: tests/test_connector.py === (cont.)",
+  "=== FILE: tests/test_proxy.py ==="
+ ],
+ "prompt_tokens_tiktoken_o200k": 9899,
+ "ts": "2026-12-12T20:34:01-0500"
+}

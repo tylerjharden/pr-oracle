@@ -1,0 +1,36 @@
+{
+ "pr_number": 6178,
+ "mode": "diff_only",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl66enc_filwss",
+ "temperature": 1,
+ "latency_s": 68.93,
+ "usage": {
+  "prompt_tokens": 2711,
+  "completion_tokens": 6869,
+  "total_tokens": 9580,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6666
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.12, \"severity\": \"none\", \"predicted_failure_mode\": \"No substantive regression identified: the tracing callbacks now receive a URL built with yarl.URL.update_query(params), while actual request construction still applies params independently. The only theoretical edge case is an iterator-valued params object being consumed by tracing before request construction, which is outside the documented params types.\", \"implicated_files\": [], \"historical_references\": [\"aio-libs/aiohttp#5432: tracing callbacks omitted query parameters supplied via params\", \"Merged diff aligns tracing URL handling with the existing yarl.URL.update_query() behavior used for request URLs\"], \"repro_test_idea\": \"Run tests/test_client_session.py::test_request_tracing_url_params across supported Python versions, covering params=None, mapping and sequence params, redirects, and connection exceptions, and compare each traced URL with the actual request URL.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.12,
+  "severity": "none",
+  "predicted_failure_mode": "No substantive regression identified: the tracing callbacks now receive a URL built with yarl.URL.update_query(params), while actual request construction still applies params independently. The only theoretical edge case is an iterator-valued params object being consumed by tracing before request construction, which is outside the documented params types.",
+  "implicated_files": [],
+  "historical_references": [
+   "aio-libs/aiohttp#5432: tracing callbacks omitted query parameters supplied via params",
+   "Merged diff aligns tracing URL handling with the existing yarl.URL.update_query() behavior used for request URLs"
+  ],
+  "repro_test_idea": "Run tests/test_client_session.py::test_request_tracing_url_params across supported Python versions, covering params=None, mapping and sequence params, redirects, and connection exceptions, and compare each traced URL with the actual request URL."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 2393,
+ "ts": "2026-12-12T20:33:13-0500"
+}

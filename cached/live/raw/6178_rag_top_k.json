@@ -1,0 +1,63 @@
+{
+ "pr_number": 6178,
+ "mode": "rag_top_k",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6k5mb_kzi4k4",
+ "temperature": 1,
+ "latency_s": 65.63,
+ "usage": {
+  "prompt_tokens": 11798,
+  "completion_tokens": 5567,
+  "total_tokens": 17365,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5357
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.15, \"severity\": \"none\", \"predicted_failure_mode\": \"No revert-level regression expected. The change only alters tracing callback URLs to include params; residual risk is a tracing-only URL mismatch or duplication on redirect chains, not runtime/protocol breakage.\", \"implicated_files\": [\"aiohttp/client.py\", \"tests/test_client_session.py\"], \"historical_references\": [\"aiohttp issue #5432: tracing URL missing params from the params keyword argument\", \"PR diff updates send_request_start, send_request_redirect, send_request_end, and send_request_exception in aiohttp/client.py\", \"tests/test_client_session.py::test_request_tracing_url_params added by this PR\"], \"repro_test_idea\": \"Run the tracing tests in tests/test_client_session.py, including a redirect chain with and without params, and assert each callback URL matches the actual request URL without duplicated query parameters or masking the original exception.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.15,
+  "severity": "none",
+  "predicted_failure_mode": "No revert-level regression expected. The change only alters tracing callback URLs to include params; residual risk is a tracing-only URL mismatch or duplication on redirect chains, not runtime/protocol breakage.",
+  "implicated_files": [
+   "aiohttp/client.py",
+   "tests/test_client_session.py"
+  ],
+  "historical_references": [
+   "aiohttp issue #5432: tracing URL missing params from the params keyword argument",
+   "PR diff updates send_request_start, send_request_redirect, send_request_end, and send_request_exception in aiohttp/client.py",
+   "tests/test_client_session.py::test_request_tracing_url_params added by this PR"
+  ],
+  "repro_test_idea": "Run the tracing tests in tests/test_client_session.py, including a redirect chain with and without params, and assert each callback URL matches the actual request URL without duplicated query parameters or masking the original exception."
+ },
+ "attempt": 2,
+ "bm25_chunks_total": 14823,
+ "bm25_top20_headers": [
+  "=== FILE: tests/test_client_session.py === (cont.)",
+  "=== FILE: tests/test_client_session.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "--- issue #4644 | opened 2020-03-18T14:06:23Z | on_request_redirect params.headers is empty",
+  "=== FILE: tests/test_tracing.py ===",
+  "=== FILE: tests/test_client_session.py === (cont.)",
+  "=== FILE: tests/test_client_response.py === (cont.)",
+  "=== FILE: tests/test_connector.py === (cont.)",
+  "=== FILE: tests/test_client_response.py === (cont.)",
+  "=== FILE: tests/test_tracing.py === (cont.)",
+  "=== FILE: tests/test_client_session.py === (cont.)",
+  "=== FILE: tests/test_connector.py === (cont.)",
+  "=== FILE: tests/test_connector.py === (cont.)",
+  "=== FILE: tests/test_client_session.py === (cont.)",
+  "=== FILE: tests/test_connector.py === (cont.)",
+  "=== FILE: tests/test_client_response.py === (cont.)",
+  "=== FILE: tests/test_client_session.py === (cont.)",
+  "=== FILE: tests/test_client_response.py === (cont.)",
+  "=== FILE: tests/test_client_functional.py === (cont.)",
+  "=== FILE: tests/test_client_session.py === (cont.)"
+ ],
+ "prompt_tokens_tiktoken_o200k": 10459,
+ "ts": "2026-12-12T20:43:54-0500"
+}

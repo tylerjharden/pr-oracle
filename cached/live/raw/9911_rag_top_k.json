@@ -1,0 +1,62 @@
+{
+ "pr_number": 9911,
+ "mode": "rag_top_k",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl66p9n_bie00j",
+ "temperature": 1,
+ "latency_s": 13.1,
+ "usage": {
+  "prompt_tokens": 9755,
+  "completion_tokens": 1507,
+  "total_tokens": 11262,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1209
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": true, \"confidence\": 0.9, \"severity\": \"medium\", \"predicted_failure_mode\": \"StaticResource caches its allowed-methods set at construction, but set_options_route() later adds an OPTIONS route to self._routes without updating self._allowed_methods. As a result, OPTIONS requests to a static resource are rejected with HTTPMethodNotAllowed (and the Allow header omits OPTIONS) even though an OPTIONS handler was explicitly registered.\", \"implicated_files\": [\"aiohttp/web_urldispatcher.py\"], \"historical_references\": [\"aiohttp/web_urldispatcher.py: StaticResource.set_options_route() inserts 'OPTIONS' into self._routes\", \"aiohttp/web_urldispatcher.py: StaticResource.resolve() now checks request.method against the cached self._allowed_methods\", \"https://github.com/aio-libs/aiohttp/pull/9899#issuecomment-2479054068\"], \"repro_test_idea\": \"Create an aiohttp Application, register a static route via app.router.add_static('/static', tmp_path), call resource.set_options_route(handler), then issue an OPTIONS request to '/static/file.txt'. Assert the handler is invoked and the response is not 405; also assert 'OPTIONS' is present in the Allow header on a disallowed method response.\"}",
+ "parsed": {
+  "will_regress": true,
+  "confidence": 0.9,
+  "severity": "medium",
+  "predicted_failure_mode": "StaticResource caches its allowed-methods set at construction, but set_options_route() later adds an OPTIONS route to self._routes without updating self._allowed_methods. As a result, OPTIONS requests to a static resource are rejected with HTTPMethodNotAllowed (and the Allow header omits OPTIONS) even though an OPTIONS handler was explicitly registered.",
+  "implicated_files": [
+   "aiohttp/web_urldispatcher.py"
+  ],
+  "historical_references": [
+   "aiohttp/web_urldispatcher.py: StaticResource.set_options_route() inserts 'OPTIONS' into self._routes",
+   "aiohttp/web_urldispatcher.py: StaticResource.resolve() now checks request.method against the cached self._allowed_methods",
+   "https://github.com/aio-libs/aiohttp/pull/9899#issuecomment-2479054068"
+  ],
+  "repro_test_idea": "Create an aiohttp Application, register a static route via app.router.add_static('/static', tmp_path), call resource.set_options_route(handler), then issue an OPTIONS request to '/static/file.txt'. Assert the handler is invoked and the response is not 405; also assert 'OPTIONS' is present in the Allow header on a disallowed method response."
+ },
+ "attempt": 1,
+ "bm25_chunks_total": 22929,
+ "bm25_top20_headers": [
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_exceptions.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_routedef.py === (cont.)",
+  "=== FILE: aiohttp/test_utils.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)"
+ ],
+ "prompt_tokens_tiktoken_o200k": 9271,
+ "ts": "2026-12-12T20:33:27-0500"
+}

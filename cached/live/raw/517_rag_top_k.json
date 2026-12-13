@@ -1,0 +1,62 @@
+{
+ "pr_number": 517,
+ "mode": "rag_top_k",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6kknq_eekbbi",
+ "temperature": 1,
+ "latency_s": 255.95,
+ "usage": {
+  "prompt_tokens": 9835,
+  "completion_tokens": 18485,
+  "total_tokens": 28320,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 18228
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\n  \"will_regress\": false,\n  \"confidence\": 0.65,\n  \"severity\": \"none\",\n  \"predicted_failure_mode\": \"No revert-level regression expected: the chunk range logic preserves the transmitted byte count (mmap slices clamp at EOF), and the empty-file guard avoids a zero-length mmap. Residual risk is whole-file mapping on 32-bit systems or if a served file is truncated concurrently, but that is not enough to predict a maintainer revert.\",\n  \"implicated_files\": [\n    \"aiohttp/web_urldispatcher.py\",\n    \"tests/test_web_functional.py\"\n  ],\n  \"historical_references\": [\n    \"aiohttp/web_urldispatcher.py::StaticRoute._sendfile_fallback original chunked read loop in the provided context\",\n    \"tests/test_web_functional.py::test_static_file_huge and test_static_file_if_modified_since in the provided context\"\n  ],\n  \"repro_test_idea\": \"Add a 1-byte static file served with chunk_size=16 to exercise the final clamped mmap slice; existing empty-file, huge-file, and content-encoding static tests cover the main paths.\"\n}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.65,
+  "severity": "none",
+  "predicted_failure_mode": "No revert-level regression expected: the chunk range logic preserves the transmitted byte count (mmap slices clamp at EOF), and the empty-file guard avoids a zero-length mmap. Residual risk is whole-file mapping on 32-bit systems or if a served file is truncated concurrently, but that is not enough to predict a maintainer revert.",
+  "implicated_files": [
+   "aiohttp/web_urldispatcher.py",
+   "tests/test_web_functional.py"
+  ],
+  "historical_references": [
+   "aiohttp/web_urldispatcher.py::StaticRoute._sendfile_fallback original chunked read loop in the provided context",
+   "tests/test_web_functional.py::test_static_file_huge and test_static_file_if_modified_since in the provided context"
+  ],
+  "repro_test_idea": "Add a 1-byte static file served with chunk_size=16 to exercise the final clamped mmap slice; existing empty-file, huge-file, and content-encoding static tests cover the main paths."
+ },
+ "attempt": 2,
+ "bm25_chunks_total": 3260,
+ "bm25_top20_headers": [
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: aiohttp/wsgi.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: tests/test_client_functional2.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)"
+ ],
+ "prompt_tokens_tiktoken_o200k": 9015,
+ "ts": "2026-12-12T20:44:14-0500"
+}

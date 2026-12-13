@@ -1,0 +1,65 @@
+{
+ "pr_number": 5364,
+ "mode": "rag_top_k",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6eg4f_2lhvo4",
+ "temperature": 1,
+ "latency_s": 188.65,
+ "usage": {
+  "prompt_tokens": 18401,
+  "completion_tokens": 15868,
+  "total_tokens": 34269,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 15578
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": true, \"confidence\": 0.6, \"severity\": \"high\", \"predicted_failure_mode\": \"HTTP parsing regression after swapping http-parser for llhttp: response bodies without Content-Length can be dropped or hang because the content_length sentinel handling changed, and request-target parsing now uses yarl.URL without encoded=True, which can re-encode or raise on surrogate-escaped paths.\", \"implicated_files\": [\"aiohttp/_http_parser.pyx\", \"aiohttp/_cparser.pxd\", \"setup.py\", \"Makefile\"], \"historical_references\": [\"Issue #3561: Switch http_parser to llhttp\", \"aiohttp/_http_parser.pyx diff: content_length == ULLONG_MAX changed to content_length == 0\", \"aiohttp/_http_parser.pyx diff: _parse_url and URL_build(..., encoded=True) removed in favor of URL(self._path)\"], \"repro_test_idea\": \"Feed an HTTP/1.0 response with no Content-Length and a body through HttpResponseParser with read_until_eof=True and assert the body is readable; separately parse a request target containing percent-encoded or non-UTF8 bytes (e.g. GET /foo%2Fbar or /%FF) and assert the URL/path matches the raw target.\"}",
+ "parsed": {
+  "will_regress": true,
+  "confidence": 0.6,
+  "severity": "high",
+  "predicted_failure_mode": "HTTP parsing regression after swapping http-parser for llhttp: response bodies without Content-Length can be dropped or hang because the content_length sentinel handling changed, and request-target parsing now uses yarl.URL without encoded=True, which can re-encode or raise on surrogate-escaped paths.",
+  "implicated_files": [
+   "aiohttp/_http_parser.pyx",
+   "aiohttp/_cparser.pxd",
+   "setup.py",
+   "Makefile"
+  ],
+  "historical_references": [
+   "Issue #3561: Switch http_parser to llhttp",
+   "aiohttp/_http_parser.pyx diff: content_length == ULLONG_MAX changed to content_length == 0",
+   "aiohttp/_http_parser.pyx diff: _parse_url and URL_build(..., encoded=True) removed in favor of URL(self._path)"
+  ],
+  "repro_test_idea": "Feed an HTTP/1.0 response with no Content-Length and a body through HttpResponseParser with read_until_eof=True and assert the body is readable; separately parse a request target containing percent-encoded or non-UTF8 bytes (e.g. GET /foo%2Fbar or /%FF) and assert the URL/path matches the raw target."
+ },
+ "attempt": 1,
+ "bm25_chunks_total": 14755,
+ "bm25_top20_headers": [
+  "=== FILE: aiohttp/_http_parser.pyx === (cont.)",
+  "=== FILE: aiohttp/_http_parser.pyx === (cont.)",
+  "=== FILE: aiohttp/_http_parser.pyx === (cont.)",
+  "=== FILE: aiohttp/_http_parser.pyx === (cont.)",
+  "=== FILE: aiohttp/_http_parser.pyx === (cont.)",
+  "=== FILE: aiohttp/_http_parser.pyx === (cont.)",
+  "=== FILE: aiohttp/_http_parser.pyx === (cont.)",
+  "=== FILE: aiohttp/_http_parser.pyx === (cont.)",
+  "=== FILE: aiohttp/_http_parser.pyx === (cont.)",
+  "=== FILE: aiohttp/_http_parser.pyx === (cont.)",
+  "=== FILE: aiohttp/_cparser.pxd ===",
+  "=== FILE: aiohttp/_http_parser.pyx === (cont.)",
+  "=== FILE: aiohttp/_cparser.pxd === (cont.)",
+  "=== FILE: aiohttp/_http_parser.pyx === (cont.)",
+  "=== FILE: aiohttp/_cparser.pxd === (cont.)",
+  "=== FILE: aiohttp/_http_parser.pyx ===",
+  "=== FILE: aiohttp/_http_writer.pyx ===",
+  "=== FILE: aiohttp/_http_parser.pyx === (cont.)",
+  "--- issue #3561 | opened 2019-01-21T11:09:37Z | Switch http_parser to llhttp",
+  "=== FILE: aiohttp/_find_header.pxd ==="
+ ],
+ "prompt_tokens_tiktoken_o200k": 16793,
+ "ts": "2026-12-12T20:39:28-0500"
+}

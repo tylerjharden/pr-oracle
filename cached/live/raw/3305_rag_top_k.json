@@ -1,0 +1,65 @@
+{
+ "pr_number": 3305,
+ "mode": "rag_top_k",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6h3mj_ylt2d1",
+ "temperature": 1,
+ "latency_s": 141.96,
+ "usage": {
+  "prompt_tokens": 12852,
+  "completion_tokens": 16609,
+  "total_tokens": 29461,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 16312
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\n  \"will_regress\": false,\n  \"confidence\": 0.1,\n  \"severity\": \"none\",\n  \"predicted_failure_mode\": \"No regression predicted: IPv6 literals are bracketed in the Host header, while IPv4 addresses, hostnames, explicit Host headers, and is_ip_address behavior remain unchanged.\",\n  \"implicated_files\": [\n    \"aiohttp/client_reqrep.py\",\n    \"aiohttp/helpers.py\",\n    \"tests/test_client_request.py\",\n    \"tests/test_helpers.py\"\n  ],\n  \"historical_references\": [\n    \"PR #3304 (Bracket IPv6 addresses in the HOST header)\",\n    \"aiohttp/helpers.py: is_ip_address refactored into is_ipv4_address/is_ipv6_address partials\",\n    \"aiohttp/client_reqrep.py: update_auto_headers now brackets raw_host when is_ipv6_address is true\"\n  ],\n  \"repro_test_idea\": \"Run `pytest tests/test_client_request.py::test_host_header_ipv6 tests/test_client_request.py::test_host_header_ipv6_with_port tests/test_helpers.py::test_ipv6_addresses`; additionally issue a request to `http://[2001:db8::1]:8080/` and assert `Host == '[2001:db8::1]:8080'`.\"\n}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.1,
+  "severity": "none",
+  "predicted_failure_mode": "No regression predicted: IPv6 literals are bracketed in the Host header, while IPv4 addresses, hostnames, explicit Host headers, and is_ip_address behavior remain unchanged.",
+  "implicated_files": [
+   "aiohttp/client_reqrep.py",
+   "aiohttp/helpers.py",
+   "tests/test_client_request.py",
+   "tests/test_helpers.py"
+  ],
+  "historical_references": [
+   "PR #3304 (Bracket IPv6 addresses in the HOST header)",
+   "aiohttp/helpers.py: is_ip_address refactored into is_ipv4_address/is_ipv6_address partials",
+   "aiohttp/client_reqrep.py: update_auto_headers now brackets raw_host when is_ipv6_address is true"
+  ],
+  "repro_test_idea": "Run `pytest tests/test_client_request.py::test_host_header_ipv6 tests/test_client_request.py::test_host_header_ipv6_with_port tests/test_helpers.py::test_ipv6_addresses`; additionally issue a request to `http://[2001:db8::1]:8080/` and assert `Host == '[2001:db8::1]:8080'`."
+ },
+ "attempt": 1,
+ "bm25_chunks_total": 10686,
+ "bm25_top20_headers": [
+  "=== FILE: aiohttp/helpers.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_helpers.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_helpers.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_web_request.py === (cont.)",
+  "=== FILE: aiohttp/client_reqrep.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_web_request.py === (cont.)",
+  "=== FILE: tests/test_web_request.py === (cont.)",
+  "=== FILE: tests/test_test_utils.py === (cont.)",
+  "=== FILE: tests/test_web_websocket.py === (cont.)",
+  "=== FILE: tests/test_web_websocket.py === (cont.)",
+  "=== FILE: aiohttp/resolver.py ===",
+  "=== FILE: tests/test_web_request.py === (cont.)"
+ ],
+ "prompt_tokens_tiktoken_o200k": 11782,
+ "ts": "2026-12-12T20:41:32-0500"
+}

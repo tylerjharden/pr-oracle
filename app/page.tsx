@@ -26,7 +26,7 @@ export default function ScoreboardPage() {
         <h1 className="text-3xl font-semibold tracking-tight">Will this pull request be reverted?</h1>
         <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
           Twelve aiohttp pull requests, eight later reverted and four controls. Diff only saw the diff and
-          the touched files. RAG top-20 retrieved files, commits, and issues. Full context received the pack
+          the pull request body. RAG top-20 retrieved files, commits, and issues. Full context received the pack
           at the parent commit. The yes/no rate below is the <span className="font-mono">will_regress</span>{" "}
           flag. {view.casesN * LIVE_MODES.length} completions returned, and none failed.
         </p>

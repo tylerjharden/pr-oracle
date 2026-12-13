@@ -1,0 +1,56 @@
+{
+ "pr_number": 10569,
+ "mode": "rag_top_k",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6fkz3_d2b0le",
+ "temperature": 1,
+ "latency_s": 199.84,
+ "usage": {
+  "prompt_tokens": 10061,
+  "completion_tokens": 22960,
+  "total_tokens": 33021,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 22825
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.15, \"severity\": \"none\", \"predicted_failure_mode\": \"No credible regression identified: the request's task reference is cleared only after the handler task completes, and in-flight shutdown cancellation still has access to the live task.\", \"implicated_files\": [], \"historical_references\": [], \"repro_test_idea\": \"Run tests/test_leaks.py::test_request_does_not_leak_when_request_handler_raises together with the shutdown and handler-cancellation tests in tests/test_web_server.py and tests/test_run_app.py; expect all to pass.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.15,
+  "severity": "none",
+  "predicted_failure_mode": "No credible regression identified: the request's task reference is cleared only after the handler task completes, and in-flight shutdown cancellation still has access to the live task.",
+  "implicated_files": [],
+  "historical_references": [],
+  "repro_test_idea": "Run tests/test_leaks.py::test_request_does_not_leak_when_request_handler_raises together with the shutdown and handler-cancellation tests in tests/test_web_server.py and tests/test_run_app.py; expect all to pass."
+ },
+ "attempt": 1,
+ "bm25_chunks_total": 24265,
+ "bm25_top20_headers": [
+  "=== FILE: tests/isolated/check_for_client_response_leak.py ===",
+  "=== FILE: tests/test_leaks.py ===",
+  "=== FILE: aiohttp/web_protocol.py === (cont.)",
+  "=== FILE: tests/test_loop.py ===",
+  "=== FILE: tests/test_client_functional.py === (cont.)",
+  "=== FILE: aiohttp/web_protocol.py === (cont.)",
+  "=== FILE: aiohttp/web_protocol.py === (cont.)",
+  "=== FILE: tests/test_run_app.py === (cont.)",
+  "=== FILE: tests/test_run_app.py === (cont.)",
+  "=== FILE: tests/test_web_websocket_functional.py ===",
+  "=== FILE: tests/test_client_functional.py === (cont.)",
+  "=== FILE: aiohttp/worker.py === (cont.)",
+  "=== FILE: tests/test_test_utils.py === (cont.)",
+  "=== FILE: tests/test_run_app.py === (cont.)",
+  "=== FILE: tests/test_run_app.py === (cont.)",
+  "=== FILE: tests/test_web_server.py === (cont.)",
+  "=== FILE: tests/test_client_ws_functional.py === (cont.)",
+  "=== FILE: tests/test_client_functional.py === (cont.)",
+  "=== FILE: tests/test_client_functional.py === (cont.)",
+  "=== FILE: tests/test_client_ws_functional.py === (cont.)"
+ ],
+ "prompt_tokens_tiktoken_o200k": 9129,
+ "ts": "2026-12-12T20:40:21-0500"
+}

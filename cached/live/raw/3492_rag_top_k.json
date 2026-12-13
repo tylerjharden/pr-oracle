@@ -1,0 +1,63 @@
+{
+ "pr_number": 3492,
+ "mode": "rag_top_k",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6b9kf_rc0hia",
+ "temperature": 1,
+ "latency_s": 139.71,
+ "usage": {
+  "prompt_tokens": 22231,
+  "completion_tokens": 29516,
+  "total_tokens": 51747,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 29079
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\n  \"will_regress\": false,\n  \"confidence\": 0.32,\n  \"severity\": \"none\",\n  \"predicted_failure_mode\": \"No revert-worthy regression is expected for ordinary CRLF multipart parsing: the default `_newline=b'\\\\r\\\\n'` preserves prior behavior. The plausible edge-case failures are protocol-level AssertionErrors in `_read_until_first_boundary` when the first boundary line is the closing delimiter (e.g. an empty multipart body `--:--\\\\r\\\\n`) or has transport padding (`--: \\\\r\\\\n`), plus possible data corruption with mixed LF/CRLF bodies; these would most likely be fixed forward rather than cause a full revert.\",\n  \"implicated_files\": [\n    \"aiohttp/multipart.py\",\n    \"tests/test_multipart.py\"\n  ],\n  \"historical_references\": [\n    \"Issue #2302: support multipart data with LF newlines (referenced by the PR)\",\n    \"aiohttp/multipart.py `_read_until_first_boundary` handles `chunk == self._boundary + b'--'` for an empty/closed multipart, which the inserted `assert newline in (b'\\\\r\\\\n', b'\\\\n')` can preempt\",\n    \"aiohttp/multipart.py `BodyPartReader.readline` previously stripped a fixed 2-byte CRLF; the change makes stripping depend on the detected newline\"\n  ],\n  \"repro_test_idea\": \"Construct `MultipartReader({CONTENT_TYPE: 'multipart/related;boundary=\\\":\\\"'}, Stream(b'--:--\\\\r\\\\n'))` and call `next()`: the new newline-detection assertion runs on the closing boundary (`newline == b'--\\\\r\\\\n'`) before the existing `self._boundary + b'--'` handling. Also test a first boundary line with transport padding, e.g. `b'--: \\\\r\\\\n...'`.\"\n}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.32,
+  "severity": "none",
+  "predicted_failure_mode": "No revert-worthy regression is expected for ordinary CRLF multipart parsing: the default `_newline=b'\\r\\n'` preserves prior behavior. The plausible edge-case failures are protocol-level AssertionErrors in `_read_until_first_boundary` when the first boundary line is the closing delimiter (e.g. an empty multipart body `--:--\\r\\n`) or has transport padding (`--: \\r\\n`), plus possible data corruption with mixed LF/CRLF bodies; these would most likely be fixed forward rather than cause a full revert.",
+  "implicated_files": [
+   "aiohttp/multipart.py",
+   "tests/test_multipart.py"
+  ],
+  "historical_references": [
+   "Issue #2302: support multipart data with LF newlines (referenced by the PR)",
+   "aiohttp/multipart.py `_read_until_first_boundary` handles `chunk == self._boundary + b'--'` for an empty/closed multipart, which the inserted `assert newline in (b'\\r\\n', b'\\n')` can preempt",
+   "aiohttp/multipart.py `BodyPartReader.readline` previously stripped a fixed 2-byte CRLF; the change makes stripping depend on the detected newline"
+  ],
+  "repro_test_idea": "Construct `MultipartReader({CONTENT_TYPE: 'multipart/related;boundary=\":\"'}, Stream(b'--:--\\r\\n'))` and call `next()`: the new newline-detection assertion runs on the closing boundary (`newline == b'--\\r\\n'`) before the existing `self._boundary + b'--'` handling. Also test a first boundary line with transport padding, e.g. `b'--: \\r\\n...'`."
+ },
+ "attempt": 1,
+ "bm25_chunks_total": 11211,
+ "bm25_top20_headers": [
+  "=== FILE: tests/test_multipart.py === (cont.)",
+  "=== FILE: tests/test_multipart.py === (cont.)",
+  "=== FILE: tests/test_multipart.py === (cont.)",
+  "=== FILE: tests/test_multipart.py === (cont.)",
+  "=== FILE: tests/test_multipart.py === (cont.)",
+  "=== FILE: tests/test_multipart.py === (cont.)",
+  "=== FILE: tests/test_multipart.py === (cont.)",
+  "=== FILE: tests/test_multipart.py === (cont.)",
+  "=== FILE: tests/test_multipart.py === (cont.)",
+  "=== FILE: tests/test_multipart.py === (cont.)",
+  "=== FILE: tests/test_multipart.py === (cont.)",
+  "=== FILE: tests/test_multipart.py === (cont.)",
+  "=== FILE: tests/test_multipart.py === (cont.)",
+  "=== FILE: tests/test_multipart.py === (cont.)",
+  "=== FILE: tests/test_streams.py === (cont.)",
+  "=== FILE: tests/test_streams.py === (cont.)",
+  "=== FILE: tests/test_streams.py === (cont.)",
+  "=== FILE: tests/test_streams.py === (cont.)",
+  "=== FILE: tests/test_streams.py === (cont.)",
+  "=== FILE: aiohttp/multipart.py === (cont.)"
+ ],
+ "prompt_tokens_tiktoken_o200k": 20543,
+ "ts": "2026-12-12T20:37:00-0500"
+}

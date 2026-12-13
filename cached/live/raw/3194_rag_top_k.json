@@ -1,0 +1,62 @@
+{
+ "pr_number": 3194,
+ "mode": "rag_top_k",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6abf8_wi7yn7",
+ "temperature": 1,
+ "latency_s": 133.85,
+ "usage": {
+  "prompt_tokens": 10557,
+  "completion_tokens": 14469,
+  "total_tokens": 25026,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 14218
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.1, \"severity\": \"none\", \"predicted_failure_mode\": \"No revert-level regression predicted: startup/cleanup ordering and cleanup error aggregation remain correct. The only plausible low-risk API edge is that cleanup_ctx mutations other than append (e.g. extend/insert) bypass the new wrapper and therefore do not register startup handlers.\", \"implicated_files\": [\"aiohttp/web_app.py\"], \"historical_references\": [\"aiohttp issue #3191: [Cleanup Context] on_startup and cleanup_ctx execution order\", \"Existing tests in tests/test_web_app.py cover cleanup_ctx startup failure, cleanup failure, multiple cleanup errors, and multiple yields\", \"The diff preserves CleanupContext._on_cleanup reverse-order exit semantics and its multi-error CleanupError aggregation\"], \"repro_test_idea\": \"Run the cleanup_ctx tests in tests/test_web_app.py plus the new mixed on_startup/cleanup_ctx ordering test; optionally probe app.cleanup_ctx.extend([ctx]) followed by app.startup() to confirm the low-severity edge where extend bypasses startup registration.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.1,
+  "severity": "none",
+  "predicted_failure_mode": "No revert-level regression predicted: startup/cleanup ordering and cleanup error aggregation remain correct. The only plausible low-risk API edge is that cleanup_ctx mutations other than append (e.g. extend/insert) bypass the new wrapper and therefore do not register startup handlers.",
+  "implicated_files": [
+   "aiohttp/web_app.py"
+  ],
+  "historical_references": [
+   "aiohttp issue #3191: [Cleanup Context] on_startup and cleanup_ctx execution order",
+   "Existing tests in tests/test_web_app.py cover cleanup_ctx startup failure, cleanup failure, multiple cleanup errors, and multiple yields",
+   "The diff preserves CleanupContext._on_cleanup reverse-order exit semantics and its multi-error CleanupError aggregation"
+  ],
+  "repro_test_idea": "Run the cleanup_ctx tests in tests/test_web_app.py plus the new mixed on_startup/cleanup_ctx ordering test; optionally probe app.cleanup_ctx.extend([ctx]) followed by app.startup() to confirm the low-severity edge where extend bypasses startup registration."
+ },
+ "attempt": 1,
+ "bm25_chunks_total": 10747,
+ "bm25_top20_headers": [
+  "=== FILE: tests/test_web_app.py === (cont.)",
+  "=== FILE: tests/test_web_app.py === (cont.)",
+  "=== FILE: aiohttp/web_app.py === (cont.)",
+  "--- issue #3191 | opened 2018-08-12T14:37:44Z | [Cleanup Context] on_startup and cleanup_ctx execution order.",
+  "=== FILE: aiohttp/web_app.py === (cont.)",
+  "=== FILE: aiohttp/web_runner.py === (cont.)",
+  "=== FILE: aiohttp/web_app.py === (cont.)",
+  "=== FILE: tests/test_loop.py ===",
+  "=== FILE: aiohttp/web_app.py === (cont.)",
+  "=== FILE: docs/web_advanced.rst === (cont.)",
+  "=== FILE: tests/test_web_app.py === (cont.)",
+  "=== FILE: tests/test_web_functional.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/test_utils.py === (cont.)",
+  "=== FILE: aiohttp/test_utils.py === (cont.)",
+  "=== FILE: aiohttp/web_urldispatcher.py === (cont.)",
+  "=== FILE: aiohttp/web_app.py === (cont.)",
+  "=== FILE: tests/test_client_functional.py === (cont.)",
+  "=== FILE: aiohttp/_frozenlist.pyx === (cont.)"
+ ],
+ "prompt_tokens_tiktoken_o200k": 9755,
+ "ts": "2026-12-12T20:36:15-0500"
+}

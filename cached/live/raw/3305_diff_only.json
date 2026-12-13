@@ -1,0 +1,33 @@
+{
+ "pr_number": 3305,
+ "mode": "diff_only",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl68v95_ss6uib",
+ "temperature": 1,
+ "latency_s": 149.6,
+ "usage": {
+  "prompt_tokens": 2285,
+  "completion_tokens": 16600,
+  "total_tokens": 18885,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 16455
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.1, \"severity\": \"none\", \"predicted_failure_mode\": \"No regression predicted: the change only brackets IPv6 literals in the auto-generated Host header, and the is_ip_address refactor preserves prior str/bytes/None behavior.\", \"implicated_files\": [], \"historical_references\": [], \"repro_test_idea\": \"Run tests/test_client_request.py::test_host_header_ipv6_with_port and tests/test_helpers.py::test_ipv6_addresses; also verify is_ip_address(None), is_ip_address(b'127.0.0.1'), and invalid-type handling remain unchanged.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.1,
+  "severity": "none",
+  "predicted_failure_mode": "No regression predicted: the change only brackets IPv6 literals in the auto-generated Host header, and the is_ip_address refactor preserves prior str/bytes/None behavior.",
+  "implicated_files": [],
+  "historical_references": [],
+  "repro_test_idea": "Run tests/test_client_request.py::test_host_header_ipv6_with_port and tests/test_helpers.py::test_ipv6_addresses; also verify is_ip_address(None), is_ip_address(b'127.0.0.1'), and invalid-type handling remain unchanged."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 2059,
+ "ts": "2026-12-12T20:35:08-0500"
+}

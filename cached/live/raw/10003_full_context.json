@@ -1,0 +1,46 @@
+{
+ "pr_number": 10003,
+ "mode": "full_context",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl7mank_zogbdf",
+ "temperature": 1,
+ "latency_s": 354.37,
+ "usage": {
+  "prompt_tokens": 2793826,
+  "completion_tokens": 19402,
+  "total_tokens": 2813228,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 18777
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\n  \"will_regress\": false,\n  \"confidence\": 0.27,\n  \"severity\": \"none\",\n  \"predicted_failure_mode\": \"No revert predicted. Residual risk: because HTTP/1.0 requests now advertise `Connection: keep-alive` by default (when the connector is not force_close), a legacy HTTP/1.0 server that honors keep-alive but delimits its body only by closing the socket can leave the client's StreamReader waiting for EOF until the read timeout fires; similarly, CONNECT requests made through a force_close connector now carry `Connection: close`, which some proxies could interpret as closing the tunnel right after the 200 response. Both cases are narrow and would more likely be fixed forward than reverted.\",\n  \"implicated_files\": [\n    \"aiohttp/client_reqrep.py\",\n    \"aiohttp/connector.py\",\n    \"tests/test_client_request.py\",\n    \"tests/test_web_functional.py\",\n    \"tests/test_benchmarks_client_request.py\"\n  ],\n  \"historical_references\": [\n    \"commit e23f85beda 'Enable keepalive by default for HTTP 1.0' (2016) - HTTP/1.0 keep-alive semantics have historically been fragile\",\n    \"commit cf6778e93f 'Work on proper Connection header' (2016)\",\n    \"commit bf49f8e75f 'Write to transport \\\\r\\\\n before closing after keepalive timeout #1883'\",\n    \"commit 8b9924f9 'Disable keep-alive when working with proxy (#3070)' (2018) and commit 5cf5db56 'Re-enable keep-alive on proxies (#8920)' (2024) - proxy keep-alive has flip-flopped\",\n    \"CHANGES.rst 3.11.6: 'Restored the force_close method to the ResponseHandler -- by bdraco' (#9997) - force_close/Connection interactions were recently unstable\",\n    \"aiohttp/client_reqrep.py: `ClientRequest.keep_alive()` (removed by this PR) and tests/test_web_functional.py::test_http10_keep_alive_default (previously marked xfail, now unmarked)\"\n  ],\n  \"repro_test_idea\": \"Run an HTTP/1.0 server that echoes `Connection: keep-alive` and writes a body without Content-Length or chunking, then issue a ClientSession(version=HttpVersion10) GET with a short sock_read timeout: before this change the client never asked for keep-alive, the server closes, and the body is read to EOF; after this change the server can keep the socket open and the client waits for EOF until the timeout fires. Second test: use TCPConnector(force_close=True) with an HTTPS-over-HTTP proxy and assert the CONNECT request sent to the proxy does not contain `Connection: close`.\"\n}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.27,
+  "severity": "none",
+  "predicted_failure_mode": "No revert predicted. Residual risk: because HTTP/1.0 requests now advertise `Connection: keep-alive` by default (when the connector is not force_close), a legacy HTTP/1.0 server that honors keep-alive but delimits its body only by closing the socket can leave the client's StreamReader waiting for EOF until the read timeout fires; similarly, CONNECT requests made through a force_close connector now carry `Connection: close`, which some proxies could interpret as closing the tunnel right after the 200 response. Both cases are narrow and would more likely be fixed forward than reverted.",
+  "implicated_files": [
+   "aiohttp/client_reqrep.py",
+   "aiohttp/connector.py",
+   "tests/test_client_request.py",
+   "tests/test_web_functional.py",
+   "tests/test_benchmarks_client_request.py"
+  ],
+  "historical_references": [
+   "commit e23f85beda 'Enable keepalive by default for HTTP 1.0' (2016) - HTTP/1.0 keep-alive semantics have historically been fragile",
+   "commit cf6778e93f 'Work on proper Connection header' (2016)",
+   "commit bf49f8e75f 'Write to transport \\r\\n before closing after keepalive timeout #1883'",
+   "commit 8b9924f9 'Disable keep-alive when working with proxy (#3070)' (2018) and commit 5cf5db56 'Re-enable keep-alive on proxies (#8920)' (2024) - proxy keep-alive has flip-flopped",
+   "CHANGES.rst 3.11.6: 'Restored the force_close method to the ResponseHandler -- by bdraco' (#9997) - force_close/Connection interactions were recently unstable",
+   "aiohttp/client_reqrep.py: `ClientRequest.keep_alive()` (removed by this PR) and tests/test_web_functional.py::test_http10_keep_alive_default (previously marked xfail, now unmarked)"
+  ],
+  "repro_test_idea": "Run an HTTP/1.0 server that echoes `Connection: keep-alive` and writes a body without Content-Length or chunking, then issue a ClientSession(version=HttpVersion10) GET with a short sock_read timeout: before this change the client never asked for keep-alive, the server closes, and the body is read to EOF; after this change the server can keep the socket open and the client waits for EOF until the timeout fires. Second test: use TCPConnector(force_close=True) with an HTTPS-over-HTTP proxy and assert the CONNECT request sent to the proxy does not contain `Connection: close`."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 2673454,
+ "ts": "2026-12-12T21:18:19-0500"
+}

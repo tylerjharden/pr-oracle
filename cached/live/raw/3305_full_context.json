@@ -1,0 +1,40 @@
+{
+ "pr_number": 3305,
+ "mode": "full_context",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6w1n5_u0narb",
+ "temperature": 1,
+ "latency_s": 62.63,
+ "usage": {
+  "prompt_tokens": 1283815,
+  "completion_tokens": 2866,
+  "total_tokens": 1286681,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2465
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.88, \"severity\": \"none\", \"predicted_failure_mode\": \"No regression expected: the change only brackets IPv6 literals in the Host header and splits helpers.is_ip_address into is_ipv4_address/is_ipv6_address via functools.partial with identical regex semantics; existing IPv4, unicode-IDNA and non-default-port Host header tests still pass, and new tests cover [::2] with and without a port.\", \"implicated_files\": [\"aiohttp/client_reqrep.py\", \"aiohttp/helpers.py\"], \"historical_references\": [\"Merged PR #3304 'Bracket IPv6 addresses in the HOST header', resolving issue #3304 (Host: ::1:99 instead of [::1]:99)\", \"tests/test_client_request.py::test_host_header_host_with_nondefault_port and ::test_gen_netloc_all expect unbracketed netloc for non-IPv6 hosts\", \"helpers.is_ip_address consumers in aiohttp/connector.py (skip DNS for literal IPs) and aiohttp/cookiejar.py keep the same true/false results after the partial-based refactoring\"], \"repro_test_idea\": \"Parametrize make_request over 'http://127.0.0.2', 'http://[::2]', 'http://127.0.0.2:99', 'http://[::2]:99' and assert headers['HOST'] == '127.0.0.2', '[::2]', '127.0.0.2:99', '[::2]:99' respectively; additionally assert is_ip_address/is_ipv4_address/is_ipv6_address remain consistent for str and bytes inputs (e.g. '::1', '127.0.0.1', b'::1', None).\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.88,
+  "severity": "none",
+  "predicted_failure_mode": "No regression expected: the change only brackets IPv6 literals in the Host header and splits helpers.is_ip_address into is_ipv4_address/is_ipv6_address via functools.partial with identical regex semantics; existing IPv4, unicode-IDNA and non-default-port Host header tests still pass, and new tests cover [::2] with and without a port.",
+  "implicated_files": [
+   "aiohttp/client_reqrep.py",
+   "aiohttp/helpers.py"
+  ],
+  "historical_references": [
+   "Merged PR #3304 'Bracket IPv6 addresses in the HOST header', resolving issue #3304 (Host: ::1:99 instead of [::1]:99)",
+   "tests/test_client_request.py::test_host_header_host_with_nondefault_port and ::test_gen_netloc_all expect unbracketed netloc for non-IPv6 hosts",
+   "helpers.is_ip_address consumers in aiohttp/connector.py (skip DNS for literal IPs) and aiohttp/cookiejar.py keep the same true/false results after the partial-based refactoring"
+  ],
+  "repro_test_idea": "Parametrize make_request over 'http://127.0.0.2', 'http://[::2]', 'http://127.0.0.2:99', 'http://[::2]:99' and assert headers['HOST'] == '127.0.0.2', '[::2]', '127.0.0.2:99', '[::2]:99' respectively; additionally assert is_ip_address/is_ipv4_address/is_ipv6_address remain consistent for str and bytes inputs (e.g. '::1', '127.0.0.1', b'::1', None)."
+ },
+ "attempt": 2,
+ "prompt_tokens_tiktoken_o200k": 1216228,
+ "ts": "2026-12-12T20:53:09-0500"
+}

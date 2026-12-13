@@ -1,0 +1,39 @@
+{
+ "pr_number": 3492,
+ "mode": "full_context",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6rnoq_llimpc",
+ "temperature": 1,
+ "latency_s": 186.03,
+ "usage": {
+  "prompt_tokens": 1365592,
+  "completion_tokens": 11056,
+  "total_tokens": 1376648,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 10835
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.15, \"severity\": \"none\", \"predicted_failure_mode\": \"No revert-level regression predicted. The fragile edge is the new assertion in _read_until_first_boundary: a first boundary line with transport padding, or a closing-only boundary, can raise AssertionError instead of being tolerated.\", \"implicated_files\": [\"aiohttp/multipart.py\"], \"historical_references\": [\"#2302 (multipart data with LF newlines) from the PR description\", \"aiohttp/multipart.py _read_until_first_boundary newline detection added by this PR\", \"tests/test_multipart.py parametrization over b'\\\\r\\\\n' and b'\\\\n'\"], \"repro_test_idea\": \"Add a MultipartReader case whose first line is a boundary with trailing transport padding or a closing-only boundary, then call next(); verify it does not raise AssertionError. Also run the existing multipart suite under both CRLF and LF fixtures.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.15,
+  "severity": "none",
+  "predicted_failure_mode": "No revert-level regression predicted. The fragile edge is the new assertion in _read_until_first_boundary: a first boundary line with transport padding, or a closing-only boundary, can raise AssertionError instead of being tolerated.",
+  "implicated_files": [
+   "aiohttp/multipart.py"
+  ],
+  "historical_references": [
+   "#2302 (multipart data with LF newlines) from the PR description",
+   "aiohttp/multipart.py _read_until_first_boundary newline detection added by this PR",
+   "tests/test_multipart.py parametrization over b'\\r\\n' and b'\\n'"
+  ],
+  "repro_test_idea": "Add a MultipartReader case whose first line is a boundary with trailing transport padding or a closing-only boundary, then call next(); verify it does not raise AssertionError. Also run the existing multipart suite under both CRLF and LF fixtures."
+ },
+ "attempt": 2,
+ "prompt_tokens_tiktoken_o200k": 1294233,
+ "ts": "2026-12-12T20:49:45-0500"
+}

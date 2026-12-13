@@ -1,0 +1,43 @@
+{
+ "pr_number": 1217,
+ "mode": "full_context",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6pib7_kg6x0v",
+ "temperature": 1,
+ "latency_s": 45.3,
+ "usage": {
+  "prompt_tokens": 664103,
+  "completion_tokens": 2089,
+  "total_tokens": 666192,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1753
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.78, \"severity\": \"none\", \"predicted_failure_mode\": \"No revert-level regression expected. The change is an intentional API migration to yarl.URL; the main risk is backward-compatibility breakage for direct callers of ClientRequest, CookieJar.update_cookies/filter_cookies, or ProxyConnector that pass str instead of yarl.URL, which would more likely be fixed with compatibility shims than reverted.\", \"implicated_files\": [\"aiohttp/client.py\", \"aiohttp/client_reqrep.py\", \"aiohttp/connector.py\", \"aiohttp/cookiejar.py\", \"aiohttp/helpers.py\", \"setup.py\"], \"historical_references\": [\"CHANGES.rst entry for this PR: 'Use `yarl.URL` in client API. The change is 99% backward compatible but `ClientResponse.url` is an `yarl.URL` instance now.'\", \"tests were updated throughout the PR to pass yarl.URL into ClientRequest, CookieJar, and ProxyConnector, indicating the API change was deliberate\"], \"repro_test_idea\": \"On post-PR code call aiohttp.CookieJar().filter_cookies('http://example.com/') and ClientRequest('GET', 'http://example.com/'); if either raises AttributeError/AssertionError, add str-to-URL coercion rather than reverting. Also exercise ClientSession.get('http://example.com/') and a proxy request with a str proxy URL.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.78,
+  "severity": "none",
+  "predicted_failure_mode": "No revert-level regression expected. The change is an intentional API migration to yarl.URL; the main risk is backward-compatibility breakage for direct callers of ClientRequest, CookieJar.update_cookies/filter_cookies, or ProxyConnector that pass str instead of yarl.URL, which would more likely be fixed with compatibility shims than reverted.",
+  "implicated_files": [
+   "aiohttp/client.py",
+   "aiohttp/client_reqrep.py",
+   "aiohttp/connector.py",
+   "aiohttp/cookiejar.py",
+   "aiohttp/helpers.py",
+   "setup.py"
+  ],
+  "historical_references": [
+   "CHANGES.rst entry for this PR: 'Use `yarl.URL` in client API. The change is 99% backward compatible but `ClientResponse.url` is an `yarl.URL` instance now.'",
+   "tests were updated throughout the PR to pass yarl.URL into ClientRequest, CookieJar, and ProxyConnector, indicating the API change was deliberate"
+  ],
+  "repro_test_idea": "On post-PR code call aiohttp.CookieJar().filter_cookies('http://example.com/') and ClientRequest('GET', 'http://example.com/'); if either raises AttributeError/AssertionError, add str-to-URL coercion rather than reverting. Also exercise ClientSession.get('http://example.com/') and a proxy request with a str proxy URL."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 620604,
+ "ts": "2026-12-12T20:48:04-0500"
+}

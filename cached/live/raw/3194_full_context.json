@@ -1,0 +1,42 @@
+{
+ "pr_number": 3194,
+ "mode": "full_context",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6nksw_nf67bw",
+ "temperature": 1,
+ "latency_s": 138.69,
+ "usage": {
+  "prompt_tokens": 1290564,
+  "completion_tokens": 9280,
+  "total_tokens": 1299844,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8924
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.12, \"severity\": \"none\", \"predicted_failure_mode\": \"No revert expected: the interleaved on_startup/cleanup_ctx ordering is covered by tests and preserves startup-failure cleanup semantics. The only plausible breakage is for code that mutates app.cleanup_ctx through inherited list methods (extend/insert/remove/clear/__setitem__) instead of append, since those bypass the CleanupContextItem wrapper and can skip the corresponding startup/cleanup callbacks.\", \"implicated_files\": [\"aiohttp/web_app.py\", \"tests/test_web_app.py\", \"docs/web_advanced.rst\"], \"historical_references\": [\"PR #3191 'Maintain cleanup context and startup insertion order'\", \"tests/test_web_app.py::test_cleanup_ctx_exception_on_startup\", \"tests/test_web_app.py::test_cleanup_ctx_exception_on_cleanup_multiple\", \"aiohttp/web_app.py CleanupContext._on_startup/_exits implementation at cd80a7133b02\"], \"repro_test_idea\": \"In tests/test_web_app.py, interleave app.on_startup.append(startup(n)) with app.cleanup_ctx.append(cleanup_ctx(n)), freeze, run startup() and cleanup(), and assert the recorded order (['pre_1','pre_2','pre_3'] then ['post_2','post_1']). Then repeat using app.cleanup_ctx.extend([...]) instead of append to confirm whether the wrapper is bypassed and startup/cleanup entries are skipped.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.12,
+  "severity": "none",
+  "predicted_failure_mode": "No revert expected: the interleaved on_startup/cleanup_ctx ordering is covered by tests and preserves startup-failure cleanup semantics. The only plausible breakage is for code that mutates app.cleanup_ctx through inherited list methods (extend/insert/remove/clear/__setitem__) instead of append, since those bypass the CleanupContextItem wrapper and can skip the corresponding startup/cleanup callbacks.",
+  "implicated_files": [
+   "aiohttp/web_app.py",
+   "tests/test_web_app.py",
+   "docs/web_advanced.rst"
+  ],
+  "historical_references": [
+   "PR #3191 'Maintain cleanup context and startup insertion order'",
+   "tests/test_web_app.py::test_cleanup_ctx_exception_on_startup",
+   "tests/test_web_app.py::test_cleanup_ctx_exception_on_cleanup_multiple",
+   "aiohttp/web_app.py CleanupContext._on_startup/_exits implementation at cd80a7133b02"
+  ],
+  "repro_test_idea": "In tests/test_web_app.py, interleave app.on_startup.append(startup(n)) with app.cleanup_ctx.append(cleanup_ctx(n)), freeze, run startup() and cleanup(), and assert the recorded order (['pre_1','pre_2','pre_3'] then ['post_2','post_1']). Then repeat using app.cleanup_ctx.extend([...]) instead of append to confirm whether the wrapper is bypassed and startup/cleanup entries are skipped."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 1222763,
+ "ts": "2026-12-12T20:46:34-0500"
+}

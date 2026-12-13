@@ -1,0 +1,38 @@
+{
+ "pr_number": 5793,
+ "mode": "diff_only",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl612cx_2hqhgp",
+ "temperature": 1,
+ "latency_s": 90.49,
+ "usage": {
+  "prompt_tokens": 833,
+  "completion_tokens": 9985,
+  "total_tokens": 10818,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9786
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.12, \"severity\": \"none\", \"predicted_failure_mode\": \"No revert-worthy regression identified. The only behavioral change is that the initial WebSocket handshake now uses the timeout supplied to ws_connect instead of the session default; a slow handshake may now time out sooner, which is the intended bug fix.\", \"implicated_files\": [\"aiohttp/client.py\", \"CHANGES/5793.bugfix\"], \"historical_references\": [\"CHANGES/5793.bugfix: 'Properly adhere to timeout passed to ws_connect'\"], \"repro_test_idea\": \"Test a delayed WebSocket handshake with ws_connect(timeout=0.05) and assert it raises the expected timeout error promptly, while a normal handshake still succeeds; also verify a long-lived WebSocket is not closed by the handshake timeout after the upgrade.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.12,
+  "severity": "none",
+  "predicted_failure_mode": "No revert-worthy regression identified. The only behavioral change is that the initial WebSocket handshake now uses the timeout supplied to ws_connect instead of the session default; a slow handshake may now time out sooner, which is the intended bug fix.",
+  "implicated_files": [
+   "aiohttp/client.py",
+   "CHANGES/5793.bugfix"
+  ],
+  "historical_references": [
+   "CHANGES/5793.bugfix: 'Properly adhere to timeout passed to ws_connect'"
+  ],
+  "repro_test_idea": "Test a delayed WebSocket handshake with ws_connect(timeout=0.05) and assert it raises the expected timeout error promptly, while a normal handshake still succeeds; also verify a long-lived WebSocket is not closed by the handshake timeout after the upgrade."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 727,
+ "ts": "2026-12-12T20:29:04-0500"
+}

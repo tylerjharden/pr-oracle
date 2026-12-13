@@ -1,0 +1,38 @@
+{
+ "pr_number": 9911,
+ "mode": "full_context",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6oj7k_61zk56",
+ "temperature": 1,
+ "latency_s": 182.66,
+ "usage": {
+  "prompt_tokens": 2768208,
+  "completion_tokens": 10169,
+  "total_tokens": 2778377,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9934
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.2, \"severity\": \"low\", \"predicted_failure_mode\": \"After StaticResource.set_options_route() mutates self._routes, the cached self._allowed_methods set is stale: OPTIONS requests to the static resource return 405 and the Allow header omits OPTIONS, even though an OPTIONS route was registered.\", \"implicated_files\": [\"aiohttp/web_urldispatcher.py\"], \"historical_references\": [\"StaticResource.set_options_route() adds an OPTIONS entry to self._routes after __init__ computed self._allowed_methods (aiohttp/web_urldispatcher.py)\", \"tests/test_urldispatch.py::test_set_options_route only checks route iteration, never calls StaticResource.resolve(), so CI would not catch the stale set\"], \"repro_test_idea\": \"Register a static route, call resource.set_options_route(handler), then issue an OPTIONS request for a path under the static prefix and assert the handler is invoked (currently it yields 405 with Allow: GET,HEAD).\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.2,
+  "severity": "low",
+  "predicted_failure_mode": "After StaticResource.set_options_route() mutates self._routes, the cached self._allowed_methods set is stale: OPTIONS requests to the static resource return 405 and the Allow header omits OPTIONS, even though an OPTIONS route was registered.",
+  "implicated_files": [
+   "aiohttp/web_urldispatcher.py"
+  ],
+  "historical_references": [
+   "StaticResource.set_options_route() adds an OPTIONS entry to self._routes after __init__ computed self._allowed_methods (aiohttp/web_urldispatcher.py)",
+   "tests/test_urldispatch.py::test_set_options_route only checks route iteration, never calls StaticResource.resolve(), so CI would not catch the stale set"
+  ],
+  "repro_test_idea": "Register a static route, call resource.set_options_route(handler), then issue an OPTIONS request for a path under the static prefix and assert the handler is invoked (currently it yields 405 with Allow: GET,HEAD)."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 2648928,
+ "ts": "2026-12-12T20:47:19-0500"
+}

@@ -1,0 +1,41 @@
+{
+ "pr_number": 10569,
+ "mode": "full_context",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl7hdj3_m4d1fu",
+ "temperature": 1,
+ "latency_s": 218.77,
+ "usage": {
+  "prompt_tokens": 3004209,
+  "completion_tokens": 11332,
+  "total_tokens": 3015541,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 11023
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.12, \"severity\": \"none\", \"predicted_failure_mode\": \"No revert expected. The only observable change is that BaseRequest.task becomes None once a request finishes (previously it kept the handler task), so downstream code that stores a Request past the handler and later reads .task (e.g. calling .cancel()/.done()) would now hit AttributeError on None; the new gc.DEBUG_LEAK-based leak test could also be flaky, but neither is likely to force a revert.\", \"implicated_files\": [\"aiohttp/web_protocol.py\", \"tests/test_leaks.py\", \"tests/isolated/check_for_request_leak.py\"], \"historical_references\": [\"#10548: memory leak in web request due to cyclic reference (the issue the merged change note says it fixes)\", \"#10556/#9d4e116: prior fix 'Break cyclic references at connection close when there was a traceback'\", \"#3587: earlier work dropping the processed task from all_tasks() early\"], \"repro_test_idea\": \"Run tests/isolated/check_for_request_leak.py (handler reads request.json() then raises) repeatedly under `python -X dev` and assert gc.garbage never contains a Request; additionally assert inside on_response_prepare that request.task is the running task and, right after the request completes, that request.task is None instead of raising.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.12,
+  "severity": "none",
+  "predicted_failure_mode": "No revert expected. The only observable change is that BaseRequest.task becomes None once a request finishes (previously it kept the handler task), so downstream code that stores a Request past the handler and later reads .task (e.g. calling .cancel()/.done()) would now hit AttributeError on None; the new gc.DEBUG_LEAK-based leak test could also be flaky, but neither is likely to force a revert.",
+  "implicated_files": [
+   "aiohttp/web_protocol.py",
+   "tests/test_leaks.py",
+   "tests/isolated/check_for_request_leak.py"
+  ],
+  "historical_references": [
+   "#10548: memory leak in web request due to cyclic reference (the issue the merged change note says it fixes)",
+   "#10556/#9d4e116: prior fix 'Break cyclic references at connection close when there was a traceback'",
+   "#3587: earlier work dropping the processed task from all_tasks() early"
+  ],
+  "repro_test_idea": "Run tests/isolated/check_for_request_leak.py (handler reads request.json() then raises) repeatedly under `python -X dev` and assert gc.garbage never contains a Request; additionally assert inside on_response_prepare that request.task is the running task and, right after the request completes, that request.task is None instead of raising."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 2876886,
+ "ts": "2026-12-12T21:12:24-0500"
+}

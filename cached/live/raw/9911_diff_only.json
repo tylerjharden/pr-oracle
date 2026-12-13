@@ -1,0 +1,38 @@
+{
+ "pr_number": 9911,
+ "mode": "diff_only",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl61wzb_c3jcb7",
+ "temperature": 1,
+ "latency_s": 34.08,
+ "usage": {
+  "prompt_tokens": 575,
+  "completion_tokens": 1905,
+  "total_tokens": 2480,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1586
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": true, \"confidence\": 0.62, \"severity\": \"medium\", \"predicted_failure_mode\": \"The cached `_allowed_methods` set is computed once in `StaticResource.__init__` and never refreshed. `set_options_route()` later inserts an `OPTIONS` entry into `self._routes`, so an OPTIONS request to a static resource with a configured options handler no longer resolves: `resolve()` sees `OPTIONS` missing from the stale set and returns no route, producing a 405 instead of invoking the options handler. The Allow header on 405 responses also stops advertising OPTIONS. Any post-init mutation of `_routes` (e.g. via `add_route`) is similarly invisible.\", \"implicated_files\": [\"aiohttp/web_urldispatcher.py\"], \"historical_references\": [\"aiohttp PR #9899 (comment referenced in the PR description) where the per-resolve set construction was discussed\", \"Existing code path: `set_options_route` mutates `self._routes` after `__init__` (aiohttp/web_urldispatcher.py, around the changed resolve code)\"], \"repro_test_idea\": \"Construct a StaticResource, call `set_options_route(handler)`, then dispatch an `OPTIONS` request to its path. Assert the handler is invoked (200). On this PR it returns 405 because `_allowed_methods` lacks `OPTIONS`; on master it succeeds.\"}",
+ "parsed": {
+  "will_regress": true,
+  "confidence": 0.62,
+  "severity": "medium",
+  "predicted_failure_mode": "The cached `_allowed_methods` set is computed once in `StaticResource.__init__` and never refreshed. `set_options_route()` later inserts an `OPTIONS` entry into `self._routes`, so an OPTIONS request to a static resource with a configured options handler no longer resolves: `resolve()` sees `OPTIONS` missing from the stale set and returns no route, producing a 405 instead of invoking the options handler. The Allow header on 405 responses also stops advertising OPTIONS. Any post-init mutation of `_routes` (e.g. via `add_route`) is similarly invisible.",
+  "implicated_files": [
+   "aiohttp/web_urldispatcher.py"
+  ],
+  "historical_references": [
+   "aiohttp PR #9899 (comment referenced in the PR description) where the per-resolve set construction was discussed",
+   "Existing code path: `set_options_route` mutates `self._routes` after `__init__` (aiohttp/web_urldispatcher.py, around the changed resolve code)"
+  ],
+  "repro_test_idea": "Construct a StaticResource, call `set_options_route(handler)`, then dispatch an `OPTIONS` request to its path. Assert the handler is invoked (200). On this PR it returns 405 because `_allowed_methods` lacks `OPTIONS`; on master it succeeds."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 526,
+ "ts": "2026-12-12T20:29:43-0500"
+}

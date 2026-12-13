@@ -1,0 +1,42 @@
+{
+ "pr_number": 10003,
+ "mode": "diff_only",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6bbit_4qf3rd",
+ "temperature": 1,
+ "latency_s": 43.41,
+ "usage": {
+  "prompt_tokens": 2465,
+  "completion_tokens": 2389,
+  "total_tokens": 4854,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2100
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.08, \"severity\": \"none\", \"predicted_failure_mode\": \"No revert expected. The only plausible regressions are API-compatibility breakage for external code calling the removed ClientRequest.keep_alive() method, or edge-case behavior changes for HTTP/1.0 requests now advertising keep-alive when force_close is false.\", \"implicated_files\": [\"aiohttp/client_reqrep.py\", \"tests/test_client_request.py\", \"tests/test_web_functional.py\", \"tests/test_benchmarks_client_request.py\"], \"historical_references\": [\"commit 8e6723afb5513dea58b2f53e4a8d0071430e3e83 marked test_http10_keep_alive_default as xfail\", \"the removed ClientRequest.keep_alive() logic in aiohttp/client_reqrep.py previously gated the Connection header\", \"test_http10_keep_alive_default is un-xfailed by this PR\"], \"repro_test_idea\": \"Run test_http10_keep_alive_default and add coverage for HTTP/1.0 with force_close=False asserting Connection: keep-alive, HTTP/1.1 with force_close=True asserting Connection: close, and import/call ClientRequest.keep_alive() to detect the removed API.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.08,
+  "severity": "none",
+  "predicted_failure_mode": "No revert expected. The only plausible regressions are API-compatibility breakage for external code calling the removed ClientRequest.keep_alive() method, or edge-case behavior changes for HTTP/1.0 requests now advertising keep-alive when force_close is false.",
+  "implicated_files": [
+   "aiohttp/client_reqrep.py",
+   "tests/test_client_request.py",
+   "tests/test_web_functional.py",
+   "tests/test_benchmarks_client_request.py"
+  ],
+  "historical_references": [
+   "commit 8e6723afb5513dea58b2f53e4a8d0071430e3e83 marked test_http10_keep_alive_default as xfail",
+   "the removed ClientRequest.keep_alive() logic in aiohttp/client_reqrep.py previously gated the Connection header",
+   "test_http10_keep_alive_default is un-xfailed by this PR"
+  ],
+  "repro_test_idea": "Run test_http10_keep_alive_default and add coverage for HTTP/1.0 with force_close=False asserting Connection: keep-alive, HTTP/1.1 with force_close=True asserting Connection: close, and import/call ClientRequest.keep_alive() to detect the removed API."
+ },
+ "attempt": 2,
+ "prompt_tokens_tiktoken_o200k": 2262,
+ "ts": "2026-12-12T20:37:02-0500"
+}

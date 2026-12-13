@@ -1,0 +1,38 @@
+{
+ "pr_number": 517,
+ "mode": "diff_only",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl65nto_pypci3",
+ "temperature": 1,
+ "latency_s": 208.83,
+ "usage": {
+  "prompt_tokens": 1133,
+  "completion_tokens": 22995,
+  "total_tokens": 24128,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 22743
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.3, \"severity\": \"none\", \"predicted_failure_mode\": \"No revert-level regression predicted: the mmap path is limited to the sendfile fallback and the chunk ranges reproduce the prior byte stream. Residual risk is mmap failure for very large files in constrained address spaces, or a fault if a file is truncated between stat and mmap.\", \"implicated_files\": [\"aiohttp/web_urldispatcher.py\"], \"historical_references\": [\"aiohttp/web_urldispatcher.py `_sendfile_fallback`: prior code streamed with `fobj.read(chunk_size)`; new code maps `count` bytes with `mmap.mmap(fobj.fileno(), count)`\", \"aiohttp/web_urldispatcher.py `handle`: empty-file early return added alongside `tests/test_web_functional.py::test_static_file_empty`\"], \"repro_test_idea\": \"Serve a very large static file from a 32-bit process, or truncate a static file between the stat and mmap calls; either would expose the residual mmap address-space/TOCTOU risk.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.3,
+  "severity": "none",
+  "predicted_failure_mode": "No revert-level regression predicted: the mmap path is limited to the sendfile fallback and the chunk ranges reproduce the prior byte stream. Residual risk is mmap failure for very large files in constrained address spaces, or a fault if a file is truncated between stat and mmap.",
+  "implicated_files": [
+   "aiohttp/web_urldispatcher.py"
+  ],
+  "historical_references": [
+   "aiohttp/web_urldispatcher.py `_sendfile_fallback`: prior code streamed with `fobj.read(chunk_size)`; new code maps `count` bytes with `mmap.mmap(fobj.fileno(), count)`",
+   "aiohttp/web_urldispatcher.py `handle`: empty-file early return added alongside `tests/test_web_functional.py::test_static_file_empty`"
+  ],
+  "repro_test_idea": "Serve a very large static file from a 32-bit process, or truncate a static file between the stat and mmap calls; either would expose the residual mmap address-space/TOCTOU risk."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 1040,
+ "ts": "2026-12-12T20:32:38-0500"
+}

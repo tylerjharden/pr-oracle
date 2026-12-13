@@ -1,0 +1,62 @@
+{
+ "pr_number": 10003,
+ "mode": "rag_top_k",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6f51b_r0qe44",
+ "temperature": 1,
+ "latency_s": 176.15,
+ "usage": {
+  "prompt_tokens": 12697,
+  "completion_tokens": 15661,
+  "total_tokens": 28358,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 15313
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.25, \"severity\": \"none\", \"predicted_failure_mode\": \"No regression expected. Residual risk is limited to third-party code that called the undocumented ClientRequest.keep_alive() method (now removed) or that passes hand-built Connection doubles lacking _connector; core HTTP/1.1 and HTTP/1.0 header behavior is covered by the updated and un-xfailed tests.\", \"implicated_files\": [\"aiohttp/client_reqrep.py\"], \"historical_references\": [\"tests/test_web_response.py::test_keep_alive_http10_switched_on shows the aiohttp server honors HTTP/1.0 keep-alive when the client requests it, so the un-xfailed tests/test_web_functional.py::test_http10_keep_alive_default has a valid server-side path\", \"tests/test_client_request.py::test_connection_header was rewritten in this PR to assert force_close-driven Connection headers instead of mocking keep_alive()\", \"ClientRequest.keep_alive() was only consumed by send() in aiohttp/client_reqrep.py, so its removal does not break other in-repo call sites\"], \"repro_test_idea\": \"Functional test with a connector force_close=False: HTTP/1.1 request sends no Connection header; force_close=True sends 'close'; HTTP/1.0 sends 'keep-alive' only when force_close=False. Then issue two HTTP/1.0 requests against an aiohttp test server and assert the second reuses the connection (the un-xfailed test_http10_keep_alive_default scenario).\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.25,
+  "severity": "none",
+  "predicted_failure_mode": "No regression expected. Residual risk is limited to third-party code that called the undocumented ClientRequest.keep_alive() method (now removed) or that passes hand-built Connection doubles lacking _connector; core HTTP/1.1 and HTTP/1.0 header behavior is covered by the updated and un-xfailed tests.",
+  "implicated_files": [
+   "aiohttp/client_reqrep.py"
+  ],
+  "historical_references": [
+   "tests/test_web_response.py::test_keep_alive_http10_switched_on shows the aiohttp server honors HTTP/1.0 keep-alive when the client requests it, so the un-xfailed tests/test_web_functional.py::test_http10_keep_alive_default has a valid server-side path",
+   "tests/test_client_request.py::test_connection_header was rewritten in this PR to assert force_close-driven Connection headers instead of mocking keep_alive()",
+   "ClientRequest.keep_alive() was only consumed by send() in aiohttp/client_reqrep.py, so its removal does not break other in-repo call sites"
+  ],
+  "repro_test_idea": "Functional test with a connector force_close=False: HTTP/1.1 request sends no Connection header; force_close=True sends 'close'; HTTP/1.0 sends 'keep-alive' only when force_close=False. Then issue two HTTP/1.0 requests against an aiohttp test server and assert the second reuses the connection (the un-xfailed test_http10_keep_alive_default scenario)."
+ },
+ "attempt": 1,
+ "bm25_chunks_total": 23128,
+ "bm25_top20_headers": [
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_web_response.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: aiohttp/client_reqrep.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: aiohttp/client_reqrep.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)",
+  "=== FILE: tests/test_client_request.py === (cont.)"
+ ],
+ "prompt_tokens_tiktoken_o200k": 11675,
+ "ts": "2026-12-12T20:40:00-0500"
+}

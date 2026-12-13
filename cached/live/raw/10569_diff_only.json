@@ -1,0 +1,40 @@
+{
+ "pr_number": 10569,
+ "mode": "diff_only",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6ci30_4o47bt",
+ "temperature": 1,
+ "latency_s": 165.03,
+ "usage": {
+  "prompt_tokens": 1538,
+  "completion_tokens": 17188,
+  "total_tokens": 18726,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 16937
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.86, \"severity\": \"none\", \"predicted_failure_mode\": \"No regression expected: request._task is cleared only after the per-request lifecycle completes, so handlers, middleware, and response preparation still see the connection task; post-response request.task introspection changes from a Task to None.\", \"implicated_files\": [\"aiohttp/web_protocol.py\", \"tests/test_leaks.py\"], \"historical_references\": [\"aiohttp issue #10548: request leak when an exception is raised while handling a request\", \"aiohttp PR #10569: break cyclic references when an exception handles a request\", \"aiohttp web_protocol.start(): use self._task_handler or asyncio.current_task(loop) instead of a local handler reference, then request._task = None in the finally block\"], \"repro_test_idea\": \"Run tests/test_leaks.py::test_request_does_not_leak_when_request_handler_raises, then add a handler/middleware test asserting request.task is non-None during handling and None only after completion; also exercise keep-alive and client-disconnect cancellation paths.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.86,
+  "severity": "none",
+  "predicted_failure_mode": "No regression expected: request._task is cleared only after the per-request lifecycle completes, so handlers, middleware, and response preparation still see the connection task; post-response request.task introspection changes from a Task to None.",
+  "implicated_files": [
+   "aiohttp/web_protocol.py",
+   "tests/test_leaks.py"
+  ],
+  "historical_references": [
+   "aiohttp issue #10548: request leak when an exception is raised while handling a request",
+   "aiohttp PR #10569: break cyclic references when an exception handles a request",
+   "aiohttp web_protocol.start(): use self._task_handler or asyncio.current_task(loop) instead of a local handler reference, then request._task = None in the finally block"
+  ],
+  "repro_test_idea": "Run tests/test_leaks.py::test_request_does_not_leak_when_request_handler_raises, then add a handler/middleware test asserting request.task is non-None during handling and None only after completion; also exercise keep-alive and client-disconnect cancellation paths."
+ },
+ "attempt": 2,
+ "prompt_tokens_tiktoken_o200k": 1389,
+ "ts": "2026-12-12T20:37:57-0500"
+}

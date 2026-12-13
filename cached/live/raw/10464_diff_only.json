@@ -1,0 +1,43 @@
+{
+ "pr_number": 10464,
+ "mode": "diff_only",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl62qye_la53pt",
+ "temperature": 1,
+ "latency_s": 72.92,
+ "usage": {
+  "prompt_tokens": 2535,
+  "completion_tokens": 4174,
+  "total_tokens": 6709,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3923
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.12, \"severity\": \"none\", \"predicted_failure_mode\": \"No revert expected. The only plausible edge is a double-close if create_connection raises after the transport has taken ownership, but asyncio/uvloop typically close the same socket object, making the second close a no-op rather than a user-visible regression.\", \"implicated_files\": [\"aiohttp/connector.py\", \"tests/conftest.py\", \"tests/test_connector.py\", \"tests/test_proxy.py\"], \"historical_references\": [\"MagicStack/uvloop#653\", \"aiohttp PR #10464\", \"CHANGES/10464.bugfix.rst\", \"asyncio create_connection(sock=...) transfers socket ownership to the transport on success\"], \"repro_test_idea\": \"Run the new test_tcp_connector_closes_socket_on_error and the connector/proxy suites under both asyncio and uvloop 0.21, then stress repeated start/cancel connections while checking for 'File descriptor ... is used by transport' and for EBADF/double-close errors.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.12,
+  "severity": "none",
+  "predicted_failure_mode": "No revert expected. The only plausible edge is a double-close if create_connection raises after the transport has taken ownership, but asyncio/uvloop typically close the same socket object, making the second close a no-op rather than a user-visible regression.",
+  "implicated_files": [
+   "aiohttp/connector.py",
+   "tests/conftest.py",
+   "tests/test_connector.py",
+   "tests/test_proxy.py"
+  ],
+  "historical_references": [
+   "MagicStack/uvloop#653",
+   "aiohttp PR #10464",
+   "CHANGES/10464.bugfix.rst",
+   "asyncio create_connection(sock=...) transfers socket ownership to the transport on success"
+  ],
+  "repro_test_idea": "Run the new test_tcp_connector_closes_socket_on_error and the connector/proxy suites under both asyncio and uvloop 0.21, then stress repeated start/cancel connections while checking for 'File descriptor ... is used by transport' and for EBADF/double-close errors."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 2242,
+ "ts": "2026-12-12T20:30:22-0500"
+}

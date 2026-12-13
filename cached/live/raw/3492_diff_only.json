@@ -1,0 +1,41 @@
+{
+ "pr_number": 3492,
+ "mode": "diff_only",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl6av4i_vfgc96",
+ "temperature": 1,
+ "latency_s": 161.54,
+ "usage": {
+  "prompt_tokens": 12326,
+  "completion_tokens": 23005,
+  "total_tokens": 35331,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 22624
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": true, \"confidence\": 0.7, \"severity\": \"high\", \"predicted_failure_mode\": \"MultipartReader.next() raises AssertionError on valid multipart input whose first delimiter line is not exactly `--boundary\\\\r\\\\n` or `--boundary\\\\n`, e.g. an empty multipart body `--boundary--\\\\r\\\\n` or a delimiter with RFC transport padding `--boundary \\\\r\\\\n`, because `_read_until_first_boundary()` asserts the post-boundary remainder is only CRLF/LF before the existing `rstrip()`/closing-boundary handling runs.\", \"implicated_files\": [\"aiohttp/multipart.py\", \"tests/test_multipart.py\"], \"historical_references\": [\"PR #2302 in CHANGES/2302.feature\", \"Existing `_read_until_first_boundary()` logic relied on `chunk.rstrip()` and handled the closing delimiter; the new `assert newline in (b'\\\\r\\\\n', b'\\\\n')` runs before that handling\", \"`MultipartReader._get_part_reader` still constructs `type(self)(headers, self._content)` without propagating `_newline`\", \"`_get_part_reader` now passes keyword-only `_newline` into `part_reader_cls`/`multipart_reader_cls`, which breaks custom extension classes using the old constructor signature\"], \"repro_test_idea\": \"reader = aiohttp.MultipartReader({CONTENT_TYPE: 'multipart/mixed;boundary=\\\":\\\"'}, Stream(b'--:--\\\\r\\\\n')); assert await reader.next() is None  # currently raises AssertionError in _read_until_first_boundary\" }",
+ "parsed": {
+  "will_regress": true,
+  "confidence": 0.7,
+  "severity": "high",
+  "predicted_failure_mode": "MultipartReader.next() raises AssertionError on valid multipart input whose first delimiter line is not exactly `--boundary\\r\\n` or `--boundary\\n`, e.g. an empty multipart body `--boundary--\\r\\n` or a delimiter with RFC transport padding `--boundary \\r\\n`, because `_read_until_first_boundary()` asserts the post-boundary remainder is only CRLF/LF before the existing `rstrip()`/closing-boundary handling runs.",
+  "implicated_files": [
+   "aiohttp/multipart.py",
+   "tests/test_multipart.py"
+  ],
+  "historical_references": [
+   "PR #2302 in CHANGES/2302.feature",
+   "Existing `_read_until_first_boundary()` logic relied on `chunk.rstrip()` and handled the closing delimiter; the new `assert newline in (b'\\r\\n', b'\\n')` runs before that handling",
+   "`MultipartReader._get_part_reader` still constructs `type(self)(headers, self._content)` without propagating `_newline`",
+   "`_get_part_reader` now passes keyword-only `_newline` into `part_reader_cls`/`multipart_reader_cls`, which breaks custom extension classes using the old constructor signature"
+  ],
+  "repro_test_idea": "reader = aiohttp.MultipartReader({CONTENT_TYPE: 'multipart/mixed;boundary=\":\"'}, Stream(b'--:--\\r\\n')); assert await reader.next() is None  # currently raises AssertionError in _read_until_first_boundary"
+ },
+ "attempt": 2,
+ "prompt_tokens_tiktoken_o200k": 11374,
+ "ts": "2026-12-12T20:36:41-0500"
+}

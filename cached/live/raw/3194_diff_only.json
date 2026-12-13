@@ -1,0 +1,39 @@
+{
+ "pr_number": 3194,
+ "mode": "diff_only",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl64686_mab92g",
+ "temperature": 1,
+ "latency_s": 139.37,
+ "usage": {
+  "prompt_tokens": 2214,
+  "completion_tokens": 19070,
+  "total_tokens": 21284,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 18876
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": false, \"confidence\": 0.18, \"severity\": \"none\", \"predicted_failure_mode\": \"No revert-worthy regression predicted; mixed on_startup/cleanup_ctx ordering is preserved and cleanup error aggregation remains equivalent for normal usage, with only cleanup_ctx's internal representation changing.\", \"implicated_files\": [\"aiohttp/web_app.py\", \"tests/test_web_app.py\"], \"historical_references\": [\"PR #3191 description: startup handlers added before a cleanup_ctx execute first\", \"tests/test_web_app.py::test_mixe_cleanup_ctx_on_startup_and_on_cleanup covers mixed on_startup/cleanup_ctx ordering\"], \"repro_test_idea\": \"No repro needed; a defensive test could enter one cleanup_ctx, fail a later on_startup callback, and assert the entered context is still exited in reverse order.\"}",
+ "parsed": {
+  "will_regress": false,
+  "confidence": 0.18,
+  "severity": "none",
+  "predicted_failure_mode": "No revert-worthy regression predicted; mixed on_startup/cleanup_ctx ordering is preserved and cleanup error aggregation remains equivalent for normal usage, with only cleanup_ctx's internal representation changing.",
+  "implicated_files": [
+   "aiohttp/web_app.py",
+   "tests/test_web_app.py"
+  ],
+  "historical_references": [
+   "PR #3191 description: startup handlers added before a cleanup_ctx execute first",
+   "tests/test_web_app.py::test_mixe_cleanup_ctx_on_startup_and_on_cleanup covers mixed on_startup/cleanup_ctx ordering"
+  ],
+  "repro_test_idea": "No repro needed; a defensive test could enter one cleanup_ctx, fail a later on_startup callback, and assert the entered context is still exited in reverse order."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 2010,
+ "ts": "2026-12-12T20:31:29-0500"
+}

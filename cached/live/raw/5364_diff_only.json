@@ -1,0 +1,45 @@
+{
+ "pr_number": 5364,
+ "mode": "diff_only",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl64xgw_7dnbsv",
+ "temperature": 1,
+ "latency_s": 174.68,
+ "usage": {
+  "prompt_tokens": 9866,
+  "completion_tokens": 29818,
+  "total_tokens": 39684,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 29410
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": true, \"confidence\": 0.62, \"severity\": \"high\", \"predicted_failure_mode\": \"The C HTTP parser can pause payload reading incorrectly: `nb` is assigned only in the `HPE_PAUSED_UPGRADE` branch, but the surrounding `feed_data` logic still uses the consumed-bytes count, so normal body transfers may pause the transport and hang. The URL handling change from `http_parser_parse_url` to `URL(self._path)` also alters request-target parsing for encoded or authority-like paths.\", \"implicated_files\": [\"aiohttp/_http_parser.pyx\", \"aiohttp/_cparser.pxd\", \"setup.py\", \"Makefile\", \".github/workflows/ci.yml\"], \"historical_references\": [\"CHANGES/3561.feature: Switch from http-parser to llhttp\", \"vendor/llhttp submodule pinned at c6a35cccf5c8b36f82036c23cf9c50a7dc2dbd0a\", \"vendor/http-parser submodule previously pinned at 2343fd6b5214b2ded2cdcf76de2bf60903bb90cd\", \"aiohttp/_http_parser.pyx: `nb` assigned only inside `if errno is cparser.HPE_PAUSED_UPGRADE`\", \"aiohttp/_http_parser.pyx: `_on_status_complete` replaced `_parse_url` with `URL(self._path)`\"], \"repro_test_idea\": \"Using `HttpRequestParserC`, feed a POST request with a body split across two `feed_data` calls and assert the payload is not paused and all body bytes are readable; separately parse `GET /a%2Fb HTTP/1.1` and compare the resulting `RawRequestMessage.url` against the old http-parser result.\"}",
+ "parsed": {
+  "will_regress": true,
+  "confidence": 0.62,
+  "severity": "high",
+  "predicted_failure_mode": "The C HTTP parser can pause payload reading incorrectly: `nb` is assigned only in the `HPE_PAUSED_UPGRADE` branch, but the surrounding `feed_data` logic still uses the consumed-bytes count, so normal body transfers may pause the transport and hang. The URL handling change from `http_parser_parse_url` to `URL(self._path)` also alters request-target parsing for encoded or authority-like paths.",
+  "implicated_files": [
+   "aiohttp/_http_parser.pyx",
+   "aiohttp/_cparser.pxd",
+   "setup.py",
+   "Makefile",
+   ".github/workflows/ci.yml"
+  ],
+  "historical_references": [
+   "CHANGES/3561.feature: Switch from http-parser to llhttp",
+   "vendor/llhttp submodule pinned at c6a35cccf5c8b36f82036c23cf9c50a7dc2dbd0a",
+   "vendor/http-parser submodule previously pinned at 2343fd6b5214b2ded2cdcf76de2bf60903bb90cd",
+   "aiohttp/_http_parser.pyx: `nb` assigned only inside `if errno is cparser.HPE_PAUSED_UPGRADE`",
+   "aiohttp/_http_parser.pyx: `_on_status_complete` replaced `_parse_url` with `URL(self._path)`"
+  ],
+  "repro_test_idea": "Using `HttpRequestParserC`, feed a POST request with a body split across two `feed_data` calls and assert the payload is not paused and all body bytes are readable; separately parse `GET /a%2Fb HTTP/1.1` and compare the resulting `RawRequestMessage.url` against the old http-parser result."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 8946,
+ "ts": "2026-12-12T20:32:04-0500"
+}

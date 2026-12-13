@@ -1,0 +1,42 @@
+{
+ "pr_number": 5793,
+ "mode": "full_context",
+ "model": "subq-savant-1.4",
+ "response_id": "chatcmpl-mxl7bki2_qpch2i",
+ "temperature": 1,
+ "latency_s": 56.72,
+ "usage": {
+  "prompt_tokens": 1874492,
+  "completion_tokens": 3962,
+  "total_tokens": 1878454,
+  "prompt_tokens_details": {
+   "cached_tokens": 1874432
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3479
+  }
+ },
+ "finish_reason": "stop",
+ "raw_content": "{\"will_regress\": true, \"confidence\": 0.82, \"severity\": \"high\", \"predicted_failure_mode\": \"ClientSession._request() receives a ClientWSTimeout instance as timeout (the raw ws_connect timeout parameter), wraps it in ClientTimeout(total=ClientWSTimeout(...)), and TimeoutHandle.start() then evaluates `timeout > 0` on a non-orderable dataclass, raising TypeError: '>' not supported between instances of 'ClientWSTimeout' and 'int'. Any ws_connect(timeout=ClientWSTimeout(...)) call (and the tests that use it) fails before the handshake; deprecated float timeouts also get applied as a total handshake timeout, making them flaky.\", \"implicated_files\": [\"aiohttp/client.py\", \"tests/test_client_ws_functional.py\"], \"historical_references\": [\"Merged PR #5793 'Pass timeout to initial websocket request' diff adds `timeout=timeout` to the self.request(...) call in ClientSession._ws_connect (aiohttp/client.py)\", \"aiohttp/client.py ClientSession._request: `if not isinstance(timeout, ClientTimeout): real_timeout = ClientTimeout(total=timeout)` then `tm = TimeoutHandle(self._loop, real_timeout.total)`\", \"aiohttp/helpers.py TimeoutHandle.start: `if timeout is not None and timeout > 0:`\", \"tests/test_client_ws_functional.py::test_close_timeout_sock_close_read uses ClientWSTimeout(ws_close=0.2)\", \"tests/test_client_ws_functional.py::test_receive_timeout_sock_read uses ClientWSTimeout(ws_receive=0.1)\"], \"repro_test_idea\": \"Run `pytest tests/test_client_ws_functional.py::test_close_timeout_sock_close_read` (or a minimal script: start an aiohttp ws server, then `await client.ws_connect('/', timeout=aiohttp.ClientWSTimeout(ws_close=0.2))`) and observe TypeError: '>' not supported between instances of 'ClientWSTimeout' and 'int' raised from TimeoutHandle.start via ClientSession._request.\"}",
+ "parsed": {
+  "will_regress": true,
+  "confidence": 0.82,
+  "severity": "high",
+  "predicted_failure_mode": "ClientSession._request() receives a ClientWSTimeout instance as timeout (the raw ws_connect timeout parameter), wraps it in ClientTimeout(total=ClientWSTimeout(...)), and TimeoutHandle.start() then evaluates `timeout > 0` on a non-orderable dataclass, raising TypeError: '>' not supported between instances of 'ClientWSTimeout' and 'int'. Any ws_connect(timeout=ClientWSTimeout(...)) call (and the tests that use it) fails before the handshake; deprecated float timeouts also get applied as a total handshake timeout, making them flaky.",
+  "implicated_files": [
+   "aiohttp/client.py",
+   "tests/test_client_ws_functional.py"
+  ],
+  "historical_references": [
+   "Merged PR #5793 'Pass timeout to initial websocket request' diff adds `timeout=timeout` to the self.request(...) call in ClientSession._ws_connect (aiohttp/client.py)",
+   "aiohttp/client.py ClientSession._request: `if not isinstance(timeout, ClientTimeout): real_timeout = ClientTimeout(total=timeout)` then `tm = TimeoutHandle(self._loop, real_timeout.total)`",
+   "aiohttp/helpers.py TimeoutHandle.start: `if timeout is not None and timeout > 0:`",
+   "tests/test_client_ws_functional.py::test_close_timeout_sock_close_read uses ClientWSTimeout(ws_close=0.2)",
+   "tests/test_client_ws_functional.py::test_receive_timeout_sock_read uses ClientWSTimeout(ws_receive=0.1)"
+  ],
+  "repro_test_idea": "Run `pytest tests/test_client_ws_functional.py::test_close_timeout_sock_close_read` (or a minimal script: start an aiohttp ws server, then `await client.ws_connect('/', timeout=aiohttp.ClientWSTimeout(ws_close=0.2))`) and observe TypeError: '>' not supported between instances of 'ClientWSTimeout' and 'int' raised from TimeoutHandle.start via ClientSession._request."
+ },
+ "attempt": 1,
+ "prompt_tokens_tiktoken_o200k": 1787089,
+ "ts": "2026-12-12T21:06:03-0500"
+}

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { githubGet } from "@/lib/fetchSlice";
+import { fetchGithubSlice, GithubRateLimitError, githubGet } from "@/lib/fetchSlice";
 import { parseGithubPullUrl, safeRepoPath } from "@/lib/githubPr";
 import { buildSavantBody, parsePredictionJson, readApiKey, SAVANT_MODEL, SAVANT_TEMPERATURE } from "@/lib/savantRequest";
 import { buildSlice } from "@/lib/slice";
@@ -130,4 +130,63 @@ test("authored fixture scoreboard stays labeled and is not the published run", (
   assert.equal(scoreboard.provenance, "authored-fixture");
   assert.equal(scoreboard.model, null);
   assert.match(scoreboard.note, /not outputs from subq-savant-1.4/);
+});
+
+test("slice fetch reads file bodies from raw.githubusercontent.com and scopes the token to the API", async () => {
+  const seen: Array<{ url: string; auth: string | null }> = [];
+  const json = (value: unknown) => new Response(JSON.stringify(value), { status: 200 });
+  const mock = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const headers = new Headers(init?.headers);
+    seen.push({ url, auth: headers.get("authorization") });
+    if (url.startsWith("https://raw.githubusercontent.com/o/r/abc123/src/a%20b.py")) {
+      return new Response("print('hi')\n", { status: 200 });
+    }
+    if (url.endsWith("/pulls/7") && headers.get("accept") === "application/vnd.github.diff") {
+      return new Response("diff --git a/src/a b.py b/src/a b.py\n", { status: 200 });
+    }
+    if (url.endsWith("/pulls/7")) {
+      return json({
+        html_url: "https://github.com/o/r/pull/7",
+        title: "t",
+        body: "b",
+        merged_at: "2025-01-02T00:00:00Z",
+        created_at: "2025-01-01T00:00:00Z",
+        base: { sha: "abc123" },
+      });
+    }
+    if (url.includes("/pulls/7/files")) {
+      return json([{ filename: "src/a b.py", status: "modified" }]);
+    }
+    if (url.includes("/commits?")) {
+      return json([{ sha: "abc123", commit: { message: "m", committer: { date: "2024-12-31T00:00:00Z" } } }]);
+    }
+    if (url.includes("/search/issues")) {
+      return json({ items: [] });
+    }
+    return new Response("unexpected", { status: 500 });
+  }) as typeof fetch;
+  const slice = await fetchGithubSlice("https://github.com/o/r/pull/7", mock, "ghp_dummy");
+  assert.ok(slice.tokens.total > 0);
+  const raw = seen.filter((c) => c.url.startsWith("https://raw.githubusercontent.com/"));
+  const api = seen.filter((c) => c.url.startsWith("https://api.github.com/"));
+  assert.equal(raw.length, 1);
+  assert.equal(api.length, 5);
+  assert.ok(raw.every((c) => c.auth === null));
+  assert.ok(api.every((c) => c.auth === "Bearer ghp_dummy"));
+  assert.ok(!seen.some((c) => c.url.includes("/contents/")));
+});
+
+test("GitHub 403 and 429 become a rate limit error with guidance", async () => {
+  for (const status of [403, 429]) {
+    await assert.rejects(
+      githubGet(async () => new Response(null, { status }), "https://api.github.com/repos/a/b"),
+      (error: unknown) =>
+        error instanceof GithubRateLimitError && /rate limit reached .*GitHub token/.test(error.message),
+    );
+  }
+  await assert.rejects(
+    githubGet(async () => new Response(null, { status: 500 }), "https://api.github.com/repos/a/b"),
+    /HTTP 500/,
+  );
 });

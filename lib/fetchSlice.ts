@@ -6,29 +6,46 @@ const MAX_FILE_CHARS = 80_000;
 const MAX_COMMITS = 12;
 const MAX_ISSUES = 5;
 
+export class GithubRateLimitError extends Error {
+  constructor(status: number) {
+    super(
+      `GitHub API rate limit reached (HTTP ${status}). Add an optional public-repo GitHub token or try again shortly.`,
+    );
+    this.name = "GithubRateLimitError";
+  }
+}
+
 export async function githubGet(
   fetchImpl: typeof fetch,
   url: string,
   accept?: string,
   missingOk = false,
+  githubToken?: string,
 ): Promise<Response> {
   const parsed = new URL(url);
-  if (parsed.protocol !== "https:" || parsed.hostname !== "api.github.com") {
+  const isApi = parsed.hostname === "api.github.com";
+  if (parsed.protocol !== "https:" || (!isApi && parsed.hostname !== "raw.githubusercontent.com")) {
     throw new Error("refusing a non-GitHub host");
   }
-  const response = await fetchImpl(url, {
-    redirect: "manual",
-    headers: {
-      Accept: accept ?? "application/vnd.github+json",
-      "User-Agent": "pr-oracle",
-      "X-GitHub-Api-Version": "2022-11-28",
-    },
-  });
+  const headers: Record<string, string> = {
+    Accept: accept ?? "application/vnd.github+json",
+    "User-Agent": "pr-oracle",
+  };
+  if (isApi) {
+    headers["X-GitHub-Api-Version"] = "2022-11-28";
+    if (githubToken) {
+      headers.Authorization = `Bearer ${githubToken}`;
+    }
+  }
+  const response = await fetchImpl(url, { redirect: "manual", headers });
   if (response.status >= 300 && response.status < 400) {
     throw new Error("refusing a GitHub redirect");
   }
   if (missingOk && response.status === 404) {
     return response;
+  }
+  if (response.status === 403 || response.status === 429) {
+    throw new GithubRateLimitError(response.status);
   }
   if (!response.ok) {
     throw new Error(`GitHub returned HTTP ${response.status}`);
@@ -54,13 +71,6 @@ type FilePayload = {
   status?: string;
 };
 
-type ContentPayload = {
-  type?: string;
-  encoding?: string;
-  content?: string;
-  size?: number;
-};
-
 type CommitPayload = {
   sha?: string;
   commit?: { message?: string; committer?: { date?: string } };
@@ -76,9 +86,15 @@ type SearchPayload = {
   }>;
 };
 
-export async function fetchGithubSlice(pageUrl: string, fetchImpl: typeof fetch = fetch): Promise<BuiltSlice> {
+export async function fetchGithubSlice(
+  pageUrl: string,
+  fetchImpl: typeof fetch = fetch,
+  githubToken?: string,
+): Promise<BuiltSlice> {
   const ref = parseGithubPullUrl(pageUrl);
-  const pull = (await (await githubGet(fetchImpl, api(`/repos/${ref.owner}/${ref.repo}/pulls/${ref.number}`))).json()) as PullPayload;
+  const pull = (await (
+    await githubGet(fetchImpl, api(`/repos/${ref.owner}/${ref.repo}/pulls/${ref.number}`), undefined, false, githubToken)
+  ).json()) as PullPayload;
   const baseSha = pull.base?.sha;
   const cutoff = pull.merged_at ?? pull.created_at;
   if (!baseSha || !cutoff || !pull.title || !pull.html_url) {
@@ -88,10 +104,18 @@ export async function fetchGithubSlice(pageUrl: string, fetchImpl: typeof fetch 
     fetchImpl,
     api(`/repos/${ref.owner}/${ref.repo}/pulls/${ref.number}`),
     "application/vnd.github.diff",
+    false,
+    githubToken,
   );
   const diff = await diffResponse.text();
   const filesPayload = (await (
-    await githubGet(fetchImpl, api(`/repos/${ref.owner}/${ref.repo}/pulls/${ref.number}/files?per_page=20`))
+    await githubGet(
+      fetchImpl,
+      api(`/repos/${ref.owner}/${ref.repo}/pulls/${ref.number}/files?per_page=20`),
+      undefined,
+      false,
+      githubToken,
+    )
   ).json()) as FilePayload[];
   const files: SliceFile[] = [];
   for (const item of filesPayload) {
@@ -99,27 +123,28 @@ export async function fetchGithubSlice(pageUrl: string, fetchImpl: typeof fetch 
       continue;
     }
     const path = safeRepoPath(item.filename);
-    const contentResponse = await githubGet(
-      fetchImpl,
-      api(`/repos/${ref.owner}/${ref.repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${baseSha}`),
-      undefined,
-      true,
-    );
+    const rawUrl = `https://raw.githubusercontent.com/${ref.owner}/${ref.repo}/${baseSha}/${path
+      .split("/")
+      .map(encodeURIComponent)
+      .join("/")}`;
+    const contentResponse = await githubGet(fetchImpl, rawUrl, "text/plain", true);
     if (contentResponse.status === 404) {
       continue;
     }
-    const content = (await contentResponse.json()) as ContentPayload;
-    if (content.type !== "file" || content.encoding !== "base64" || !content.content) {
+    const text = await contentResponse.text();
+    if (text.length > MAX_FILE_CHARS) {
       continue;
     }
-    if ((content.size ?? 0) > MAX_FILE_CHARS) {
-      continue;
-    }
-    const text = Buffer.from(content.content.replace(/\n/g, ""), "base64").toString("utf8");
-    files.push({ path, text: text.slice(0, MAX_FILE_CHARS) });
+    files.push({ path, text });
   }
   const commitPayload = (await (
-    await githubGet(fetchImpl, api(`/repos/${ref.owner}/${ref.repo}/commits?sha=${baseSha}&per_page=${MAX_COMMITS}`))
+    await githubGet(
+      fetchImpl,
+      api(`/repos/${ref.owner}/${ref.repo}/commits?sha=${baseSha}&per_page=${MAX_COMMITS}`),
+      undefined,
+      false,
+      githubToken,
+    )
   ).json()) as CommitPayload[];
   const commits: SliceCommit[] = [];
   for (const item of commitPayload) {
@@ -130,7 +155,7 @@ export async function fetchGithubSlice(pageUrl: string, fetchImpl: typeof fetch 
     commits.push({ sha: item.sha, date, message: item.commit?.message ?? "" });
   }
   const query = encodeURIComponent(`repo:${ref.owner}/${ref.repo} is:issue created:<${cutoff}`);
-  const search = (await (await githubGet(fetchImpl, api(`/search/issues?q=${query}&per_page=${MAX_ISSUES}`))).json()) as SearchPayload;
+  const search = (await (await githubGet(fetchImpl, api(`/search/issues?q=${query}&per_page=${MAX_ISSUES}`), undefined, false, githubToken)).json()) as SearchPayload;
   const issues: SliceIssue[] = [];
   for (const item of search.items ?? []) {
     if (item.pull_request || !item.number || !item.created_at || !item.title) {

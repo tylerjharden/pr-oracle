@@ -1,4 +1,4 @@
-import { fetchGithubSlice } from "@/lib/fetchSlice";
+import { fetchGithubSlice, GithubRateLimitError } from "@/lib/fetchSlice";
 import { buildSavantBody, parsePredictionJson, readApiKey, redactKey, SAVANT_URL } from "@/lib/savantRequest";
 
 export const runtime = "nodejs";
@@ -16,6 +16,10 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : "missing API key";
     return fail(401, message);
   }
+  const githubToken = (request.headers.get("x-github-token") ?? "").trim();
+  if (githubToken && !/^[\x21-\x7e]+$/.test(githubToken)) {
+    return fail(400, "invalid GitHub token");
+  }
   let url = "";
   try {
     const body = (await request.json()) as { url?: unknown };
@@ -27,7 +31,7 @@ export async function POST(request: Request) {
     return fail(400, "url is required");
   }
   try {
-    const slice = await fetchGithubSlice(url);
+    const slice = await fetchGithubSlice(url, fetch, githubToken || undefined);
     const payload = buildSavantBody(slice.messages);
     const response = await fetch(SAVANT_URL, {
       method: "POST",
@@ -62,7 +66,11 @@ export async function POST(request: Request) {
       prediction,
     });
   } catch (error) {
-    const message = error instanceof Error ? redactKey(error.message, key) : "analysis failed";
+    const message =
+      error instanceof Error ? redactKey(redactKey(error.message, key), githubToken) : "analysis failed";
+    if (error instanceof GithubRateLimitError) {
+      return fail(429, message);
+    }
     const status = message.startsWith("not a GitHub") ? 400 : 502;
     return fail(status, message);
   }

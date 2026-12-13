@@ -34,6 +34,7 @@ type AnalyzeResponse = {
 export function AnalyzeForm() {
   const [url, setUrl] = useState("https://github.com/aio-libs/aiohttp/pull/10464");
   const [key, setKey] = useState("");
+  const [githubToken, setGithubToken] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<AnalyzeResponse | null>(null);
@@ -44,12 +45,16 @@ export function AnalyzeForm() {
     setError("");
     setResult(null);
     try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      };
+      if (githubToken.trim()) {
+        headers["X-GitHub-Token"] = githubToken.trim();
+      }
       const response = await fetch("/api/analyze", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${key}`,
-        },
+        headers,
         body: JSON.stringify({ url }),
       });
       const payload = (await response.json()) as AnalyzeResponse & { error?: string };
@@ -88,6 +93,16 @@ export function AnalyzeForm() {
             type="password"
             autoComplete="off"
             required
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          GitHub token (optional, avoids shared rate limits). Public repo read access is enough. Sent with this request and not stored
+          <input
+            className="h-9 rounded-md border border-border bg-card px-3 font-mono text-sm text-foreground"
+            value={githubToken}
+            onChange={(event) => setGithubToken(event.target.value)}
+            type="password"
+            autoComplete="off"
           />
         </label>
         <div>

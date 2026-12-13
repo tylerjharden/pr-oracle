@@ -1,5 +1,7 @@
 # PR Oracle
 
+Live demo: https://pr-oracle.tylerjharden.dev
+
 PR Oracle asks whether a pull request will be reverted. The question is answered from the repository at the parent commit, the commits before that commit, and issues opened before the merge. A diff-only review and a BM25 top-K retrieval see less of the same record.
 
 The benchmark is [aio-libs/aiohttp](https://github.com/aio-libs/aiohttp). The model under test is SubQ Savant 1.4 (`subq-savant-1.4` at `https://api.subq.ai/v1`), which requires `temperature: 1` and keeps reasoning on. The context window is 4,000,000 tokens. The packer stops at 3,500,000 so a completion still fits.

@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
+import resultsFile from "../benchmark/option_b/results.json";
 
 export type HeldOutView = {
   thresholdLabel: string;
@@ -39,9 +38,7 @@ function countLabel(count: Count): string {
 }
 
 export function loadHeldOut(): HeldOutView {
-  const file = JSON.parse(
-    readFileSync(path.join(process.cwd(), "benchmark/option_b/results.json"), "utf8"),
-  ) as {
+  const file = resultsFile as {
     threshold?: unknown;
     auc?: unknown;
     at_threshold?: { recall?: unknown; fpr?: unknown };

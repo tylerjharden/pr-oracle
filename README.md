@@ -120,6 +120,6 @@ SUBQ_API_KEY=... python -m pr_oracle.cli run --messages /tmp/messages.json
 
 ## Web
 
-`/` is the scoreboard for the live run. `/replay` shows one candidate diff, the three completions, and the recorded cause after you reveal it. `/budget` draws each live pack inside the 4,000,000 token window. `/analyze` is the live slice.
+`/` is the scoreboard for the live run and the held-out evaluation. `/replay` shows one candidate diff, the three completions, and the recorded cause after you reveal it. `/budget` draws each live pack inside the 4,000,000 token window. `/analyze` is the live slice.
 
 Vercel can build the app from the repository root. The cached pages do not call Savant.

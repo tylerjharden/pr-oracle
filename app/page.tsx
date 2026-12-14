@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { loadPublished } from "@/lib/benchmark";
 import { formatRate, formatTokens } from "@/lib/format";
+import { loadHeldOut } from "@/lib/heldOut";
 import {
   LIVE_MODES,
   liveModeLabel,
@@ -14,6 +15,7 @@ import {
 
 export default function ScoreboardPage() {
   const view = loadPublished();
+  const heldOut = loadHeldOut();
   const fileMiss = view.cases.find(
     (item) => item.kind === "regression" && item.byMode.full_context.fileHit === false,
   );
@@ -40,6 +42,7 @@ export default function ScoreboardPage() {
           <ModeCard key={mode} mode={mode} view={view} />
         ))}
       </div>
+      <HeldOut heldOut={heldOut} />
       <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
         A failure-mode match is a judge score of at least 0.5 against the recorded cause. It does not require
         the flag to be true. Full context matches {view.modes.full_context.failureModeMatches} of{" "}
@@ -111,6 +114,22 @@ export default function ScoreboardPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+function HeldOut({ heldOut }: { heldOut: ReturnType<typeof loadHeldOut> }) {
+  return (
+    <article id="held-out" className="rounded-md border border-border bg-card p-4">
+      <h2 className="text-sm font-medium">Held-out evaluation</h2>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+        Locked v4 prompt, one run, twenty reverted pull requests and twenty controls. At the locked
+        threshold of <span className="font-mono">{heldOut.thresholdLabel}</span>, recall was{" "}
+        <span className="font-mono">{heldOut.recallLabel}</span> and the false positive rate was{" "}
+        <span className="font-mono">{heldOut.fprLabel}</span>. AUC was{" "}
+        <span className="font-mono">{heldOut.aucLabel}</span>. The primary hypothesis matched the
+        recorded revert reason in <span className="font-mono">{heldOut.primaryMatchLabel}</span> cases.
+      </p>
+    </article>
   );
 }
 

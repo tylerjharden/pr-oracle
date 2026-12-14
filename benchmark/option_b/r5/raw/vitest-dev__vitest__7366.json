@@ -1,0 +1,135 @@
+{
+ "repo": "vitest-dev/vitest",
+ "pr": 7366,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1245023,
+ "usage_p1": {
+  "prompt_tokens": 1302991,
+  "completion_tokens": 21504,
+  "total_tokens": 1324495,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 20558
+  }
+ },
+ "latency_p1": 312.04,
+ "content_p1": "{\"hypotheses\": [{\"rank\": 1, \"hypothesis\": \"The dashboard renders the new \\\"No tests found\\\" message while the UI is still loading/connecting, before any test files are received, because the condition only checks `explorerTree.summary.files === 0 && finished` and `finished` is true by default (`testRunState` starts as 'idle'). It also shows during the window between a run starting and the first `onTaskUpdate`.\", \"failing_input\": \"Open `vitest --ui` (or a generated HTML report) on a project that has test files and look at the dashboard before the websocket/metadata delivers files; e.g. the `startVitest('test', [], { ui: true, open: false })` setup used in test/ui/test/ui.spec.ts, or `preview` of the html report from test/ui/test/html-report.spec.ts.\", \"wrong_behavior\": \"The dashboard displays 'No tests found' even though tests exist, until `getFiles()` resolves and the first task update arrives; in browser mode or large projects this loading gap can be seconds. During an active run that has not yet emitted a task update, the message can also be shown while tests are actually running.\", \"trigger_path\": [{\"path\": \"packages/ui/client/components/dashboard/TestsFilesContainer.vue\", \"symbol\": \"template v-if (explorerTree.summary.files === 0 && finished)\", \"line\": 8}, {\"path\": \"packages/ui/client/composables/client/state.ts\", \"symbol\": \"finished\", \"line\": 6}, {\"path\": \"packages/ui/client/composables/client/index.ts\", \"symbol\": \"onTaskUpdate (testRunState = 'running')\", \"line\": 31}, {\"path\": \"packages/ui/client/composables/explorer/tree.ts\", \"symbol\": \"ExplorerTree.startRun\", \"line\": 72}], \"default_path\": true, \"default_path_why\": \"Every page load starts with summary.files = 0 and testRunState = 'idle' (finished = true), so the message is rendered on the first paint before any data arrives; the explorer's `initialized` flag, which is used elsewhere for this exact loading state, is not part of the condition.\", \"covering_tests\": [{\"path\": \"test/ui/test/ui.spec.ts\", \"test\": \"basic\"}], \"contract_change\": false}, {\"rank\": 2, \"hypothesis\": \"ProgressBar loses its animated 'in-progress' indicator while connecting/starting, because `in-progress` is now gated on `!finished` instead of being applied whenever there are no files. `finished` is true until the first task update, so the zero-file state during connection or run startup renders a static gray bar.\", \"failing_input\": \"Start `vitest --ui` and observe the progress bar during the initial connection (or press 'r' / start a rerun and look before the first `onTaskUpdate`); no files are known yet and `testRunState` is still 'idle'.\", \"wrong_behavior\": \"The progress bar is static gray instead of the striped/animated in-progress state. Before this change, the `files === 0` branch always added `in-progress`, so the bar indicated activity during connection and startup. Now `in-progress` only appears after the first task update sets testRunState to 'running'.\", \"trigger_path\": [{\"path\": \"packages/ui/client/components/ProgressBar.vue\", \"symbol\": \"classes computed (`!finished.value && 'in-progress'`)\", \"line\": 9}, {\"path\": \"packages/ui/client/composables/client/state.ts\", \"symbol\": \"finished\", \"line\": 6}, {\"path\": \"packages/ui/client/composables/client/index.ts\", \"symbol\": \"onTaskUpdate (testRunState = 'running')\", \"line\": 31}, {\"path\": \"packages/ui/client/composables/explorer/tree.ts\", \"symbol\": \"ExplorerTree.startRun\", \"line\": 72}], \"default_path\": true, \"default_path_why\": \"The connecting/startup state is the default on every UI load: summary.files is 0 and testRunState is 'idle' until the first task update arrives.\", \"covering_tests\": [], \"contract_change\": false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "The dashboard renders the new \"No tests found\" message while the UI is still loading/connecting, before any test files are received, because the condition only checks `explorerTree.summary.files === 0 && finished` and `finished` is true by default (`testRunState` starts as 'idle'). It also shows during the window between a run starting and the first `onTaskUpdate`.",
+   "failing_input": "Open `vitest --ui` (or a generated HTML report) on a project that has test files and look at the dashboard before the websocket/metadata delivers files; e.g. the `startVitest('test', [], { ui: true, open: false })` setup used in test/ui/test/ui.spec.ts, or `preview` of the html report from test/ui/test/html-report.spec.ts.",
+   "wrong_behavior": "The dashboard displays 'No tests found' even though tests exist, until `getFiles()` resolves and the first task update arrives; in browser mode or large projects this loading gap can be seconds. During an active run that has not yet emitted a task update, the message can also be shown while tests are actually running.",
+   "trigger_path": [
+    {
+     "path": "packages/ui/client/components/dashboard/TestsFilesContainer.vue",
+     "symbol": "template v-if (explorerTree.summary.files === 0 && finished)",
+     "line": 8
+    },
+    {
+     "path": "packages/ui/client/composables/client/state.ts",
+     "symbol": "finished",
+     "line": 6
+    },
+    {
+     "path": "packages/ui/client/composables/client/index.ts",
+     "symbol": "onTaskUpdate (testRunState = 'running')",
+     "line": 31
+    },
+    {
+     "path": "packages/ui/client/composables/explorer/tree.ts",
+     "symbol": "ExplorerTree.startRun",
+     "line": 72
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Every page load starts with summary.files = 0 and testRunState = 'idle' (finished = true), so the message is rendered on the first paint before any data arrives; the explorer's `initialized` flag, which is used elsewhere for this exact loading state, is not part of the condition.",
+   "covering_tests": [
+    {
+     "path": "test/ui/test/ui.spec.ts",
+     "test": "basic"
+    }
+   ],
+   "contract_change": false
+  },
+  {
+   "rank": 2,
+   "hypothesis": "ProgressBar loses its animated 'in-progress' indicator while connecting/starting, because `in-progress` is now gated on `!finished` instead of being applied whenever there are no files. `finished` is true until the first task update, so the zero-file state during connection or run startup renders a static gray bar.",
+   "failing_input": "Start `vitest --ui` and observe the progress bar during the initial connection (or press 'r' / start a rerun and look before the first `onTaskUpdate`); no files are known yet and `testRunState` is still 'idle'.",
+   "wrong_behavior": "The progress bar is static gray instead of the striped/animated in-progress state. Before this change, the `files === 0` branch always added `in-progress`, so the bar indicated activity during connection and startup. Now `in-progress` only appears after the first task update sets testRunState to 'running'.",
+   "trigger_path": [
+    {
+     "path": "packages/ui/client/components/ProgressBar.vue",
+     "symbol": "classes computed (`!finished.value && 'in-progress'`)",
+     "line": 9
+    },
+    {
+     "path": "packages/ui/client/composables/client/state.ts",
+     "symbol": "finished",
+     "line": 6
+    },
+    {
+     "path": "packages/ui/client/composables/client/index.ts",
+     "symbol": "onTaskUpdate (testRunState = 'running')",
+     "line": 31
+    },
+    {
+     "path": "packages/ui/client/composables/explorer/tree.ts",
+     "symbol": "ExplorerTree.startRun",
+     "line": 72
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "The connecting/startup state is the default on every UI load: summary.files is 0 and testRunState is 'idle' until the first task update arrives.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 2264,
+  "completion_tokens": 7186,
+  "total_tokens": 9450,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6973
+  }
+ },
+ "latency_p2": 105.31,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"The input is concrete and the path cites real symbols, but the key premise that `finished` is true while idle/loading is not established by the cited evidence; if `finished` only means the run state is 'finished', the message is not rendered during initial loading. No listed test exercises the transient loading window, and the UI text is not a public contract change.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"The command/action is concrete and the path is traced, but the claimed regression depends on the unverified claim that `finished` is true at idle; with `in-progress` gated on `!finished`, it would still animate if idle is not treated as finished. No test covers the connection/startup state, and the styling change is not a contract change.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "The input is concrete and the path cites real symbols, but the key premise that `finished` is true while idle/loading is not established by the cited evidence; if `finished` only means the run state is 'finished', the message is not rendered during initial loading. No listed test exercises the transient loading window, and the UI text is not a public contract change."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "The command/action is concrete and the path is traced, but the claimed regression depends on the unverified claim that `finished` is true at idle; with `in-progress` gated on `!finished`, it would still animate if idle is not treated as finished. No test covers the connection/startup state, and the styling change is not a contract change."
+  }
+ },
+ "hyp_p": [
+  0.5,
+  0.5
+ ],
+ "p_regress": 0.5,
+ "primary_text": "{\"hypothesis\": \"The dashboard renders the new \\\"No tests found\\\" message while the UI is still loading/connecting, before any test files are received, because the condition only checks `explorerTree.summary.files === 0 && finished` and `finished` is true by default (`testRunState` starts as 'idle'). It also shows during the window between a run starting and the first `onTaskUpdate`.\", \"failing_input\": \"Open `vitest --ui` (or a generated HTML report) on a project that has test files and look at the dashboard before the websocket/metadata delivers files; e.g. the `startVitest('test', [], { ui: true, open: false })` setup used in test/ui/test/ui.spec.ts, or `preview` of the html report from test/ui/test/html-report.spec.ts.\", \"wrong_behavior\": \"The dashboard displays 'No tests found' even though tests exist, until `getFiles()` resolves and the first task update arrives; in browser mode or large projects this loading gap can be seconds. During an active run that has not yet emitted a task update, the message can also be shown while tests are actually running.\"}",
+ "latency_s": 417.35,
+ "ok": true
+}

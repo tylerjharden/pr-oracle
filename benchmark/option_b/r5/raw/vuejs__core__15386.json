@@ -1,0 +1,115 @@
+{
+ "repo": "vuejs/core",
+ "pr": 15386,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1402290,
+ "usage_p1": {
+  "prompt_tokens": 1468615,
+  "completion_tokens": 25776,
+  "total_tokens": 1494391,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 25035
+  }
+ },
+ "latency_p1": 259.93,
+ "content_p1": "{\"hypotheses\": [{\"rank\": 1, \"hypothesis\": \"The fired marker for a `once` listener is stored permanently on the element, so after a once binding is removed and later re-added for the same event, it is silently never registered again.\", \"failing_input\": \"const el = document.createElement('button'); const show = ref(true); const spy = vi.fn(); effectScope().run(() => renderEffect(() => setDynamicProps(el, [show.value ? { onClickOnce: spy } : {}]))); el.click(); show.value = false; await nextTick(); show.value = true; await nextTick(); el.click(); expect(spy).toHaveBeenCalledTimes(2)\", \"wrong_behavior\": \"The second click invokes nothing: `el.$evtonce_0_click` stays true after the first dispatch, so `onBinding` returns before calling `addEventListener`. Before this PR the once listener was re-registered (the fired state lived in the per-run dynamic-props cache, which is dropped when the key disappears), and VDOM's `patchEvent` also re-adds a listener after the invoker key is removed.\", \"trigger_path\": [{\"path\": \"packages/runtime-vapor/src/dom/prop.ts\", \"symbol\": \"setDynamicProps\", \"line\": 501}, {\"path\": \"packages/runtime-vapor/src/dom/prop.ts\", \"symbol\": \"setDynamicProp\", \"line\": 535}, {\"path\": \"packages/runtime-vapor/src/dom/event.ts\", \"symbol\": \"onBinding\", \"line\": 46}], \"default_path\": true, \"default_path_why\": \"Every once handler passed through dynamic props (`v-bind`, fallthrough attrs, dynamic `v-on`) goes through this marker; conditionally rendering such a binding (e.g. `v-on=\\\"open ? { clickOnce: close } : {}\\\"`) is ordinary usage.\", \"covering_tests\": [], \"contract_change\": false}, {\"rank\": 2, \"hypothesis\": \"A once listener attached to a dynamic event name is never re-armed after the name toggles back to an event that already fired, because the marker is keyed by event name and never cleared.\", \"failing_input\": \"`<button @[evt].once=\\\"handler\\\" />` with `evt` toggled 'click' -> 'mouseup' -> 'click'; clicking after the second switch to 'click' does nothing.\", \"wrong_behavior\": \"No handler runs on the second 'click' cycle: `onBinding` sees `$evtonce_0_click` and returns. Before this PR, `onBinding` had no marker, so `onEffectCleanup` removed the old listener and each event-name change re-added a fresh once listener (matching VDOM, where a changed `onXxx` key removes and re-creates the invoker).\", \"trigger_path\": [{\"path\": \"packages/runtime-vapor/src/dom/event.ts\", \"symbol\": \"onBinding\", \"line\": 46}, {\"path\": \"packages/runtime-vapor/src/dom/event.ts\", \"symbol\": \"addEventListener\", \"line\": 15}], \"default_path\": false, \"default_path_why\": \"Requires `.once` combined with a dynamic event name that toggles back to an event that already fired.\", \"covering_tests\": [], \"contract_change\": false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "The fired marker for a `once` listener is stored permanently on the element, so after a once binding is removed and later re-added for the same event, it is silently never registered again.",
+   "failing_input": "const el = document.createElement('button'); const show = ref(true); const spy = vi.fn(); effectScope().run(() => renderEffect(() => setDynamicProps(el, [show.value ? { onClickOnce: spy } : {}]))); el.click(); show.value = false; await nextTick(); show.value = true; await nextTick(); el.click(); expect(spy).toHaveBeenCalledTimes(2)",
+   "wrong_behavior": "The second click invokes nothing: `el.$evtonce_0_click` stays true after the first dispatch, so `onBinding` returns before calling `addEventListener`. Before this PR the once listener was re-registered (the fired state lived in the per-run dynamic-props cache, which is dropped when the key disappears), and VDOM's `patchEvent` also re-adds a listener after the invoker key is removed.",
+   "trigger_path": [
+    {
+     "path": "packages/runtime-vapor/src/dom/prop.ts",
+     "symbol": "setDynamicProps",
+     "line": 501
+    },
+    {
+     "path": "packages/runtime-vapor/src/dom/prop.ts",
+     "symbol": "setDynamicProp",
+     "line": 535
+    },
+    {
+     "path": "packages/runtime-vapor/src/dom/event.ts",
+     "symbol": "onBinding",
+     "line": 46
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Every once handler passed through dynamic props (`v-bind`, fallthrough attrs, dynamic `v-on`) goes through this marker; conditionally rendering such a binding (e.g. `v-on=\"open ? { clickOnce: close } : {}\"`) is ordinary usage.",
+   "covering_tests": [],
+   "contract_change": false
+  },
+  {
+   "rank": 2,
+   "hypothesis": "A once listener attached to a dynamic event name is never re-armed after the name toggles back to an event that already fired, because the marker is keyed by event name and never cleared.",
+   "failing_input": "`<button @[evt].once=\"handler\" />` with `evt` toggled 'click' -> 'mouseup' -> 'click'; clicking after the second switch to 'click' does nothing.",
+   "wrong_behavior": "No handler runs on the second 'click' cycle: `onBinding` sees `$evtonce_0_click` and returns. Before this PR, `onBinding` had no marker, so `onEffectCleanup` removed the old listener and each event-name change re-added a fresh once listener (matching VDOM, where a changed `onXxx` key removes and re-creates the invoker).",
+   "trigger_path": [
+    {
+     "path": "packages/runtime-vapor/src/dom/event.ts",
+     "symbol": "onBinding",
+     "line": 46
+    },
+    {
+     "path": "packages/runtime-vapor/src/dom/event.ts",
+     "symbol": "addEventListener",
+     "line": 15
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires `.once` combined with a dynamic event name that toggles back to an event that already fired.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 2785,
+  "completion_tokens": 2375,
+  "total_tokens": 5160,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2080
+  }
+ },
+ "latency_p2": 26.93,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":false,\"C\":true,\"D\":true,\"E\":false,\"note\":\"The failing input is concrete code. The trigger path, however, goes only through symbols changed in this diff (setDynamicProps/setDynamicProp in prop.ts and onBinding in event.ts); no existing file/symbol/line outside the diff is cited, so B fails. Conditional once bindings via dynamic props are ordinary usage, so C holds. No covering test exercises removal and re-adding (D true). The permanent `$evtonce_*` marker is a behavioral regression, but no public API, type, or documented contract is intentionally changed (E false).\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"The input is a specific configuration (dynamic event name toggled click -> mouseup -> click with `.once`). The path cites onBinding (changed) and addEventListener (unchanged, existing) and connects the early return to the missing registration, so B holds. Default_path is false: it requires `.once` combined with a dynamic event name that toggles back to an already-fired event, so C fails. No covering test (D true). Again this is a behavioral regression rather than a public API/type/documented contract change (E false).\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": false,
+   "C": true,
+   "D": true,
+   "E": false,
+   "note": "The failing input is concrete code. The trigger path, however, goes only through symbols changed in this diff (setDynamicProps/setDynamicProp in prop.ts and onBinding in event.ts); no existing file/symbol/line outside the diff is cited, so B fails. Conditional once bindings via dynamic props are ordinary usage, so C holds. No covering test exercises removal and re-adding (D true). The permanent `$evtonce_*` marker is a behavioral regression, but no public API, type, or documented contract is intentionally changed (E false)."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "The input is a specific configuration (dynamic event name toggled click -> mouseup -> click with `.once`). The path cites onBinding (changed) and addEventListener (unchanged, existing) and connects the early return to the missing registration, so B holds. Default_path is false: it requires `.once` combined with a dynamic event name that toggles back to an already-fired event, so C fails. No covering test (D true). Again this is a behavioral regression rather than a public API/type/documented contract change (E false)."
+  }
+ },
+ "hyp_p": [
+  0.1,
+  0.5
+ ],
+ "p_regress": 0.5,
+ "primary_text": "{\"hypothesis\": \"A once listener attached to a dynamic event name is never re-armed after the name toggles back to an event that already fired, because the marker is keyed by event name and never cleared.\", \"failing_input\": \"`<button @[evt].once=\\\"handler\\\" />` with `evt` toggled 'click' -> 'mouseup' -> 'click'; clicking after the second switch to 'click' does nothing.\", \"wrong_behavior\": \"No handler runs on the second 'click' cycle: `onBinding` sees `$evtonce_0_click` and returns. Before this PR, `onBinding` had no marker, so `onEffectCleanup` removed the old listener and each event-name change re-added a fresh once listener (matching VDOM, where a changed `onXxx` key removes and re-creates the invoker).\"}",
+ "latency_s": 286.86,
+ "ok": true
+}

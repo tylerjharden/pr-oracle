@@ -1,0 +1,162 @@
+{
+ "repo": "typescript-eslint/typescript-eslint",
+ "pr": 11617,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1400871,
+ "usage_p1": {
+  "prompt_tokens": 1466061,
+  "completion_tokens": 45723,
+  "total_tokens": 1511784,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 44588
+  }
+ },
+ "latency_p1": 750.28,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"The new base-type walk stops one level early for instantiated generic bases: `hasBaseTypes` only accepts types with `ObjectFlags.Interface | Class`, but an instantiated generic like `Box<string>` is a `TypeReference` whose `objectFlags` are `ObjectFlags.Reference`, so `checker.getBaseTypes` is never called on it and an ignored ancestor behind a generic base is never discovered.\",\"failing_input\":\"```ts\\ninterface Animal {}\\ninterface Box<T> extends Animal {}\\ninterface Cat extends Box<string> {}\\ndeclare const cat: Cat;\\ncat.toString();\\n```\\nwith `options: [{ ignoredTypeNames: ['Animal'] }]`\",\"wrong_behavior\":\"`baseToString` is reported for `cat.toString()` even though the type extends the ignored `Animal` (expected: no report, as for the non-generic `Cat extends Animal` case). The fix silently does not apply to generic hierarchies.\",\"trigger_path\":[{\"path\":\"packages/eslint-plugin/src/rules/no-base-to-string.ts\",\"symbol\":\"hasBaseTypes\",\"line\":215},{\"path\":\"packages/eslint-plugin/src/rules/no-base-to-string.ts\",\"symbol\":\"isIgnoredTypeOrBase\",\"line\":225},{\"path\":\"packages/eslint-plugin/src/rules/no-base-to-string.ts\",\"symbol\":\"collectToStringCertainty\",\"line\":282}],\"default_path\":false,\"default_path_why\":\"Requires the user to configure `ignoredTypeNames` with the name of an ancestor type; the default list (Error, RegExp, URL, URLSearchParams) does not change behavior here because subtypes of those already get their toString from the ignored base and are classified Always by the existing `isBaseToString` check.\",\"covering_tests\":[],\"contract_change\":false},{\"rank\":2,\"hypothesis\":\"Even the immediate generic base is not matched: the base walk reuses only `getTypeName` (which falls back to `checker.typeToString`, producing 'Box<string>'), whereas the top-level check right above it has an extra symbol/declaration-based fallback (`canHaveTypeParameters` + `decl.typeParameters`) precisely because generic type names include type arguments. The base walk lacks that fallback.\",\"failing_input\":\"```ts\\ninterface Box<T> {}\\ninterface Cat extends Box<string> {}\\ndeclare const cat: Cat;\\ncat.toString();\\n```\\nwith `options: [{ ignoredTypeNames: ['Box'] }]`\",\"wrong_behavior\":\"`baseToString` is reported because `getTypeName(Box<string>)` is `'Box<string>'`, which is not included in `ignoredTypeNames`; the equivalent top-level type `MyError<number>` is correctly matched via the `canHaveTypeParameters` fallback.\",\"trigger_path\":[{\"path\":\"packages/eslint-plugin/src/rules/no-base-to-string.ts\",\"symbol\":\"isIgnoredTypeOrBase\",\"line\":228},{\"path\":\"packages/eslint-plugin/src/rules/no-base-to-string.ts\",\"symbol\":\"getTypeName\",\"line\":232},{\"path\":\"packages/eslint-plugin/src/rules/no-base-to-string.ts\",\"symbol\":\"collectToStringCertainty\",\"line\":282}],\"default_path\":false,\"default_path_why\":\"Same as above: needs `ignoredTypeNames` configured with a base type name; under defaults the base traversal only matters for shadowed names.\",\"covering_tests\":[{\"path\":\"packages/eslint-plugin/tests/rules/no-base-to-string.test.ts\",\"test\":\"no-base-to-string > valid > interface MyError<T> with ignoredTypeNames ['MyError'] (covers only the top-level generic fallback, not base traversal)\"}],\"contract_change\":false},{\"rank\":3,\"hypothesis\":\"Cost regression: for every checked expression whose type is a class/interface, the rule now resolves the full base-type graph (`checker.getBaseTypes`) and runs `getTypeName` (`checker.typeToString`) on every ancestor, with a fresh `seen` set per call and no memoization across the many `collectToStringCertainty` calls made for unions/arrays/templates.\",\"failing_input\":\"```ts\\ndeclare const el: HTMLElement;\\nconst s = `${el}`;\\n```\\n(DOM lib; deep HTMLElement/EventTarget/Node hierarchy, repeated for every template expression or String()/toString() call in the file)\",\"wrong_behavior\":\"No wrong value, but each check walks and stringifies the entire ancestor chain (and forces heritage resolution), making linting measurably slower on large codebases and deeply derived types.\",\"trigger_path\":[{\"path\":\"packages/eslint-plugin/src/rules/no-base-to-string.ts\",\"symbol\":\"isIgnoredTypeOrBase\",\"line\":225},{\"path\":\"packages/eslint-plugin/src/rules/no-base-to-string.ts\",\"symbol\":\"getTypeName\",\"line\":232},{\"path\":\"packages/eslint-plugin/src/rules/no-base-to-string.ts\",\"symbol\":\"TemplateLiteral\",\"line\":330}],\"default_path\":true,\"default_path_why\":\"Runs for any template literal, string concatenation, String() call or toString() call whose operand is a class/interface instance, which is common in default configuration.\",\"covering_tests\":[],\"contract_change\":false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "The new base-type walk stops one level early for instantiated generic bases: `hasBaseTypes` only accepts types with `ObjectFlags.Interface | Class`, but an instantiated generic like `Box<string>` is a `TypeReference` whose `objectFlags` are `ObjectFlags.Reference`, so `checker.getBaseTypes` is never called on it and an ignored ancestor behind a generic base is never discovered.",
+   "failing_input": "```ts\ninterface Animal {}\ninterface Box<T> extends Animal {}\ninterface Cat extends Box<string> {}\ndeclare const cat: Cat;\ncat.toString();\n```\nwith `options: [{ ignoredTypeNames: ['Animal'] }]`",
+   "wrong_behavior": "`baseToString` is reported for `cat.toString()` even though the type extends the ignored `Animal` (expected: no report, as for the non-generic `Cat extends Animal` case). The fix silently does not apply to generic hierarchies.",
+   "trigger_path": [
+    {
+     "path": "packages/eslint-plugin/src/rules/no-base-to-string.ts",
+     "symbol": "hasBaseTypes",
+     "line": 215
+    },
+    {
+     "path": "packages/eslint-plugin/src/rules/no-base-to-string.ts",
+     "symbol": "isIgnoredTypeOrBase",
+     "line": 225
+    },
+    {
+     "path": "packages/eslint-plugin/src/rules/no-base-to-string.ts",
+     "symbol": "collectToStringCertainty",
+     "line": 282
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires the user to configure `ignoredTypeNames` with the name of an ancestor type; the default list (Error, RegExp, URL, URLSearchParams) does not change behavior here because subtypes of those already get their toString from the ignored base and are classified Always by the existing `isBaseToString` check.",
+   "covering_tests": [],
+   "contract_change": false
+  },
+  {
+   "rank": 2,
+   "hypothesis": "Even the immediate generic base is not matched: the base walk reuses only `getTypeName` (which falls back to `checker.typeToString`, producing 'Box<string>'), whereas the top-level check right above it has an extra symbol/declaration-based fallback (`canHaveTypeParameters` + `decl.typeParameters`) precisely because generic type names include type arguments. The base walk lacks that fallback.",
+   "failing_input": "```ts\ninterface Box<T> {}\ninterface Cat extends Box<string> {}\ndeclare const cat: Cat;\ncat.toString();\n```\nwith `options: [{ ignoredTypeNames: ['Box'] }]`",
+   "wrong_behavior": "`baseToString` is reported because `getTypeName(Box<string>)` is `'Box<string>'`, which is not included in `ignoredTypeNames`; the equivalent top-level type `MyError<number>` is correctly matched via the `canHaveTypeParameters` fallback.",
+   "trigger_path": [
+    {
+     "path": "packages/eslint-plugin/src/rules/no-base-to-string.ts",
+     "symbol": "isIgnoredTypeOrBase",
+     "line": 228
+    },
+    {
+     "path": "packages/eslint-plugin/src/rules/no-base-to-string.ts",
+     "symbol": "getTypeName",
+     "line": 232
+    },
+    {
+     "path": "packages/eslint-plugin/src/rules/no-base-to-string.ts",
+     "symbol": "collectToStringCertainty",
+     "line": 282
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Same as above: needs `ignoredTypeNames` configured with a base type name; under defaults the base traversal only matters for shadowed names.",
+   "covering_tests": [
+    {
+     "path": "packages/eslint-plugin/tests/rules/no-base-to-string.test.ts",
+     "test": "no-base-to-string > valid > interface MyError<T> with ignoredTypeNames ['MyError'] (covers only the top-level generic fallback, not base traversal)"
+    }
+   ],
+   "contract_change": false
+  },
+  {
+   "rank": 3,
+   "hypothesis": "Cost regression: for every checked expression whose type is a class/interface, the rule now resolves the full base-type graph (`checker.getBaseTypes`) and runs `getTypeName` (`checker.typeToString`) on every ancestor, with a fresh `seen` set per call and no memoization across the many `collectToStringCertainty` calls made for unions/arrays/templates.",
+   "failing_input": "```ts\ndeclare const el: HTMLElement;\nconst s = `${el}`;\n```\n(DOM lib; deep HTMLElement/EventTarget/Node hierarchy, repeated for every template expression or String()/toString() call in the file)",
+   "wrong_behavior": "No wrong value, but each check walks and stringifies the entire ancestor chain (and forces heritage resolution), making linting measurably slower on large codebases and deeply derived types.",
+   "trigger_path": [
+    {
+     "path": "packages/eslint-plugin/src/rules/no-base-to-string.ts",
+     "symbol": "isIgnoredTypeOrBase",
+     "line": 225
+    },
+    {
+     "path": "packages/eslint-plugin/src/rules/no-base-to-string.ts",
+     "symbol": "getTypeName",
+     "line": 232
+    },
+    {
+     "path": "packages/eslint-plugin/src/rules/no-base-to-string.ts",
+     "symbol": "TemplateLiteral",
+     "line": 330
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Runs for any template literal, string concatenation, String() call or toString() call whose operand is a class/interface instance, which is common in default configuration.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 2904,
+  "completion_tokens": 6110,
+  "total_tokens": 9014,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5875
+  }
+ },
+ "latency_p2": 111.42,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"Concrete generic-base input with ignored Animal; path runs through hasBaseTypes/isIgnoredTypeOrBase into collectToStringCertainty. Requires custom ignoredTypeNames, and no test covers a generic base. No public contract change.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"Concrete Box<string> case with ignored Box; path connects isIgnoredTypeOrBase/getTypeName to collectToStringCertainty. Requires custom ignoredTypeNames; listed generic test only covers top-level matching, not base traversal. No contract change.\"},{\"rank\":3,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":false,\"note\":\"Concrete HTMLElement template-literal input; path connects TemplateLiteral handling to the new base walk and getTypeName. This is reached in common/default usage, and no performance coverage is listed. Performance cost is not a public contract change.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "Concrete generic-base input with ignored Animal; path runs through hasBaseTypes/isIgnoredTypeOrBase into collectToStringCertainty. Requires custom ignoredTypeNames, and no test covers a generic base. No public contract change."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "Concrete Box<string> case with ignored Box; path connects isIgnoredTypeOrBase/getTypeName to collectToStringCertainty. Requires custom ignoredTypeNames; listed generic test only covers top-level matching, not base traversal. No contract change."
+  },
+  "3": {
+   "rank": 3,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": false,
+   "note": "Concrete HTMLElement template-literal input; path connects TemplateLiteral handling to the new base walk and getTypeName. This is reached in common/default usage, and no performance coverage is listed. Performance cost is not a public contract change."
+  }
+ },
+ "hyp_p": [
+  0.5,
+  0.5,
+  0.75
+ ],
+ "p_regress": 0.75,
+ "primary_text": "{\"hypothesis\": \"Cost regression: for every checked expression whose type is a class/interface, the rule now resolves the full base-type graph (`checker.getBaseTypes`) and runs `getTypeName` (`checker.typeToString`) on every ancestor, with a fresh `seen` set per call and no memoization across the many `collectToStringCertainty` calls made for unions/arrays/templates.\", \"failing_input\": \"```ts\\ndeclare const el: HTMLElement;\\nconst s = `${el}`;\\n```\\n(DOM lib; deep HTMLElement/EventTarget/Node hierarchy, repeated for every template expression or String()/toString() call in the file)\", \"wrong_behavior\": \"No wrong value, but each check walks and stringifies the entire ancestor chain (and forces heritage resolution), making linting measurably slower on large codebases and deeply derived types.\"}",
+ "latency_s": 861.7,
+ "ok": true
+}

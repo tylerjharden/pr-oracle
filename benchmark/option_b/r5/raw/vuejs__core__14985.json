@@ -1,0 +1,81 @@
+{
+ "repo": "vuejs/core",
+ "pr": 14985,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1401414,
+ "usage_p1": {
+  "prompt_tokens": 1459417,
+  "completion_tokens": 8982,
+  "total_tokens": 1468399,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8684
+  }
+ },
+ "latency_p1": 121.46,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"Pausing tracking around function refs removes the render effect's dependency on reactive state that is read only inside the ref callback, so the callback is no longer re-invoked when that state changes and the template ref can remain stale.\",\"failing_input\":\"const show = ref(false); const el = ref<Element | null>(null); h('div', { ref: (v) => { el.value = show.value ? v : null } }); show.value = true\",\"wrong_behavior\":\"The render effect no longer subscribes to `show`, so setting `show.value = true` does not schedule a component update. The function ref is not called again and `el.value` stays `null` instead of becoming the mounted div.\",\"trigger_path\":[{\"path\":\"packages/runtime-core/src/rendererTemplateRef.ts\",\"symbol\":\"setRef\",\"line\":137}],\"default_path\":true,\"default_path_why\":\"No special flag or platform is needed; any ordinary function ref is invoked through this path. The stale-ref outcome requires the callback to read reactive state that is not read elsewhere in the render function, which is a plausible existing usage pattern.\",\"covering_tests\":[{\"path\":\"packages/runtime-core/__tests__/rendererTemplateRef.spec.ts\",\"test\":\"function ref should not track dependencies read by callback\"}],\"contract_change\":true}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Pausing tracking around function refs removes the render effect's dependency on reactive state that is read only inside the ref callback, so the callback is no longer re-invoked when that state changes and the template ref can remain stale.",
+   "failing_input": "const show = ref(false); const el = ref<Element | null>(null); h('div', { ref: (v) => { el.value = show.value ? v : null } }); show.value = true",
+   "wrong_behavior": "The render effect no longer subscribes to `show`, so setting `show.value = true` does not schedule a component update. The function ref is not called again and `el.value` stays `null` instead of becoming the mounted div.",
+   "trigger_path": [
+    {
+     "path": "packages/runtime-core/src/rendererTemplateRef.ts",
+     "symbol": "setRef",
+     "line": 137
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "No special flag or platform is needed; any ordinary function ref is invoked through this path. The stale-ref outcome requires the callback to read reactive state that is not read elsewhere in the render function, which is a plausible existing usage pattern.",
+   "covering_tests": [
+    {
+     "path": "packages/runtime-core/__tests__/rendererTemplateRef.spec.ts",
+     "test": "function ref should not track dependencies read by callback"
+    }
+   ],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 1424,
+  "completion_tokens": 3055,
+  "total_tokens": 4479,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2931
+  }
+ },
+ "latency_p2": 32.68,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":false,\"C\":true,\"D\":true,\"E\":true,\"note\":\"The failing input is concrete and the ordinary function-ref path is plausible under default usage. However, trigger_path only cites the changed setRef code, not an existing outside-diff path connecting it to the failure. The added test verifies that a callback's own reactive read/write is not tracked; it does not cover an external show.value change that should re-invoke the ref. The change also alters observable function-ref behavior for existing users.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": false,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "The failing input is concrete and the ordinary function-ref path is plausible under default usage. However, trigger_path only cites the changed setRef code, not an existing outside-diff path connecting it to the failure. The added test verifies that a callback's own reactive read/write is not tracked; it does not cover an external show.value change that should re-invoke the ref. The change also alters observable function-ref behavior for existing users."
+  }
+ },
+ "hyp_p": [
+  0.1
+ ],
+ "p_regress": 0.1,
+ "primary_text": "{\"hypothesis\": \"Pausing tracking around function refs removes the render effect's dependency on reactive state that is read only inside the ref callback, so the callback is no longer re-invoked when that state changes and the template ref can remain stale.\", \"failing_input\": \"const show = ref(false); const el = ref<Element | null>(null); h('div', { ref: (v) => { el.value = show.value ? v : null } }); show.value = true\", \"wrong_behavior\": \"The render effect no longer subscribes to `show`, so setting `show.value = true` does not schedule a component update. The function ref is not called again and `el.value` stays `null` instead of becoming the mounted div.\"}",
+ "latency_s": 154.14,
+ "mechanism_match": 0.9,
+ "judge_raw": "{\"match_probability\": 0.9, \"reason\": \"Same mechanism: pausing tracking while invoking function refs drops dependencies on reactive state read inside the ref callback, breaking tracking in function template refs; the predicted stale-ref scenario is a concrete instance of that bug.\"}",
+ "mechanism_match_any": 0.93,
+ "ok": true
+}

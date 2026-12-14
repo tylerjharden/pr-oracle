@@ -1,0 +1,86 @@
+{
+ "repo": "python/mypy",
+ "pr": 20696,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1400588,
+ "usage_p1": {
+  "prompt_tokens": 1481646,
+  "completion_tokens": 17769,
+  "total_tokens": 1499415,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 17408
+  }
+ },
+ "latency_p1": 204.65,
+ "content_p1": "{\"hypotheses\": [{\"rank\": 1, \"hypothesis\": \"The early return in ExpressionChecker.check_argument_types suppresses errors that infer_overload_return_type uses as its overload-match signal via ErrorWatcher.has_new_errors(), so the first argument-count-plausible overload can be accepted even when its argument types are incompatible.\", \"failing_input\": \"from typing import overload\\n\\n@overload\\ndef f(x: int) -> int: ...\\n@overload\\ndef f(x: str) -> str: ...\\ndef f(x: object) -> object: ...\\n\\nreveal_type(f(\\\"x\\\"))\", \"wrong_behavior\": \"The first overload (x: int) is treated as matching, so reveal_type reports \\\"builtins.int\\\" instead of \\\"builtins.str\\\".\", \"trigger_path\": [{\"path\": \"mypy/checkexpr.py\", \"symbol\": \"ExpressionChecker.check_argument_types\", \"line\": 2526}, {\"path\": \"mypy/checkexpr.py\", \"symbol\": \"ExpressionChecker.infer_overload_return_type\", \"line\": -1}, {\"path\": \"mypy/errors.py\", \"symbol\": \"ErrorWatcher.on_error\", \"line\": -1}], \"default_path\": true, \"default_path_why\": \"infer_overload_return_type wraps each overload variant check in self.msg.filter_errors(...), and Errors.prefer_simple_messages() treats a filtering watcher with no saved errors as a context where diagnostics can be skipped; however ErrorWatcher.has_new_errors() is still the boolean used to decide whether the variant matched.\", \"covering_tests\": [], \"contract_change\": true}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "The early return in ExpressionChecker.check_argument_types suppresses errors that infer_overload_return_type uses as its overload-match signal via ErrorWatcher.has_new_errors(), so the first argument-count-plausible overload can be accepted even when its argument types are incompatible.",
+   "failing_input": "from typing import overload\n\n@overload\ndef f(x: int) -> int: ...\n@overload\ndef f(x: str) -> str: ...\ndef f(x: object) -> object: ...\n\nreveal_type(f(\"x\"))",
+   "wrong_behavior": "The first overload (x: int) is treated as matching, so reveal_type reports \"builtins.int\" instead of \"builtins.str\".",
+   "trigger_path": [
+    {
+     "path": "mypy/checkexpr.py",
+     "symbol": "ExpressionChecker.check_argument_types",
+     "line": 2526
+    },
+    {
+     "path": "mypy/checkexpr.py",
+     "symbol": "ExpressionChecker.infer_overload_return_type",
+     "line": -1
+    },
+    {
+     "path": "mypy/errors.py",
+     "symbol": "ErrorWatcher.on_error",
+     "line": -1
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "infer_overload_return_type wraps each overload variant check in self.msg.filter_errors(...), and Errors.prefer_simple_messages() treats a filtering watcher with no saved errors as a context where diagnostics can be skipped; however ErrorWatcher.has_new_errors() is still the boolean used to decide whether the variant matched.",
+   "covering_tests": [],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 1080,
+  "completion_tokens": 5105,
+  "total_tokens": 6185,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5018
+  }
+ },
+ "latency_p2": 47.69,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":true,\"note\":\"Concrete overload call input; trigger path cites infer_overload_return_type and ErrorWatcher outside the diff and links them to the early return; filtered overload checks are the default path; no covering tests are listed; the wrong inferred type is user-visible.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Concrete overload call input; trigger path cites infer_overload_return_type and ErrorWatcher outside the diff and links them to the early return; filtered overload checks are the default path; no covering tests are listed; the wrong inferred type is user-visible."
+  }
+ },
+ "hyp_p": [
+  0.9
+ ],
+ "p_regress": 0.9,
+ "primary_text": "{\"hypothesis\": \"The early return in ExpressionChecker.check_argument_types suppresses errors that infer_overload_return_type uses as its overload-match signal via ErrorWatcher.has_new_errors(), so the first argument-count-plausible overload can be accepted even when its argument types are incompatible.\", \"failing_input\": \"from typing import overload\\n\\n@overload\\ndef f(x: int) -> int: ...\\n@overload\\ndef f(x: str) -> str: ...\\ndef f(x: object) -> object: ...\\n\\nreveal_type(f(\\\"x\\\"))\", \"wrong_behavior\": \"The first overload (x: int) is treated as matching, so reveal_type reports \\\"builtins.int\\\" instead of \\\"builtins.str\\\".\"}",
+ "latency_s": 252.34,
+ "mechanism_match": 0.72,
+ "judge_raw": "{\"match_probability\": 0.72, \"reason\": \"Both point to the ignored-diagnostics/ErrorWatcher refactor changing error tracking; the predicted overload-resolution failure is a plausible specific manifestation of that mechanism, though the recorded root cause is too vague to confirm.\"}",
+ "mechanism_match_any": 0.4,
+ "ok": true
+}

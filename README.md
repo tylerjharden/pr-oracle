@@ -59,6 +59,10 @@ Exact 95% Clopper-Pearson intervals (8 reverted, 4 controls):
 
 Exact McNemar tests on the eight reverted pull requests: diff only vs full context p = 0.625 (3 vs 1 discordant), diff only vs RAG p = 1.0, RAG vs full context p = 1.0. With twelve cases, none of the mode differences is significant.
 
+## Held-out evaluation
+
+A second benchmark in `benchmark/option_b/` addresses leakage and overfitting in the published run: cases are evaluated at the merge commit's first parent, the prompt and threshold were locked on a separate development set, and a 40-case test set (20 reverted, 20 matched controls, 13 repositories) was run once. At the locked threshold, recall was 12/20 (95% CI 36%-81%) with 5/20 false positives (9%-49%); AUC 0.70; the primary hypothesis matched the recorded revert reason in 12/20 cases and one of three hypotheses did in 18/20. The development set did not predict this well, and the write-up says how. See `benchmark/option_b/README.md`.
+
 ## Deploy
 
 The live site runs as a Cloudflare Worker named `pr-oracle` on `pr-oracle.tylerjharden.dev`. `wrangler.jsonc` and `open-next.config.ts` describe it. `npm run cf:deploy` builds with OpenNext and deploys with Wrangler (it needs a Cloudflare API token in the environment).

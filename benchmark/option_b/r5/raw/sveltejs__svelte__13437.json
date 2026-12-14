@@ -1,0 +1,142 @@
+{
+ "repo": "sveltejs/svelte",
+ "pr": 13437,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1404957,
+ "usage_p1": {
+  "prompt_tokens": 1491153,
+  "completion_tokens": 21479,
+  "total_tokens": 1512632,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 20413
+  }
+ },
+ "latency_p1": 215.67,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"Migrating a quoted `this` attribute (`<svelte:component this=\\\"{Comp}\\\" />`) deletes only `this={Comp}` and leaves the surrounding quotes behind, producing `<Comp \\\"\\\" />`, which no longer parses.\",\"failing_input\":\"<svelte:component this=\\\"{Component}\\\" />\",\"wrong_behavior\":\"The removal range is [position of `this` token, closing `}` + 1], so the quote characters of `this=\\\"{Component}\\\"` remain: output becomes `<Component \\\"\\\" />`. The Svelte parser then fails on the stray `\\\"` because an empty attribute name is rejected and `parser.eat('>', true)` throws `expected_token` (Expected token >).\",\"trigger_path\":[{\"path\":\"packages/svelte/src/compiler/migrate/index.js\",\"symbol\":\"SvelteComponent template visitor (this-attribute removal and tag rename)\",\"line\":605},{\"path\":\"packages/svelte/src/compiler/phases/1-parse/state/element.js\",\"symbol\":\"element() \u00e2\u0080\u0093 SvelteComponent `this` attribute extraction via is_expression_attribute/get_attribute_expression\",\"line\":220}],\"default_path\":false,\"default_path_why\":\"Requires the `this` value to be a quoted single expression (`this=\\\"{Comp}\\\"`), which is valid (the parser accepts it as an expression attribute) but less common than `this={Comp}`.\",\"covering_tests\":[],\"contract_change\":false},{\"rank\":2,\"hypothesis\":\"The `{@const}` inserted for a non-identifier component expression is placed at node.start, i.e. inside the immediate parent fragment. That fragment often belongs to a node that does not allow const tags (a `<div>`, or a `{#key}` block), so the migrated file fails to compile.\",\"failing_input\":\"{#if x}<div><svelte:component this={foo} /></div>{/if}\",\"wrong_behavior\":\"The ancestor scan finds the IfBlock and does `state.str.prependLeft(node.start, '{@const SvelteComponent = foo}\\\\n' + indent)`, but node.start is inside `<div>`'s fragment, so `{@const}` gets grand_parent RegularElement without a slot attribute \u00e2\u0086\u0092 compile error `const_tag_invalid_placement`. Additionally indent is computed as original.substring(lastIndexOf('\\\\n', node.start)+1, node.start), which contains `\\\\t<div>`, so the `<div>` text is emitted a second time. `{#key x}<svelte:component this={fn()} />{/key}` fails the same way because KeyBlock is in the scan list but is not an allowed const-tag parent.\",\"trigger_path\":[{\"path\":\"packages/svelte/src/compiler/migrate/index.js\",\"symbol\":\"SvelteComponent template visitor (prependLeft of `{@const ...}` for block ancestors)\",\"line\":615},{\"path\":\"packages/svelte/src/compiler/phases/2-analyze/visitors/ConstTag.js\",\"symbol\":\"ConstTag \u00e2\u0080\u0093 allowed grand_parent validation\",\"line\":30}],\"default_path\":true,\"default_path_why\":\"Putting a `svelte:component` inside a normal element (or key block) that is itself inside an if/each block is ordinary usage.\",\"covering_tests\":[],\"contract_change\":false},{\"rank\":3,\"hypothesis\":\"The ancestor scan uses `continue` instead of `break`, so when several ancestors match (e.g. `{#each}` plus a parent `<Component>`), the same `{@const SvelteComponent = ...}` is prepended twice at the same position, declaring the same name twice in one fragment.\",\"failing_input\":\"{#each items as item}<Component><svelte:component this={item.comp} /></Component>{/each}\",\"wrong_behavior\":\"For the Component ancestor a `{@const SvelteComponent = item.comp}` is inserted, then the loop keeps going and the EachBlock ancestor inserts a second identical-name const at the same node.start. Both are children of the same fragment, so `Scope.declare` throws `declaration_duplicate` (`SvelteComponent` has already been declared) when the migrated output is compiled. The migrate test suite only string-compares output, so it does not catch this.\",\"trigger_path\":[{\"path\":\"packages/svelte/src/compiler/migrate/index.js\",\"symbol\":\"SvelteComponent template visitor (ancestor loop with `continue`)\",\"line\":615},{\"path\":\"packages/svelte/src/compiler/phases/scope.js\",\"symbol\":\"Scope.declare \u00e2\u0080\u0093 duplicate declaration error\",\"line\":122}],\"default_path\":true,\"default_path_why\":\"Nesting a dynamic component inside both a component slot and an each block is a normal pattern, not an unusual platform or flag combination.\",\"covering_tests\":[],\"contract_change\":false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Migrating a quoted `this` attribute (`<svelte:component this=\"{Comp}\" />`) deletes only `this={Comp}` and leaves the surrounding quotes behind, producing `<Comp \"\" />`, which no longer parses.",
+   "failing_input": "<svelte:component this=\"{Component}\" />",
+   "wrong_behavior": "The removal range is [position of `this` token, closing `}` + 1], so the quote characters of `this=\"{Component}\"` remain: output becomes `<Component \"\" />`. The Svelte parser then fails on the stray `\"` because an empty attribute name is rejected and `parser.eat('>', true)` throws `expected_token` (Expected token >).",
+   "trigger_path": [
+    {
+     "path": "packages/svelte/src/compiler/migrate/index.js",
+     "symbol": "SvelteComponent template visitor (this-attribute removal and tag rename)",
+     "line": 605
+    },
+    {
+     "path": "packages/svelte/src/compiler/phases/1-parse/state/element.js",
+     "symbol": "element() \u00e2\u0080\u0093 SvelteComponent `this` attribute extraction via is_expression_attribute/get_attribute_expression",
+     "line": 220
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires the `this` value to be a quoted single expression (`this=\"{Comp}\"`), which is valid (the parser accepts it as an expression attribute) but less common than `this={Comp}`.",
+   "covering_tests": [],
+   "contract_change": false
+  },
+  {
+   "rank": 2,
+   "hypothesis": "The `{@const}` inserted for a non-identifier component expression is placed at node.start, i.e. inside the immediate parent fragment. That fragment often belongs to a node that does not allow const tags (a `<div>`, or a `{#key}` block), so the migrated file fails to compile.",
+   "failing_input": "{#if x}<div><svelte:component this={foo} /></div>{/if}",
+   "wrong_behavior": "The ancestor scan finds the IfBlock and does `state.str.prependLeft(node.start, '{@const SvelteComponent = foo}\\n' + indent)`, but node.start is inside `<div>`'s fragment, so `{@const}` gets grand_parent RegularElement without a slot attribute \u00e2\u0086\u0092 compile error `const_tag_invalid_placement`. Additionally indent is computed as original.substring(lastIndexOf('\\n', node.start)+1, node.start), which contains `\\t<div>`, so the `<div>` text is emitted a second time. `{#key x}<svelte:component this={fn()} />{/key}` fails the same way because KeyBlock is in the scan list but is not an allowed const-tag parent.",
+   "trigger_path": [
+    {
+     "path": "packages/svelte/src/compiler/migrate/index.js",
+     "symbol": "SvelteComponent template visitor (prependLeft of `{@const ...}` for block ancestors)",
+     "line": 615
+    },
+    {
+     "path": "packages/svelte/src/compiler/phases/2-analyze/visitors/ConstTag.js",
+     "symbol": "ConstTag \u00e2\u0080\u0093 allowed grand_parent validation",
+     "line": 30
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Putting a `svelte:component` inside a normal element (or key block) that is itself inside an if/each block is ordinary usage.",
+   "covering_tests": [],
+   "contract_change": false
+  },
+  {
+   "rank": 3,
+   "hypothesis": "The ancestor scan uses `continue` instead of `break`, so when several ancestors match (e.g. `{#each}` plus a parent `<Component>`), the same `{@const SvelteComponent = ...}` is prepended twice at the same position, declaring the same name twice in one fragment.",
+   "failing_input": "{#each items as item}<Component><svelte:component this={item.comp} /></Component>{/each}",
+   "wrong_behavior": "For the Component ancestor a `{@const SvelteComponent = item.comp}` is inserted, then the loop keeps going and the EachBlock ancestor inserts a second identical-name const at the same node.start. Both are children of the same fragment, so `Scope.declare` throws `declaration_duplicate` (`SvelteComponent` has already been declared) when the migrated output is compiled. The migrate test suite only string-compares output, so it does not catch this.",
+   "trigger_path": [
+    {
+     "path": "packages/svelte/src/compiler/migrate/index.js",
+     "symbol": "SvelteComponent template visitor (ancestor loop with `continue`)",
+     "line": 615
+    },
+    {
+     "path": "packages/svelte/src/compiler/phases/scope.js",
+     "symbol": "Scope.declare \u00e2\u0080\u0093 duplicate declaration error",
+     "line": 122
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Nesting a dynamic component inside both a component slot and an each block is a normal pattern, not an unusual platform or flag combination.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 6732,
+  "completion_tokens": 16989,
+  "total_tokens": 23721,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 16786
+  }
+ },
+ "latency_p2": 321.3,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"Specific quoted-this input. The removal range can leave a quote and the parser path is cited, but quoted this is not the common/default form and no test covers it.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":false,\"note\":\"Concrete element-inside-if input. The cited ConstTag placement check connects the inserted {@const} inside a div to invalid placement; this is ordinary usage and untested.\"},{\"rank\":3,\"A\":true,\"B\":false,\"C\":false,\"D\":true,\"E\":false,\"note\":\"The input is concrete, but item.comp matches regex_valid_component_name, so the SvelteComponent visitor skips the ancestor-const loop; the duplicate-declaration path is not reached. No covering test.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "Specific quoted-this input. The removal range can leave a quote and the parser path is cited, but quoted this is not the common/default form and no test covers it."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": false,
+   "note": "Concrete element-inside-if input. The cited ConstTag placement check connects the inserted {@const} inside a div to invalid placement; this is ordinary usage and untested."
+  },
+  "3": {
+   "rank": 3,
+   "A": true,
+   "B": false,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "The input is concrete, but item.comp matches regex_valid_component_name, so the SvelteComponent visitor skips the ancestor-const loop; the duplicate-declaration path is not reached. No covering test."
+  }
+ },
+ "hyp_p": [
+  0.5,
+  0.75,
+  0.1
+ ],
+ "p_regress": 0.75,
+ "primary_text": "{\"hypothesis\": \"The `{@const}` inserted for a non-identifier component expression is placed at node.start, i.e. inside the immediate parent fragment. That fragment often belongs to a node that does not allow const tags (a `<div>`, or a `{#key}` block), so the migrated file fails to compile.\", \"failing_input\": \"{#if x}<div><svelte:component this={foo} /></div>{/if}\", \"wrong_behavior\": \"The ancestor scan finds the IfBlock and does `state.str.prependLeft(node.start, '{@const SvelteComponent = foo}\\\\n' + indent)`, but node.start is inside `<div>`'s fragment, so `{@const}` gets grand_parent RegularElement without a slot attribute \\u00e2\\u0086\\u0092 compile error `const_tag_invalid_placement`. Additionally indent is computed as original.substring(lastIndexOf('\\\\n', node.start)+1, node.start), which contains `\\\\t<div>`, so the `<div>` text is emitted a second time. `{#key x}<svelte:component this={fn()} />{/key}` fails the same way because KeyBlock is in the scan list but is not an allowed const-tag parent.\"}",
+ "latency_s": 536.97,
+ "ok": true
+}

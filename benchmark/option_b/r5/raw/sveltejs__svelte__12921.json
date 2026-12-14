@@ -1,0 +1,86 @@
+{
+ "repo": "sveltejs/svelte",
+ "pr": 12921,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1400710,
+ "usage_p1": {
+  "prompt_tokens": 1486735,
+  "completion_tokens": 16163,
+  "total_tokens": 1502898,
+  "prompt_tokens_details": {
+   "cached_tokens": 1486720
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 15725
+  }
+ },
+ "latency_p1": 156.87,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"An unowned derived that is already DIRTY is no longer short-circuited. Because UNOWNED bypasses the new guard on every visit, recursive propagation can re-enter the same unowned derived multiple times and can call set_signal_status(..., MAYBE_DIRTY) on a node that was DIRTY, losing the DIRTY fast path. In a diamond-shaped graph of unowned deriveds this can become exponential re-walking, and with enough depth can overflow the stack or hit the effect-depth guard.\",\"failing_input\":\"In a .svelte.js module: `let x = $state(0); let a = $derived(x); let b = $derived(a); let c = $derived(a); let d = $derived(b + c); d; b; c; x = 1; x = 2;` (multiple source writes before a flush, with a and b/c/d being unowned deriveds)\",\"wrong_behavior\":\"Repeated recursive mark_reactions traversal of already-DIRTY unowned deriveds; status can be lowered from DIRTY to MAYBE_DIRTY; deep graphs can end in `Maximum call stack size exceeded` or `effect_update_depth_exceeded` instead of a single update.\",\"trigger_path\":[{\"path\":\"packages/svelte/src/internal/client/reactivity/sources.js\",\"symbol\":\"mark_reactions\",\"line\":148},{\"path\":\"packages/svelte/src/internal/client/reactivity/sources.js\",\"symbol\":\"mark_reactions\",\"line\":161},{\"path\":\"packages/svelte/src/internal/client/reactivity/deriveds.js\",\"symbol\":\"derived\",\"line\":22}],\"default_path\":false,\"default_path_why\":\"Requires an unowned derived graph (deriveds created outside an effect, e.g. module-level state) plus either multiple writes before flushing or a diamond/cyclic reaction graph. Ordinary component-owned deriveds hit the new skip branch and are not re-entered.\",\"covering_tests\":[],\"contract_change\":false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "An unowned derived that is already DIRTY is no longer short-circuited. Because UNOWNED bypasses the new guard on every visit, recursive propagation can re-enter the same unowned derived multiple times and can call set_signal_status(..., MAYBE_DIRTY) on a node that was DIRTY, losing the DIRTY fast path. In a diamond-shaped graph of unowned deriveds this can become exponential re-walking, and with enough depth can overflow the stack or hit the effect-depth guard.",
+   "failing_input": "In a .svelte.js module: `let x = $state(0); let a = $derived(x); let b = $derived(a); let c = $derived(a); let d = $derived(b + c); d; b; c; x = 1; x = 2;` (multiple source writes before a flush, with a and b/c/d being unowned deriveds)",
+   "wrong_behavior": "Repeated recursive mark_reactions traversal of already-DIRTY unowned deriveds; status can be lowered from DIRTY to MAYBE_DIRTY; deep graphs can end in `Maximum call stack size exceeded` or `effect_update_depth_exceeded` instead of a single update.",
+   "trigger_path": [
+    {
+     "path": "packages/svelte/src/internal/client/reactivity/sources.js",
+     "symbol": "mark_reactions",
+     "line": 148
+    },
+    {
+     "path": "packages/svelte/src/internal/client/reactivity/sources.js",
+     "symbol": "mark_reactions",
+     "line": 161
+    },
+    {
+     "path": "packages/svelte/src/internal/client/reactivity/deriveds.js",
+     "symbol": "derived",
+     "line": 22
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires an unowned derived graph (deriveds created outside an effect, e.g. module-level state) plus either multiple writes before flushing or a diamond/cyclic reaction graph. Ordinary component-owned deriveds hit the new skip branch and are not re-entered.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 1198,
+  "completion_tokens": 875,
+  "total_tokens": 2073,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 754
+  }
+ },
+ "latency_p2": 11.9,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"The input is a specific code snippet and the trigger path cites real files/symbols (sources.js mark_reactions, deriveds.js derived) connecting the changed guard to recursive propagation. However default_path is false: it requires a module-level unowned-derived diamond plus multiple writes before flushing, which is not default/common usage. No covering tests are listed, and the change is internal with no public API or documented behavior change.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "The input is a specific code snippet and the trigger path cites real files/symbols (sources.js mark_reactions, deriveds.js derived) connecting the changed guard to recursive propagation. However default_path is false: it requires a module-level unowned-derived diamond plus multiple writes before flushing, which is not default/common usage. No covering tests are listed, and the change is internal with no public API or documented behavior change."
+  }
+ },
+ "hyp_p": [
+  0.5
+ ],
+ "p_regress": 0.5,
+ "primary_text": "{\"hypothesis\": \"An unowned derived that is already DIRTY is no longer short-circuited. Because UNOWNED bypasses the new guard on every visit, recursive propagation can re-enter the same unowned derived multiple times and can call set_signal_status(..., MAYBE_DIRTY) on a node that was DIRTY, losing the DIRTY fast path. In a diamond-shaped graph of unowned deriveds this can become exponential re-walking, and with enough depth can overflow the stack or hit the effect-depth guard.\", \"failing_input\": \"In a .svelte.js module: `let x = $state(0); let a = $derived(x); let b = $derived(a); let c = $derived(a); let d = $derived(b + c); d; b; c; x = 1; x = 2;` (multiple source writes before a flush, with a and b/c/d being unowned deriveds)\", \"wrong_behavior\": \"Repeated recursive mark_reactions traversal of already-DIRTY unowned deriveds; status can be lowered from DIRTY to MAYBE_DIRTY; deep graphs can end in `Maximum call stack size exceeded` or `effect_update_depth_exceeded` instead of a single update.\"}",
+ "latency_s": 168.77,
+ "mechanism_match": 0.86,
+ "judge_raw": "{\"match_probability\":0.86,\"reason\":\"Both point to the mark_reactions 'avoid extra work' optimization changing reactivity behavior; the prediction describes a concrete way that optimization can skip needed DIRTY handling for unowned deriveds, causing repeated propagation/incorrect status.\"}",
+ "mechanism_match_any": 0.62,
+ "ok": true
+}

@@ -1,0 +1,128 @@
+{
+ "repo": "sveltejs/svelte",
+ "pr": 16624,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1401331,
+ "usage_p1": {
+  "prompt_tokens": 1485917,
+  "completion_tokens": 36350,
+  "total_tokens": 1522267,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 35350
+  }
+ },
+ "latency_p1": 386.99,
+ "content_p1": "{\"hypotheses\": [{\"rank\": 1, \"hypothesis\": \"In async mode the outgoing component is now destroyed immediately, but the incoming branch is only inserted by the deferred batch callback. If that callback is never run (a batch that gets neutered/discarded) the pending branch stays in the detached DocumentFragment. Because `component` was already reassigned, the block's guard makes every later run a no-op, so the new component never appears and its effect stays orphaned.\", \"failing_input\": \"Compile with experimental.async: true, mount `<Component />` where Component switches A\u00e2\u0086\u0092B while the batch is still pending (B contains an unresolved `{await slow_promise}`), then have an async derived inside A be torn down so its cleanup calls `batch.neuter()` before the batch commits.\", \"wrong_behavior\": \"A's DOM is removed synchronously, Batch#commit skips the registered `commit` callback (callbacks are only run when !#neutered), and the offscreen fragment containing B is never inserted. The block early-returns on every subsequent update because `component` already equals B, so the region stays permanently empty while B's effects (created by `branch`) remain alive in a detached fragment.\", \"trigger_path\": [{\"path\": \"packages/svelte/src/internal/client/dom/blocks/svelte-component.js\", \"symbol\": \"block callback: pause_effect(effect) before the deferred commit\", \"line\": 55}, {\"path\": \"packages/svelte/src/internal/client/reactivity/batch.js\", \"symbol\": \"Batch#commit: callbacks are skipped when #neutered\", \"line\": 400}, {\"path\": \"packages/svelte/src/internal/client/reactivity/deriveds.js\", \"symbol\": \"async_derived teardown: queueMicrotask(() => batch.neuter())\", \"line\": 330}, {\"path\": \"packages/svelte/src/internal/client/dom/blocks/svelte-component.js\", \"symbol\": \"guard: if (component === (component = get_component())) return;\", \"line\": 50}], \"default_path\": false, \"default_path_why\": \"should_defer_append() is true only with async_mode_flag and only after the block has already run once, so ordinary non-async apps never take the deferred path; the permanent loss additionally needs the batch callback to be discarded rather than run.\", \"covering_tests\": [], \"contract_change\": false}, {\"rank\": 2, \"hypothesis\": \"Because `pause_effect(effect)` now happens before `branch(() => render_fn(...))`, an exception thrown while tearing down the outgoing component (onDestroy, $effect cleanup, or transition option evaluation) aborts the block before the incoming component is ever created. `component` has already been updated, so the block will not retry the incoming component on later runs.\", \"failing_input\": \"Component A contains `onDestroy(() => { throw new Error('boom') })` (or a `$effect` cleanup that throws), and the app switches from A to B through `<Component />` / `<svelte:component this={...}>` with no change to the component expression afterwards.\", \"wrong_behavior\": \"The teardown error unwinds out of pause_effect before `effect = null` and before `pending_effect = branch(...)`; B's init never runs and its DOM never appears at the anchor. After the error is handled, every later run early-returns because `component` is already B, so B is never mounted even though the component expression selects it.\", \"trigger_path\": [{\"path\": \"packages/svelte/src/internal/client/dom/blocks/svelte-component.js\", \"symbol\": \"if (effect) { pause_effect(effect); effect = null; }\", \"line\": 55}, {\"path\": \"packages/svelte/src/internal/client/reactivity/effects.js\", \"symbol\": \"pause_effect -> run_out_transitions -> destroy_effect -> execute_effect_teardown\", \"line\": 560}, {\"path\": \"packages/svelte/src/internal/client/dom/blocks/svelte-component.js\", \"symbol\": \"guard: if (component === (component = get_component())) return;\", \"line\": 50}], \"default_path\": true, \"default_path_why\": \"Every dynamic component switch (including non-async apps, where commit used to run after branch creation) goes through the pause, so any throwing cleanup in the outgoing component hits this path. Before the change the incoming branch had already been created/inserted at the anchor when the teardown threw.\", \"covering_tests\": [], \"contract_change\": false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "In async mode the outgoing component is now destroyed immediately, but the incoming branch is only inserted by the deferred batch callback. If that callback is never run (a batch that gets neutered/discarded) the pending branch stays in the detached DocumentFragment. Because `component` was already reassigned, the block's guard makes every later run a no-op, so the new component never appears and its effect stays orphaned.",
+   "failing_input": "Compile with experimental.async: true, mount `<Component />` where Component switches A\u00e2\u0086\u0092B while the batch is still pending (B contains an unresolved `{await slow_promise}`), then have an async derived inside A be torn down so its cleanup calls `batch.neuter()` before the batch commits.",
+   "wrong_behavior": "A's DOM is removed synchronously, Batch#commit skips the registered `commit` callback (callbacks are only run when !#neutered), and the offscreen fragment containing B is never inserted. The block early-returns on every subsequent update because `component` already equals B, so the region stays permanently empty while B's effects (created by `branch`) remain alive in a detached fragment.",
+   "trigger_path": [
+    {
+     "path": "packages/svelte/src/internal/client/dom/blocks/svelte-component.js",
+     "symbol": "block callback: pause_effect(effect) before the deferred commit",
+     "line": 55
+    },
+    {
+     "path": "packages/svelte/src/internal/client/reactivity/batch.js",
+     "symbol": "Batch#commit: callbacks are skipped when #neutered",
+     "line": 400
+    },
+    {
+     "path": "packages/svelte/src/internal/client/reactivity/deriveds.js",
+     "symbol": "async_derived teardown: queueMicrotask(() => batch.neuter())",
+     "line": 330
+    },
+    {
+     "path": "packages/svelte/src/internal/client/dom/blocks/svelte-component.js",
+     "symbol": "guard: if (component === (component = get_component())) return;",
+     "line": 50
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "should_defer_append() is true only with async_mode_flag and only after the block has already run once, so ordinary non-async apps never take the deferred path; the permanent loss additionally needs the batch callback to be discarded rather than run.",
+   "covering_tests": [],
+   "contract_change": false
+  },
+  {
+   "rank": 2,
+   "hypothesis": "Because `pause_effect(effect)` now happens before `branch(() => render_fn(...))`, an exception thrown while tearing down the outgoing component (onDestroy, $effect cleanup, or transition option evaluation) aborts the block before the incoming component is ever created. `component` has already been updated, so the block will not retry the incoming component on later runs.",
+   "failing_input": "Component A contains `onDestroy(() => { throw new Error('boom') })` (or a `$effect` cleanup that throws), and the app switches from A to B through `<Component />` / `<svelte:component this={...}>` with no change to the component expression afterwards.",
+   "wrong_behavior": "The teardown error unwinds out of pause_effect before `effect = null` and before `pending_effect = branch(...)`; B's init never runs and its DOM never appears at the anchor. After the error is handled, every later run early-returns because `component` is already B, so B is never mounted even though the component expression selects it.",
+   "trigger_path": [
+    {
+     "path": "packages/svelte/src/internal/client/dom/blocks/svelte-component.js",
+     "symbol": "if (effect) { pause_effect(effect); effect = null; }",
+     "line": 55
+    },
+    {
+     "path": "packages/svelte/src/internal/client/reactivity/effects.js",
+     "symbol": "pause_effect -> run_out_transitions -> destroy_effect -> execute_effect_teardown",
+     "line": 560
+    },
+    {
+     "path": "packages/svelte/src/internal/client/dom/blocks/svelte-component.js",
+     "symbol": "guard: if (component === (component = get_component())) return;",
+     "line": 50
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Every dynamic component switch (including non-async apps, where commit used to run after branch creation) goes through the pause, so any throwing cleanup in the outgoing component hits this path. Before the change the incoming branch had already been created/inserted at the anchor when the teardown threw.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 2664,
+  "completion_tokens": 4845,
+  "total_tokens": 7509,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4639
+  }
+ },
+ "latency_p2": 50.03,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"Specific async-mode scenario with a concrete switch, pending await, and batch.neuter() teardown; it cites the guard, Batch#commit, and async_derived teardown outside the diff. It is async-only, so not a default path, and has no covering test. No public contract change.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":false,\"note\":\"Concrete: throwing onDestroy/$effect cleanup in A while switching A\u00e2\u0086\u0092B. After the diff the guard assigns component=B before pause_effect, so a throw skips branch creation and later runs early-return; before the diff the guard ran after the pause, so this is a real regression. Reached in default non-async mode, untested, and not a public contract change.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "Specific async-mode scenario with a concrete switch, pending await, and batch.neuter() teardown; it cites the guard, Batch#commit, and async_derived teardown outside the diff. It is async-only, so not a default path, and has no covering test. No public contract change."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": false,
+   "note": "Concrete: throwing onDestroy/$effect cleanup in A while switching A\u00e2\u0086\u0092B. After the diff the guard assigns component=B before pause_effect, so a throw skips branch creation and later runs early-return; before the diff the guard ran after the pause, so this is a real regression. Reached in default non-async mode, untested, and not a public contract change."
+  }
+ },
+ "hyp_p": [
+  0.5,
+  0.75
+ ],
+ "p_regress": 0.75,
+ "primary_text": "{\"hypothesis\": \"Because `pause_effect(effect)` now happens before `branch(() => render_fn(...))`, an exception thrown while tearing down the outgoing component (onDestroy, $effect cleanup, or transition option evaluation) aborts the block before the incoming component is ever created. `component` has already been updated, so the block will not retry the incoming component on later runs.\", \"failing_input\": \"Component A contains `onDestroy(() => { throw new Error('boom') })` (or a `$effect` cleanup that throws), and the app switches from A to B through `<Component />` / `<svelte:component this={...}>` with no change to the component expression afterwards.\", \"wrong_behavior\": \"The teardown error unwinds out of pause_effect before `effect = null` and before `pending_effect = branch(...)`; B's init never runs and its DOM never appears at the anchor. After the error is handled, every later run early-returns because `component` is already B, so B is never mounted even though the component expression selects it.\"}",
+ "latency_s": 437.02,
+ "mechanism_match": 0.15,
+ "judge_raw": "{\"match_probability\": 0.15, \"reason\": \"Both touch the pause_effect-before-branch ordering, but the recorded cause is a behavioral regression from unmounting immediately (no longer deferred), while the prediction is about a teardown exception aborting the block and preventing the incoming component from mounting. Different mechanism.\"}",
+ "mechanism_match_any": 0.5,
+ "ok": true
+}

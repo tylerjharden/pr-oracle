@@ -1,0 +1,118 @@
+{
+ "repo": "pydantic/pydantic",
+ "pr": 13890,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1401734,
+ "usage_p1": {
+  "prompt_tokens": 1482257,
+  "completion_tokens": 27500,
+  "total_tokens": 1509757,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 26627
+  }
+ },
+ "latency_p1": 280.97,
+ "content_p1": "{\"hypotheses\": [{\"rank\": 1, \"hypothesis\": \"Per-input configs leak through the shared definition cache: `_generate_definitions()` builds a referenced definition once, using the config of the first adapter that triggers it, and any later adapter with the same core ref and mode gets a `$ref` to that definition, so its own config is silently ignored.\", \"failing_input\": \"from typing_extensions import TypeAliasType\\nfrom pydantic import ConfigDict, TypeAdapter\\n\\nAlias = TypeAliasType('Alias', bytes)\\nta_base64 = TypeAdapter(Alias, config=ConfigDict(ser_json_bytes='base64'))\\nta_utf8 = TypeAdapter(Alias, config=ConfigDict(ser_json_bytes='utf8'))\\nschemas, defs = TypeAdapter.json_schemas(\\n    [('a', 'validation', ta_base64), ('b', 'validation', ta_utf8)]\\n)\", \"wrong_behavior\": \"`schemas[('b', 'validation')]` is `{'$ref': '#/$defs/Alias'}` and `$defs['Alias']` is `{'type': 'string', 'format': 'base64url'}`: the second adapter (configured with `ser_json_bytes='utf8'`, which should give `{'type': 'string', 'format': 'binary'}`) reuses the definition generated with the first adapter's config.\", \"trigger_path\": [{\"path\": \"pydantic/type_adapter.py\", \"symbol\": \"TypeAdapter.json_schemas\", \"line\": 766}, {\"path\": \"pydantic/json_schema.py\", \"symbol\": \"GenerateJsonSchema._generate_definitions\", \"line\": 377}, {\"path\": \"pydantic/json_schema.py\", \"symbol\": \"GenerateJsonSchema.generate_inner\", \"line\": 468}], \"default_path\": false, \"default_path_why\": \"Requires two type adapters whose core schemas share a definition ref (e.g. the same `TypeAliasType`) and that are configured differently; a single adapter or adapters with identical configs are unaffected.\", \"covering_tests\": [], \"contract_change\": false}, {\"rank\": 2, \"hypothesis\": \"`TypeAdapter.json_schemas()` now calls the private `GenerateJsonSchema._generate_definitions()` instead of the public `generate_definitions()`, so a `schema_generator` subclass that overrides `generate_definitions()` is silently bypassed.\", \"failing_input\": \"from pydantic import TypeAdapter\\nfrom pydantic.json_schema import GenerateJsonSchema\\n\\nclass MyGenerator(GenerateJsonSchema):\\n    def generate_definitions(self, inputs):\\n        schemas, definitions = super().generate_definitions(inputs)\\n        definitions = {**definitions, 'marker': {'type': 'string'}}\\n        return schemas, definitions\\n\\nTypeAdapter.json_schemas(\\n    [('x', 'validation', TypeAdapter(int))], schema_generator=MyGenerator\\n)\", \"wrong_behavior\": \"The custom `generate_definitions()` override is never called (the `marker` definition is absent); the call goes straight to the private `_generate_definitions()`, so user customizations of this documented public method are silently ignored. A duck-typed generator that only implements the public API would instead raise `AttributeError: ... has no attribute '_generate_definitions'`.\", \"trigger_path\": [{\"path\": \"pydantic/type_adapter.py\", \"symbol\": \"TypeAdapter.json_schemas\", \"line\": 768}, {\"path\": \"pydantic/json_schema.py\", \"symbol\": \"GenerateJsonSchema.generate_definitions\", \"line\": 351}], \"default_path\": false, \"default_path_why\": \"Only reached when a custom `GenerateJsonSchema` subclass (or compatible generator) is passed to `TypeAdapter.json_schemas()`; the default generator is unaffected.\", \"covering_tests\": [], \"contract_change\": true}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Per-input configs leak through the shared definition cache: `_generate_definitions()` builds a referenced definition once, using the config of the first adapter that triggers it, and any later adapter with the same core ref and mode gets a `$ref` to that definition, so its own config is silently ignored.",
+   "failing_input": "from typing_extensions import TypeAliasType\nfrom pydantic import ConfigDict, TypeAdapter\n\nAlias = TypeAliasType('Alias', bytes)\nta_base64 = TypeAdapter(Alias, config=ConfigDict(ser_json_bytes='base64'))\nta_utf8 = TypeAdapter(Alias, config=ConfigDict(ser_json_bytes='utf8'))\nschemas, defs = TypeAdapter.json_schemas(\n    [('a', 'validation', ta_base64), ('b', 'validation', ta_utf8)]\n)",
+   "wrong_behavior": "`schemas[('b', 'validation')]` is `{'$ref': '#/$defs/Alias'}` and `$defs['Alias']` is `{'type': 'string', 'format': 'base64url'}`: the second adapter (configured with `ser_json_bytes='utf8'`, which should give `{'type': 'string', 'format': 'binary'}`) reuses the definition generated with the first adapter's config.",
+   "trigger_path": [
+    {
+     "path": "pydantic/type_adapter.py",
+     "symbol": "TypeAdapter.json_schemas",
+     "line": 766
+    },
+    {
+     "path": "pydantic/json_schema.py",
+     "symbol": "GenerateJsonSchema._generate_definitions",
+     "line": 377
+    },
+    {
+     "path": "pydantic/json_schema.py",
+     "symbol": "GenerateJsonSchema.generate_inner",
+     "line": 468
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires two type adapters whose core schemas share a definition ref (e.g. the same `TypeAliasType`) and that are configured differently; a single adapter or adapters with identical configs are unaffected.",
+   "covering_tests": [],
+   "contract_change": false
+  },
+  {
+   "rank": 2,
+   "hypothesis": "`TypeAdapter.json_schemas()` now calls the private `GenerateJsonSchema._generate_definitions()` instead of the public `generate_definitions()`, so a `schema_generator` subclass that overrides `generate_definitions()` is silently bypassed.",
+   "failing_input": "from pydantic import TypeAdapter\nfrom pydantic.json_schema import GenerateJsonSchema\n\nclass MyGenerator(GenerateJsonSchema):\n    def generate_definitions(self, inputs):\n        schemas, definitions = super().generate_definitions(inputs)\n        definitions = {**definitions, 'marker': {'type': 'string'}}\n        return schemas, definitions\n\nTypeAdapter.json_schemas(\n    [('x', 'validation', TypeAdapter(int))], schema_generator=MyGenerator\n)",
+   "wrong_behavior": "The custom `generate_definitions()` override is never called (the `marker` definition is absent); the call goes straight to the private `_generate_definitions()`, so user customizations of this documented public method are silently ignored. A duck-typed generator that only implements the public API would instead raise `AttributeError: ... has no attribute '_generate_definitions'`.",
+   "trigger_path": [
+    {
+     "path": "pydantic/type_adapter.py",
+     "symbol": "TypeAdapter.json_schemas",
+     "line": 768
+    },
+    {
+     "path": "pydantic/json_schema.py",
+     "symbol": "GenerateJsonSchema.generate_definitions",
+     "line": 351
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Only reached when a custom `GenerateJsonSchema` subclass (or compatible generator) is passed to `TypeAdapter.json_schemas()`; the default generator is unaffected.",
+   "covering_tests": [],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 2579,
+  "completion_tokens": 1450,
+  "total_tokens": 4029,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1246
+  }
+ },
+ "latency_p2": 14.37,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"Concrete two-adapter input; the defs cache is keyed by DefsRef and generate_inner (json_schema.py:468, outside the diff) is reached with per-input config, so the first adapter's config can win. Not a default-path scenario (needs shared ref plus differing configs), untested, and not a contract change.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":true,\"note\":\"type_adapter.py now calls the private _generate_definitions directly, so an override of the public generate_definitions (json_schema.py:351) is bypassed. Requires a custom generator, so not default-path, and no covering test; it does change behavior of a public extension point (and breaks duck-typed generators).\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "Concrete two-adapter input; the defs cache is keyed by DefsRef and generate_inner (json_schema.py:468, outside the diff) is reached with per-input config, so the first adapter's config can win. Not a default-path scenario (needs shared ref plus differing configs), untested, and not a contract change."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": true,
+   "note": "type_adapter.py now calls the private _generate_definitions directly, so an override of the public generate_definitions (json_schema.py:351) is bypassed. Requires a custom generator, so not default-path, and no covering test; it does change behavior of a public extension point (and breaks duck-typed generators)."
+  }
+ },
+ "hyp_p": [
+  0.5,
+  0.65
+ ],
+ "p_regress": 0.65,
+ "primary_text": "{\"hypothesis\": \"`TypeAdapter.json_schemas()` now calls the private `GenerateJsonSchema._generate_definitions()` instead of the public `generate_definitions()`, so a `schema_generator` subclass that overrides `generate_definitions()` is silently bypassed.\", \"failing_input\": \"from pydantic import TypeAdapter\\nfrom pydantic.json_schema import GenerateJsonSchema\\n\\nclass MyGenerator(GenerateJsonSchema):\\n    def generate_definitions(self, inputs):\\n        schemas, definitions = super().generate_definitions(inputs)\\n        definitions = {**definitions, 'marker': {'type': 'string'}}\\n        return schemas, definitions\\n\\nTypeAdapter.json_schemas(\\n    [('x', 'validation', TypeAdapter(int))], schema_generator=MyGenerator\\n)\", \"wrong_behavior\": \"The custom `generate_definitions()` override is never called (the `marker` definition is absent); the call goes straight to the private `_generate_definitions()`, so user customizations of this documented public method are silently ignored. A duck-typed generator that only implements the public API would instead raise `AttributeError: ... has no attribute '_generate_definitions'`.\"}",
+ "latency_s": 295.34,
+ "mechanism_match": 0.3,
+ "judge_raw": "{\"match_probability\": 0.3, \"reason\": \"Both concern TypeAdapter.json_schemas() interacting badly with a user-supplied schema_generator, but the recorded cause is about config handling not being respected, while the prediction is about dispatch to a private _generate_definitions() bypassing a generate_definitions() override.\"}",
+ "mechanism_match_any": 0.82,
+ "ok": true
+}

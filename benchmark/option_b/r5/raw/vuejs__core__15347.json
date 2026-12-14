@@ -1,0 +1,150 @@
+{
+ "repo": "vuejs/core",
+ "pr": 15347,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1402217,
+ "usage_p1": {
+  "prompt_tokens": 1460563,
+  "completion_tokens": 63021,
+  "total_tokens": 1523584,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 61859
+  }
+ },
+ "latency_p1": 685.37,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"Changing the dynamic-argument fallback from a static empty string to the non-static identifier `undefined` silently removes the `X_V_BIND_NO_EXPRESSION` diagnostic and changes the emitted prop value: `<div v-bind:[key] />` used to produce two errors and bind `\\\"\\\"`, now produces one error and binds `undefined`. At runtime the attribute is no longer rendered as an empty attribute (client and SSR), and boolean DOM props bound through `:[arg].prop` flip from true (`includeBooleanAttr('')`) to false.\",\"failing_input\":\"`<div v-bind:[key] />` (key resolves to 'foo' at runtime), compiled with a collecting onError, e.g. baseCompile(`<div v-bind:[key] />`, { onError })\",\"wrong_behavior\":\"Render output changes from `foo=\\\"\\\"` to no `foo` attribute (SSR: `_ssrRenderDynamicAttr(foo, \\\"\\\")` -> ` foo=\\\"\\\"` becomes `_ssrRenderDynamicAttr(foo, undefined)` -> ''), the second compiler error `v-bind is missing expression` disappears, and `v-bind:[arg].prop` with a boolean DOM prop now sets false instead of true. The existing test was amended to assert only one error, locking in the diagnostic loss.\",\"trigger_path\":[{\"path\":\"packages/compiler-core/src/transforms/transformVBindShorthand.ts\",\"symbol\":\"transformVBindShorthand\",\"line\":34},{\"path\":\"packages/compiler-core/src/transforms/vBind.ts\",\"symbol\":\"transformBind\",\"line\":21}],\"default_path\":true,\"default_path_why\":\"Any template using the dynamic same-name shorthand reaches this with default options; no flag or platform is needed (the template is already reported as invalid, but the compiler still emits code whose value changed).\",\"covering_tests\":[{\"path\":\"packages/compiler-core/__tests__/transforms/vBind.spec.ts\",\"test\":\"error on invalid argument for same-name shorthand\"}],\"contract_change\":true},{\"rank\":2,\"hypothesis\":\"Using the bare identifier `undefined` as the fallback expression makes it shadowable. `undefined` is resolved like any other identifier, so a scope binding or instance property of that name wins: with `v-for=\\\"undefined in list\\\"` (or a slot prop / script-setup binding / `with(_ctx)` data property named `undefined`), the invalid same-name shorthand binds that value instead of the global undefined. The codebase deliberately uses `void 0` elsewhere (buildDirectiveArgs) for exactly this reason.\",\"failing_input\":\"`<div v-for=\\\"undefined in list\\\" v-bind:[arg] />` compiled with `{ prefixIdentifiers: true }` (equivalently, in function mode: `createApp({ data: () => ({ undefined: 'leaked' }), template: '<div v-bind:[key] />' })`)\",\"wrong_behavior\":\"The generated property value is `undefined` (the identifier), which resolves to the v-for item / instance property, e.g. `{ [_ctx.arg || \\\"\\\"]: undefined }` inside `_renderList(..., (undefined) => ...)` binds the current item instead of omitting the prop; no error indicates this.\",\"trigger_path\":[{\"path\":\"packages/compiler-core/src/transforms/transformVBindShorthand.ts\",\"symbol\":\"transformVBindShorthand\",\"line\":34},{\"path\":\"packages/compiler-core/src/transforms/transformExpression.ts\",\"symbol\":\"processExpression\",\"line\":250}],\"default_path\":false,\"default_path_why\":\"Requires a binding literally named `undefined` in scope (v-for alias, slot prop, script-setup binding, or a `with` context property); ordinary templates never have one.\",\"covering_tests\":[],\"contract_change\":false},{\"rank\":3,\"hypothesis\":\"The new error message claims arguments may start with '-', but the guard tests the camelized name (`validFirstIdentCharRE.test(propName[0]) || propName[0] === '-'`), so `:-1` starts with '-' and still errors (camelize('-1') === '1'), while `:-foo` is accepted and yields the exp `Foo` because camelize consumes the leading hyphen. The message is also public text exported through `errorMessages`, so downstream tooling matching the old wording breaks.\",\"failing_input\":\"`<div :-1 />` (documented as allowed by the message) and `<div :-foo />`\",\"wrong_behavior\":\"`:-1` reports `X_V_BIND_INVALID_SAME_NAME_ARGUMENT` with a message saying '-' is allowed; `:-foo` compiles to `{ \\\"-foo\\\": _ctx.Foo }` (an uppercase identifier that does not correspond to the written argument) instead of erroring or binding '-foo'.\",\"trigger_path\":[{\"path\":\"packages/compiler-core/src/transforms/transformVBindShorthand.ts\",\"symbol\":\"transformVBindShorthand\",\"line\":38},{\"path\":\"packages/compiler-core/src/errors.ts\",\"symbol\":\"errorMessages\",\"line\":164}],\"default_path\":true,\"default_path_why\":\"Reached with default configuration for any shorthand argument whose camelized form starts with a digit, including ones the message says are allowed.\",\"covering_tests\":[],\"contract_change\":true}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Changing the dynamic-argument fallback from a static empty string to the non-static identifier `undefined` silently removes the `X_V_BIND_NO_EXPRESSION` diagnostic and changes the emitted prop value: `<div v-bind:[key] />` used to produce two errors and bind `\"\"`, now produces one error and binds `undefined`. At runtime the attribute is no longer rendered as an empty attribute (client and SSR), and boolean DOM props bound through `:[arg].prop` flip from true (`includeBooleanAttr('')`) to false.",
+   "failing_input": "`<div v-bind:[key] />` (key resolves to 'foo' at runtime), compiled with a collecting onError, e.g. baseCompile(`<div v-bind:[key] />`, { onError })",
+   "wrong_behavior": "Render output changes from `foo=\"\"` to no `foo` attribute (SSR: `_ssrRenderDynamicAttr(foo, \"\")` -> ` foo=\"\"` becomes `_ssrRenderDynamicAttr(foo, undefined)` -> ''), the second compiler error `v-bind is missing expression` disappears, and `v-bind:[arg].prop` with a boolean DOM prop now sets false instead of true. The existing test was amended to assert only one error, locking in the diagnostic loss.",
+   "trigger_path": [
+    {
+     "path": "packages/compiler-core/src/transforms/transformVBindShorthand.ts",
+     "symbol": "transformVBindShorthand",
+     "line": 34
+    },
+    {
+     "path": "packages/compiler-core/src/transforms/vBind.ts",
+     "symbol": "transformBind",
+     "line": 21
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Any template using the dynamic same-name shorthand reaches this with default options; no flag or platform is needed (the template is already reported as invalid, but the compiler still emits code whose value changed).",
+   "covering_tests": [
+    {
+     "path": "packages/compiler-core/__tests__/transforms/vBind.spec.ts",
+     "test": "error on invalid argument for same-name shorthand"
+    }
+   ],
+   "contract_change": true
+  },
+  {
+   "rank": 2,
+   "hypothesis": "Using the bare identifier `undefined` as the fallback expression makes it shadowable. `undefined` is resolved like any other identifier, so a scope binding or instance property of that name wins: with `v-for=\"undefined in list\"` (or a slot prop / script-setup binding / `with(_ctx)` data property named `undefined`), the invalid same-name shorthand binds that value instead of the global undefined. The codebase deliberately uses `void 0` elsewhere (buildDirectiveArgs) for exactly this reason.",
+   "failing_input": "`<div v-for=\"undefined in list\" v-bind:[arg] />` compiled with `{ prefixIdentifiers: true }` (equivalently, in function mode: `createApp({ data: () => ({ undefined: 'leaked' }), template: '<div v-bind:[key] />' })`)",
+   "wrong_behavior": "The generated property value is `undefined` (the identifier), which resolves to the v-for item / instance property, e.g. `{ [_ctx.arg || \"\"]: undefined }` inside `_renderList(..., (undefined) => ...)` binds the current item instead of omitting the prop; no error indicates this.",
+   "trigger_path": [
+    {
+     "path": "packages/compiler-core/src/transforms/transformVBindShorthand.ts",
+     "symbol": "transformVBindShorthand",
+     "line": 34
+    },
+    {
+     "path": "packages/compiler-core/src/transforms/transformExpression.ts",
+     "symbol": "processExpression",
+     "line": 250
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires a binding literally named `undefined` in scope (v-for alias, slot prop, script-setup binding, or a `with` context property); ordinary templates never have one.",
+   "covering_tests": [],
+   "contract_change": false
+  },
+  {
+   "rank": 3,
+   "hypothesis": "The new error message claims arguments may start with '-', but the guard tests the camelized name (`validFirstIdentCharRE.test(propName[0]) || propName[0] === '-'`), so `:-1` starts with '-' and still errors (camelize('-1') === '1'), while `:-foo` is accepted and yields the exp `Foo` because camelize consumes the leading hyphen. The message is also public text exported through `errorMessages`, so downstream tooling matching the old wording breaks.",
+   "failing_input": "`<div :-1 />` (documented as allowed by the message) and `<div :-foo />`",
+   "wrong_behavior": "`:-1` reports `X_V_BIND_INVALID_SAME_NAME_ARGUMENT` with a message saying '-' is allowed; `:-foo` compiles to `{ \"-foo\": _ctx.Foo }` (an uppercase identifier that does not correspond to the written argument) instead of erroring or binding '-foo'.",
+   "trigger_path": [
+    {
+     "path": "packages/compiler-core/src/transforms/transformVBindShorthand.ts",
+     "symbol": "transformVBindShorthand",
+     "line": 38
+    },
+    {
+     "path": "packages/compiler-core/src/errors.ts",
+     "symbol": "errorMessages",
+     "line": 164
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Reached with default configuration for any shorthand argument whose camelized form starts with a digit, including ones the message says are allowed.",
+   "covering_tests": [],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 3294,
+  "completion_tokens": 12263,
+  "total_tokens": 15557,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 11932
+  }
+ },
+ "latency_p2": 164.92,
+ "content_p2": "{\"audit\": [{\"rank\": 1, \"A\": true, \"B\": true, \"C\": true, \"D\": true, \"E\": true, \"note\": \"The diff does change the dynamic fallback from a static empty string to the non-static identifier `undefined`, which transformBind/codegen emit as the prop value; that changes runtime behavior (empty attribute vs omitted, and includeBooleanAttr('') === true vs false for boolean props). The amended test only pins the error count, so the value change is untested; the specific claim of a lost X_V_BIND_NO_EXPRESSION diagnostic cannot be confirmed from the provided context.\"}, {\"rank\": 2, \"A\": true, \"B\": true, \"C\": false, \"D\": true, \"E\": false, \"note\": \"Shadowing of a bare `undefined` identifier is plausible in v-for/slot/with scopes, but requires a binding literally named `undefined`, so it is not a default path; it is a correctness bug, not a contract change.\"}, {\"rank\": 3, \"A\": true, \"B\": true, \"C\": true, \"D\": true, \"E\": true, \"note\": \"camelize('-1') === '1', so `:-1` still errors even though the new message says '-' is allowed, and `:-foo` yields the exp `Foo`; the guard behavior is pre-existing, but the message text (exported via errorMessages) is changed by this PR and no test covers these inputs.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "The diff does change the dynamic fallback from a static empty string to the non-static identifier `undefined`, which transformBind/codegen emit as the prop value; that changes runtime behavior (empty attribute vs omitted, and includeBooleanAttr('') === true vs false for boolean props). The amended test only pins the error count, so the value change is untested; the specific claim of a lost X_V_BIND_NO_EXPRESSION diagnostic cannot be confirmed from the provided context."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "Shadowing of a bare `undefined` identifier is plausible in v-for/slot/with scopes, but requires a binding literally named `undefined`, so it is not a default path; it is a correctness bug, not a contract change."
+  },
+  "3": {
+   "rank": 3,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "camelize('-1') === '1', so `:-1` still errors even though the new message says '-' is allowed, and `:-foo` yields the exp `Foo`; the guard behavior is pre-existing, but the message text (exported via errorMessages) is changed by this PR and no test covers these inputs."
+  }
+ },
+ "hyp_p": [
+  0.9,
+  0.5,
+  0.9
+ ],
+ "p_regress": 0.9,
+ "primary_text": "{\"hypothesis\": \"Changing the dynamic-argument fallback from a static empty string to the non-static identifier `undefined` silently removes the `X_V_BIND_NO_EXPRESSION` diagnostic and changes the emitted prop value: `<div v-bind:[key] />` used to produce two errors and bind `\\\"\\\"`, now produces one error and binds `undefined`. At runtime the attribute is no longer rendered as an empty attribute (client and SSR), and boolean DOM props bound through `:[arg].prop` flip from true (`includeBooleanAttr('')`) to false.\", \"failing_input\": \"`<div v-bind:[key] />` (key resolves to 'foo' at runtime), compiled with a collecting onError, e.g. baseCompile(`<div v-bind:[key] />`, { onError })\", \"wrong_behavior\": \"Render output changes from `foo=\\\"\\\"` to no `foo` attribute (SSR: `_ssrRenderDynamicAttr(foo, \\\"\\\")` -> ` foo=\\\"\\\"` becomes `_ssrRenderDynamicAttr(foo, undefined)` -> ''), the second compiler error `v-bind is missing expression` disappears, and `v-bind:[arg].prop` with a boolean DOM prop now sets false instead of true. The existing test was amended to assert only one error, locking in the diagnostic loss.\"}",
+ "latency_s": 850.29,
+ "mechanism_match": 0.2,
+ "judge_raw": "{\"match_probability\": 0.2, \"reason\": \"The recorded root cause concerns handling of an invalid *static* arg in the same-name v-bind shorthand, while the predicted failure mode is about the *dynamic*-argument no-expression fallback (`v-bind:[key]`), i.e. a different input class and code path in the same branch; the predicted diagnostic-loss/output change is not the static-arg breaking change that was reverted.\"}",
+ "mechanism_match_any": 0.82,
+ "ok": true
+}

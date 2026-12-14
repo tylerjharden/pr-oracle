@@ -1,0 +1,97 @@
+{
+ "repo": "pypa/pip",
+ "pr": 13932,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1205300,
+ "usage_p1": {
+  "prompt_tokens": 1272442,
+  "completion_tokens": 9668,
+  "total_tokens": 1282110,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9111
+  }
+ },
+ "latency_p1": 120.4,
+ "content_p1": "{\"hypotheses\": [{\"rank\": 1, \"hypothesis\": \"Constraint.format_for_error() joins links from a frozenset, so when a package has multiple direct-URL constraints the URLs in the conflict report appear in hash-randomized order, producing non-deterministic error output.\", \"failing_input\": \"pip install -c constraints.txt test_pkg, where constraints.txt contains two URL pins for the same project, e.g. 'test_pkg @ file:///tmp/a/test_pkg-0.1.0-py3-none-any.whl' and 'test_pkg @ file:///tmp/b/test_pkg-0.2.0-py3-none-any.whl' (the same shape as test_new_resolver_fails_on_needed_conflicting_constraints).\", \"wrong_behavior\": \"The line 'The user requested (constraint) test-pkg (from file:///..., file:///...)' lists the two links in an order that changes between runs (depending on PYTHONHASHSEED), because Constraint.links is a frozenset and is joined directly. Output is unstable and cannot be asserted on deterministically; it also attributes every merged link to the constraint even though only one link actually caused the conflict.\", \"trigger_path\": [{\"path\": \"src/pip/_internal/resolution/resolvelib/base.py\", \"symbol\": \"Constraint.format_for_error\", \"line\": 78}, {\"path\": \"src/pip/_internal/resolution/resolvelib/base.py\", \"symbol\": \"Constraint.__and__\", \"line\": 51}, {\"path\": \"src/pip/_internal/resolution/resolvelib/factory.py\", \"symbol\": \"Factory.get_installation_error\", \"line\": 847}, {\"path\": \"src/pip/_internal/resolution/resolvelib/factory.py\", \"symbol\": \"Factory.collect_root_requirements\", \"line\": 730}], \"default_path\": false, \"default_path_why\": \"Requires the same project to be pinned by more than one URL constraint (two -c entries or a constraint plus a URL requirement) so that Constraint.__and__ merges multiple links into the frozenset; a single URL constraint prints only one link and is stable.\", \"covering_tests\": [{\"path\": \"tests/functional/test_new_resolver.py\", \"test\": \"test_new_resolver_fails_on_needed_conflicting_constraints\"}, {\"path\": \"tests/functional/test_new_resolver.py\", \"test\": \"test_new_resolver_ignores_unneeded_conflicting_constraints\"}], \"contract_change\": true}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Constraint.format_for_error() joins links from a frozenset, so when a package has multiple direct-URL constraints the URLs in the conflict report appear in hash-randomized order, producing non-deterministic error output.",
+   "failing_input": "pip install -c constraints.txt test_pkg, where constraints.txt contains two URL pins for the same project, e.g. 'test_pkg @ file:///tmp/a/test_pkg-0.1.0-py3-none-any.whl' and 'test_pkg @ file:///tmp/b/test_pkg-0.2.0-py3-none-any.whl' (the same shape as test_new_resolver_fails_on_needed_conflicting_constraints).",
+   "wrong_behavior": "The line 'The user requested (constraint) test-pkg (from file:///..., file:///...)' lists the two links in an order that changes between runs (depending on PYTHONHASHSEED), because Constraint.links is a frozenset and is joined directly. Output is unstable and cannot be asserted on deterministically; it also attributes every merged link to the constraint even though only one link actually caused the conflict.",
+   "trigger_path": [
+    {
+     "path": "src/pip/_internal/resolution/resolvelib/base.py",
+     "symbol": "Constraint.format_for_error",
+     "line": 78
+    },
+    {
+     "path": "src/pip/_internal/resolution/resolvelib/base.py",
+     "symbol": "Constraint.__and__",
+     "line": 51
+    },
+    {
+     "path": "src/pip/_internal/resolution/resolvelib/factory.py",
+     "symbol": "Factory.get_installation_error",
+     "line": 847
+    },
+    {
+     "path": "src/pip/_internal/resolution/resolvelib/factory.py",
+     "symbol": "Factory.collect_root_requirements",
+     "line": 730
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires the same project to be pinned by more than one URL constraint (two -c entries or a constraint plus a URL requirement) so that Constraint.__and__ merges multiple links into the frozenset; a single URL constraint prints only one link and is stable.",
+   "covering_tests": [
+    {
+     "path": "tests/functional/test_new_resolver.py",
+     "test": "test_new_resolver_fails_on_needed_conflicting_constraints"
+    },
+    {
+     "path": "tests/functional/test_new_resolver.py",
+     "test": "test_new_resolver_ignores_unneeded_conflicting_constraints"
+    }
+   ],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 2060,
+  "completion_tokens": 1609,
+  "total_tokens": 3669,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1400
+  }
+ },
+ "latency_p2": 21.58,
+ "content_p2": "{\"audit\": [{\"rank\": 1, \"A\": true, \"B\": true, \"C\": false, \"D\": true, \"E\": true, \"note\": \"Input is concrete (constraints file with two URL pins for one project) and the path is traced through Constraint.__and__ merging links into a frozenset then format_for_error joining them in factory.get_installation_error. However the scenario needs two merged URL constraints for the same project, which is not default/common usage, so C is false. The listed tests (test_new_resolver_fails_on_needed_conflicting_constraints / ignores_unneeded) use ordinary version specifiers, not multiple URL constraints, so the failing input is untested (D true). The report output format for existing users changes (constraint lines now include links), so E is true. Non-determinism is plausible because frozenset iteration over Link objects depends on PYTHONHASHSEED-randomized hashes.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": true,
+   "note": "Input is concrete (constraints file with two URL pins for one project) and the path is traced through Constraint.__and__ merging links into a frozenset then format_for_error joining them in factory.get_installation_error. However the scenario needs two merged URL constraints for the same project, which is not default/common usage, so C is false. The listed tests (test_new_resolver_fails_on_needed_conflicting_constraints / ignores_unneeded) use ordinary version specifiers, not multiple URL constraints, so the failing input is untested (D true). The report output format for existing users changes (constraint lines now include links), so E is true. Non-determinism is plausible because frozenset iteration over Link objects depends on PYTHONHASHSEED-randomized hashes."
+  }
+ },
+ "hyp_p": [
+  0.65
+ ],
+ "p_regress": 0.65,
+ "primary_text": "{\"hypothesis\": \"Constraint.format_for_error() joins links from a frozenset, so when a package has multiple direct-URL constraints the URLs in the conflict report appear in hash-randomized order, producing non-deterministic error output.\", \"failing_input\": \"pip install -c constraints.txt test_pkg, where constraints.txt contains two URL pins for the same project, e.g. 'test_pkg @ file:///tmp/a/test_pkg-0.1.0-py3-none-any.whl' and 'test_pkg @ file:///tmp/b/test_pkg-0.2.0-py3-none-any.whl' (the same shape as test_new_resolver_fails_on_needed_conflicting_constraints).\", \"wrong_behavior\": \"The line 'The user requested (constraint) test-pkg (from file:///..., file:///...)' lists the two links in an order that changes between runs (depending on PYTHONHASHSEED), because Constraint.links is a frozenset and is joined directly. Output is unstable and cannot be asserted on deterministically; it also attributes every merged link to the constraint even though only one link actually caused the conflict.\"}",
+ "latency_s": 141.98,
+ "ok": true
+}

@@ -1,0 +1,162 @@
+{
+ "repo": "vuejs/core",
+ "pr": 14407,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1401473,
+ "usage_p1": {
+  "prompt_tokens": 1462891,
+  "completion_tokens": 15135,
+  "total_tokens": 1478026,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 14088
+  }
+ },
+ "latency_p1": 271.73,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"The deferred selector callback re-invokes a selector operand that already ran during the list patch, so one operand executes twice per flush; non-idempotent operands (toggle/increment) end up in the wrong state.\",\"failing_input\":\"In packages/runtime-vapor/__tests__/apiCreateSelector.spec.ts style: `const items = ref([]); const index = ref(-1)` with a selector operand that does `div.classList.toggle('active')` (or `calledTimes++`), then in one tick `index.value = 0; items.value.push(0); await nextTick()`\",\"wrong_behavior\":\"The operand runs twice: once from `register()` (which calls `oper()` when the block mounts) and once from the queued post-flush watcher callback, so `calledTimes` is 2 instead of 1 and a toggling operand leaves `class=\\\"\\\"` instead of `class=\\\"active\\\"`.\",\"trigger_path\":[{\"path\":\"packages/runtime-vapor/src/apiCreateFor.ts\",\"symbol\":\"createSelector \u00e2\u0086\u0092 watch(source, newValue => ...)\",\"line\":522},{\"path\":\"packages/runtime-vapor/src/apiCreateFor.ts\",\"symbol\":\"queuePostFlushCb(() => { activeOpers = operMap.get(newValue); ... })\",\"line\":530},{\"path\":\"packages/runtime-vapor/src/apiCreateFor.ts\",\"symbol\":\"mount \u00e2\u0086\u0092 renderItem \u00e2\u0086\u0092 register(oper) (calls oper() immediately)\",\"line\":545}],\"default_path\":true,\"default_path_why\":\"Plain v-for + createSelector usage reaches it whenever the selector value changes in the same tick as a list insertion of the selected item, exactly the scenario of the added test.\",\"covering_tests\":[{\"path\":\"packages/runtime-vapor/__tests__/apiCreateSelector.spec.ts\",\"test\":\"selector runs after list updates when value changes first\"}],\"contract_change\":false},{\"rank\":2,\"hypothesis\":\"Errors thrown by selector operands now escape the component error-handling chain: the operand runs inside an anonymous post-flush job with no owning instance, and flushPostFlushCbs does not wrap jobs in handleError.\",\"failing_input\":\"`app.config.errorHandler = vi.fn()` plus `createSelector(() => index.value)` where the selector callback throws after `index.value = 1; await nextTick()`\",\"wrong_behavior\":\"Before, the throw happened inside the watcher callback invoked via `callWithAsyncErrorHandling`, so `app.config.errorHandler` (and `onErrorCaptured`) received it as 'watcher callback'. Now the exception propagates out of `flushJobs` (unhandled promise rejection from `currentFlushPromise`) and the error handler is never called.\",\"trigger_path\":[{\"path\":\"packages/runtime-vapor/src/apiCreateFor.ts\",\"symbol\":\"createSelector \u00e2\u0086\u0092 watch callback queues operand invocation\",\"line\":530},{\"path\":\"packages/runtime-core/src/scheduler.ts\",\"symbol\":\"flushPostFlushCbs \u00e2\u0086\u0092 cb() (only try/finally, no catch/handleError)\",\"line\":245},{\"path\":\"packages/runtime-core/src/apiWatch.ts\",\"symbol\":\"doWatch \u00e2\u0086\u0092 baseWatchOptions.call = callWithAsyncErrorHandling (the path previously used)\",\"line\":430}],\"default_path\":false,\"default_path_why\":\"Requires the selector operand to throw; the queueing path itself is normal but the failure needs an erroring callback.\",\"covering_tests\":[],\"contract_change\":true},{\"rank\":3,\"hypothesis\":\"The post-flush job is not tied to the component scope, so a selector update queued just before unmount still runs after the ForFragment/component was unmounted, invoking operands on detached nodes whose scope was stopped.\",\"failing_input\":\"`index.value = 1; app.unmount(); await nextTick()`\",\"wrong_behavior\":\"The queued closure executes after `unmountComponent` stopped the effect scope and removed the DOM; selector operands run on detached elements (and are never cancelled/guarded like lifecycle post jobs which check DISPOSED), so callbacks touching element parents or component state can throw after teardown.\",\"trigger_path\":[{\"path\":\"packages/runtime-vapor/src/apiCreateFor.ts\",\"symbol\":\"createSelector \u00e2\u0086\u0092 queuePostFlushCb\",\"line\":530},{\"path\":\"packages/runtime-vapor/src/component.ts\",\"symbol\":\"unmountComponent \u00e2\u0086\u0092 instance.scope.stop()\",\"line\":640},{\"path\":\"packages/runtime-core/src/scheduler.ts\",\"symbol\":\"flushPostFlushCbs (no scope/DISPOSED guard for the queued closure)\",\"line\":245}],\"default_path\":false,\"default_path_why\":\"Requires an unmount (or app.unmount) in the same tick as a selector change, before nextTick flushes post jobs.\",\"covering_tests\":[],\"contract_change\":false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "The deferred selector callback re-invokes a selector operand that already ran during the list patch, so one operand executes twice per flush; non-idempotent operands (toggle/increment) end up in the wrong state.",
+   "failing_input": "In packages/runtime-vapor/__tests__/apiCreateSelector.spec.ts style: `const items = ref([]); const index = ref(-1)` with a selector operand that does `div.classList.toggle('active')` (or `calledTimes++`), then in one tick `index.value = 0; items.value.push(0); await nextTick()`",
+   "wrong_behavior": "The operand runs twice: once from `register()` (which calls `oper()` when the block mounts) and once from the queued post-flush watcher callback, so `calledTimes` is 2 instead of 1 and a toggling operand leaves `class=\"\"` instead of `class=\"active\"`.",
+   "trigger_path": [
+    {
+     "path": "packages/runtime-vapor/src/apiCreateFor.ts",
+     "symbol": "createSelector \u00e2\u0086\u0092 watch(source, newValue => ...)",
+     "line": 522
+    },
+    {
+     "path": "packages/runtime-vapor/src/apiCreateFor.ts",
+     "symbol": "queuePostFlushCb(() => { activeOpers = operMap.get(newValue); ... })",
+     "line": 530
+    },
+    {
+     "path": "packages/runtime-vapor/src/apiCreateFor.ts",
+     "symbol": "mount \u00e2\u0086\u0092 renderItem \u00e2\u0086\u0092 register(oper) (calls oper() immediately)",
+     "line": 545
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Plain v-for + createSelector usage reaches it whenever the selector value changes in the same tick as a list insertion of the selected item, exactly the scenario of the added test.",
+   "covering_tests": [
+    {
+     "path": "packages/runtime-vapor/__tests__/apiCreateSelector.spec.ts",
+     "test": "selector runs after list updates when value changes first"
+    }
+   ],
+   "contract_change": false
+  },
+  {
+   "rank": 2,
+   "hypothesis": "Errors thrown by selector operands now escape the component error-handling chain: the operand runs inside an anonymous post-flush job with no owning instance, and flushPostFlushCbs does not wrap jobs in handleError.",
+   "failing_input": "`app.config.errorHandler = vi.fn()` plus `createSelector(() => index.value)` where the selector callback throws after `index.value = 1; await nextTick()`",
+   "wrong_behavior": "Before, the throw happened inside the watcher callback invoked via `callWithAsyncErrorHandling`, so `app.config.errorHandler` (and `onErrorCaptured`) received it as 'watcher callback'. Now the exception propagates out of `flushJobs` (unhandled promise rejection from `currentFlushPromise`) and the error handler is never called.",
+   "trigger_path": [
+    {
+     "path": "packages/runtime-vapor/src/apiCreateFor.ts",
+     "symbol": "createSelector \u00e2\u0086\u0092 watch callback queues operand invocation",
+     "line": 530
+    },
+    {
+     "path": "packages/runtime-core/src/scheduler.ts",
+     "symbol": "flushPostFlushCbs \u00e2\u0086\u0092 cb() (only try/finally, no catch/handleError)",
+     "line": 245
+    },
+    {
+     "path": "packages/runtime-core/src/apiWatch.ts",
+     "symbol": "doWatch \u00e2\u0086\u0092 baseWatchOptions.call = callWithAsyncErrorHandling (the path previously used)",
+     "line": 430
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires the selector operand to throw; the queueing path itself is normal but the failure needs an erroring callback.",
+   "covering_tests": [],
+   "contract_change": true
+  },
+  {
+   "rank": 3,
+   "hypothesis": "The post-flush job is not tied to the component scope, so a selector update queued just before unmount still runs after the ForFragment/component was unmounted, invoking operands on detached nodes whose scope was stopped.",
+   "failing_input": "`index.value = 1; app.unmount(); await nextTick()`",
+   "wrong_behavior": "The queued closure executes after `unmountComponent` stopped the effect scope and removed the DOM; selector operands run on detached elements (and are never cancelled/guarded like lifecycle post jobs which check DISPOSED), so callbacks touching element parents or component state can throw after teardown.",
+   "trigger_path": [
+    {
+     "path": "packages/runtime-vapor/src/apiCreateFor.ts",
+     "symbol": "createSelector \u00e2\u0086\u0092 queuePostFlushCb",
+     "line": 530
+    },
+    {
+     "path": "packages/runtime-vapor/src/component.ts",
+     "symbol": "unmountComponent \u00e2\u0086\u0092 instance.scope.stop()",
+     "line": 640
+    },
+    {
+     "path": "packages/runtime-core/src/scheduler.ts",
+     "symbol": "flushPostFlushCbs (no scope/DISPOSED guard for the queued closure)",
+     "line": 245
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires an unmount (or app.unmount) in the same tick as a selector change, before nextTick flushes post jobs.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 2443,
+  "completion_tokens": 5463,
+  "total_tokens": 7906,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5221
+  }
+ },
+ "latency_p2": 71.45,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":false,\"note\":\"Specific non-idempotent operand scenario; path connects register() during mount to the deferred post-flush watcher callback; default v-for/createSelector usage; the added test uses an idempotent className assignment, so it does not exercise double invocation; no public contract change.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":true,\"note\":\"Specific app.config.errorHandler scenario; post-flush jobs run without the watcher callback's callWithAsyncErrorHandling wrapper; not default because the operand must throw; no covering test; changes error-propagation behavior for user callbacks.\"},{\"rank\":3,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"Specific unmount-in-same-tick scenario; the queued post-flush closure has no component-scope/DISPOSED guard; not default because it requires unmount before the flush; no covering test; no public contract change.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": false,
+   "note": "Specific non-idempotent operand scenario; path connects register() during mount to the deferred post-flush watcher callback; default v-for/createSelector usage; the added test uses an idempotent className assignment, so it does not exercise double invocation; no public contract change."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": true,
+   "note": "Specific app.config.errorHandler scenario; post-flush jobs run without the watcher callback's callWithAsyncErrorHandling wrapper; not default because the operand must throw; no covering test; changes error-propagation behavior for user callbacks."
+  },
+  "3": {
+   "rank": 3,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "Specific unmount-in-same-tick scenario; the queued post-flush closure has no component-scope/DISPOSED guard; not default because it requires unmount before the flush; no covering test; no public contract change."
+  }
+ },
+ "hyp_p": [
+  0.75,
+  0.65,
+  0.5
+ ],
+ "p_regress": 0.75,
+ "primary_text": "{\"hypothesis\": \"The deferred selector callback re-invokes a selector operand that already ran during the list patch, so one operand executes twice per flush; non-idempotent operands (toggle/increment) end up in the wrong state.\", \"failing_input\": \"In packages/runtime-vapor/__tests__/apiCreateSelector.spec.ts style: `const items = ref([]); const index = ref(-1)` with a selector operand that does `div.classList.toggle('active')` (or `calledTimes++`), then in one tick `index.value = 0; items.value.push(0); await nextTick()`\", \"wrong_behavior\": \"The operand runs twice: once from `register()` (which calls `oper()` when the block mounts) and once from the queued post-flush watcher callback, so `calledTimes` is 2 instead of 1 and a toggling operand leaves `class=\\\"\\\"` instead of `class=\\\"active\\\"`.\"}",
+ "latency_s": 343.18,
+ "ok": true
+}

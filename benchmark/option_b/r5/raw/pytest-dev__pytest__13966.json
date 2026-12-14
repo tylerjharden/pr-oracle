@@ -1,0 +1,86 @@
+{
+ "repo": "pytest-dev/pytest",
+ "pr": 13966,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1401682,
+ "usage_p1": {
+  "prompt_tokens": 1486873,
+  "completion_tokens": 18367,
+  "total_tokens": 1505240,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 17856
+  }
+ },
+ "latency_p1": 268.79,
+ "content_p1": "{\"hypotheses\": [{\n  \"rank\": 1,\n  \"hypothesis\": \"Removing the guard that skipped fixture-driven parametrization when the test itself has a `parametrize` mark for the same argname lets `FixtureManager.pytest_generate_tests` parametrize a fixture that an indirect `@pytest.mark.parametrize` already parametrizes, producing a duplicate-parametrization collection error.\",\n  \"failing_input\": \"test file:\\n```python\\nimport pytest\\n\\n@pytest.fixture(params=[1, 2])\\ndef foo(request):\\n    return request.param\\n\\n@pytest.mark.parametrize(\\\"foo\\\", [10], indirect=True)\\ndef test_foo(foo):\\n    assert foo == 10\\n```\\nrun with `pytest test_foo.py`\",\n  \"wrong_behavior\": \"Collection fails with `CollectError: test_foo.py::test_foo: duplicate parametrization of 'foo'` instead of running the single test with `foo=10`. `CallSpec2.setmulti` raises because the fixture hook has already put `foo` into `callspec.params` before the mark hook parametrizes it again (and vice versa if the mark runs first).\",\n  \"trigger_path\": [{\"path\": \"src/_pytest/fixtures.py\", \"symbol\": \"FixtureManager.pytest_generate_tests\", \"line\": 1711}, {\"path\": \"src/_pytest/python.py\", \"symbol\": \"Metafunc.parametrize\", \"line\": 1}, {\"path\": \"src/_pytest/python.py\", \"symbol\": \"CallSpec2.setmulti\", \"line\": 1}],\n  \"default_path\": true,\n  \"default_path_why\": \"No special flags or platform are needed: a user combining an indirect parametrize mark with a same-named parametrized fixture (a normal way to override fixture params for one test) hits it. For indirect marks `_get_direct_parametrize_args` does not ignore the argname, so `metafunc._arg2fixturedefs` still contains the real, parametrized FixtureDef and the loop calls `metafunc.parametrize(argname, fixturedef.params, indirect=True, ...)`.\",\n  \"covering_tests\": [],\n  \"contract_change\": true\n}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Removing the guard that skipped fixture-driven parametrization when the test itself has a `parametrize` mark for the same argname lets `FixtureManager.pytest_generate_tests` parametrize a fixture that an indirect `@pytest.mark.parametrize` already parametrizes, producing a duplicate-parametrization collection error.",
+   "failing_input": "test file:\n```python\nimport pytest\n\n@pytest.fixture(params=[1, 2])\ndef foo(request):\n    return request.param\n\n@pytest.mark.parametrize(\"foo\", [10], indirect=True)\ndef test_foo(foo):\n    assert foo == 10\n```\nrun with `pytest test_foo.py`",
+   "wrong_behavior": "Collection fails with `CollectError: test_foo.py::test_foo: duplicate parametrization of 'foo'` instead of running the single test with `foo=10`. `CallSpec2.setmulti` raises because the fixture hook has already put `foo` into `callspec.params` before the mark hook parametrizes it again (and vice versa if the mark runs first).",
+   "trigger_path": [
+    {
+     "path": "src/_pytest/fixtures.py",
+     "symbol": "FixtureManager.pytest_generate_tests",
+     "line": 1711
+    },
+    {
+     "path": "src/_pytest/python.py",
+     "symbol": "Metafunc.parametrize",
+     "line": 1
+    },
+    {
+     "path": "src/_pytest/python.py",
+     "symbol": "CallSpec2.setmulti",
+     "line": 1
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "No special flags or platform are needed: a user combining an indirect parametrize mark with a same-named parametrized fixture (a normal way to override fixture params for one test) hits it. For indirect marks `_get_direct_parametrize_args` does not ignore the argname, so `metafunc._arg2fixturedefs` still contains the real, parametrized FixtureDef and the loop calls `metafunc.parametrize(argname, fixturedef.params, indirect=True, ...)`.",
+   "covering_tests": [],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 2057,
+  "completion_tokens": 2390,
+  "total_tokens": 4447,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2283
+  }
+ },
+ "latency_p2": 37.3,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":true,\"note\":\"Concrete indirect-parametrize input; the removed mark-precedence guard lets FixtureManager parametrize the same fixture argname again, and CallSpec2.setmulti rejects duplicates. The trigger path's python.py line numbers are placeholders, but the cited symbols exist outside the diff. No covering test exercises this; behavior for existing users changes.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Concrete indirect-parametrize input; the removed mark-precedence guard lets FixtureManager parametrize the same fixture argname again, and CallSpec2.setmulti rejects duplicates. The trigger path's python.py line numbers are placeholders, but the cited symbols exist outside the diff. No covering test exercises this; behavior for existing users changes."
+  }
+ },
+ "hyp_p": [
+  0.9
+ ],
+ "p_regress": 0.9,
+ "primary_text": "{\"hypothesis\": \"Removing the guard that skipped fixture-driven parametrization when the test itself has a `parametrize` mark for the same argname lets `FixtureManager.pytest_generate_tests` parametrize a fixture that an indirect `@pytest.mark.parametrize` already parametrizes, producing a duplicate-parametrization collection error.\", \"failing_input\": \"test file:\\n```python\\nimport pytest\\n\\n@pytest.fixture(params=[1, 2])\\ndef foo(request):\\n    return request.param\\n\\n@pytest.mark.parametrize(\\\"foo\\\", [10], indirect=True)\\ndef test_foo(foo):\\n    assert foo == 10\\n```\\nrun with `pytest test_foo.py`\", \"wrong_behavior\": \"Collection fails with `CollectError: test_foo.py::test_foo: duplicate parametrization of 'foo'` instead of running the single test with `foo=10`. `CallSpec2.setmulti` raises because the fixture hook has already put `foo` into `callspec.params` before the mark hook parametrizes it again (and vice versa if the mark runs first).\"}",
+ "latency_s": 306.09,
+ "mechanism_match": 0.9,
+ "judge_raw": "{\"match_probability\": 0.9, \"reason\": \"Both involve the same pytest_generate_tests special case being removed: fixture-driven parametrization must be skipped when an indirect parametrize mark already parametrizes the same argname. The predicted duplicate-parametrization failure is the same indirect-parametrization mechanism described by the recorded root cause.\"}",
+ "mechanism_match_any": 0.9,
+ "ok": true
+}

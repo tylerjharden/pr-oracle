@@ -1,0 +1,174 @@
+{
+ "repo": "typescript-eslint/typescript-eslint",
+ "pr": 11616,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1401079,
+ "usage_p1": {
+  "prompt_tokens": 1477641,
+  "completion_tokens": 10198,
+  "total_tokens": 1487839,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9097
+  }
+ },
+ "latency_p1": 173.72,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"Making `name` a required property of the public `RuleModule` interface (and of `RuleWithMeta`, which backs `RuleCreator.withoutDocs`) is a breaking type change: every existing rule object literal typed as `RuleModule` without a `name` now fails to compile, and `RuleTester.defineRule`/`RuleTester.run` (which accept `AnyRuleModule`/`RuleModule`) reject previously valid third-party rules.\",\"failing_input\":\"const rule: RuleModule<'error'> = { create() { return {}; }, defaultOptions: [], meta: { messages: { error: 'error' }, schema: [], type: 'problem' } }; // exactly the pre-PR NOOP_RULE\",\"wrong_behavior\":\"TypeScript error TS2741: Property 'name' is missing in type '{ create(): {}; defaultOptions: []; meta: {...}; }' but required in type 'RuleModule<\\\"error\\\", [], unknown, RuleListener>'. Likewise `ESLintUtils.RuleCreator.withoutDocs({ meta, defaultOptions, create })` no longer typechecks.\",\"trigger_path\":[{\"path\":\"packages/utils/src/ts-eslint/Rule.ts\",\"symbol\":\"RuleModule\",\"line\":735},{\"path\":\"packages/utils/src/eslint-utils/RuleCreator.ts\",\"symbol\":\"RuleWithMeta\",\"line\":39},{\"path\":\"packages/utils/src/eslint-utils/RuleCreator.ts\",\"symbol\":\"withoutDocs\",\"line\":125},{\"path\":\"packages/rule-tester/tests/RuleTester.test.ts\",\"symbol\":\"NOOP_RULE\",\"line\":94}],\"default_path\":true,\"default_path_why\":\"Any TS consumer that authors a rule object literal, uses `RuleCreator.withoutDocs`, or passes a plain rule to `RuleTester.run`/`defineRule` hits this; the PR itself had to patch NOOP_RULE and the other test rules just to keep the repo compiling.\",\"covering_tests\":[{\"path\":\"packages/rule-tester/tests/RuleTester.test.ts\",\"test\":\"describe(RuleTester) / RuleTester - hooks / RuleTester - multipass fixer / RuleTester - run types\"},{\"path\":\"packages/rule-tester/tests/filename.test.ts\",\"test\":\"rule tester filename\"}],\"contract_change\":true},{\"rank\":2,\"hypothesis\":\"`RuleModule.name` is declared as `string`, but `createRule` simply forwards whatever `name` it was given. `RuleCreator.withoutDocs` never supplies one, so rules created through it (or through JS callers of `RuleCreator`) have `name: undefined` at runtime despite the type promising a string.\",\"failing_input\":\"ESLintUtils.RuleCreator.withoutDocs({ create: () => ({}), defaultOptions: [], meta: { messages: {}, schema: [], type: 'problem' } }).name\",\"wrong_behavior\":\"Returns `undefined` instead of a string; consumers using the newly-exposed `rule.name` API (for example for reporting or caching) get no name and may throw if they call string methods on it.\",\"trigger_path\":[{\"path\":\"packages/utils/src/eslint-utils/RuleCreator.ts\",\"symbol\":\"createRule\",\"line\":104},{\"path\":\"packages/utils/src/eslint-utils/RuleCreator.ts\",\"symbol\":\"withoutDocs\",\"line\":125},{\"path\":\"packages/utils/src/ts-eslint/Rule.ts\",\"symbol\":\"RuleModule\",\"line\":735}],\"default_path\":true,\"default_path_why\":\"`withoutDocs` is a documented public helper used by third-party rules and tests; any JS config or untyped rule object also reaches `createRule` without a name.\",\"covering_tests\":[],\"contract_change\":true},{\"rank\":3,\"hypothesis\":\"ESLint core rules obtained via `getESLintCoreRule` are declared in the ambient typings as `TSESLint.RuleModule`, so they now appear to have a `name: string` property, but ESLint's actual rule objects have no `name` property. Any new code that reads `name` off a base rule gets `undefined` while the compiler says it is a string.\",\"failing_input\":\"getESLintCoreRule('consistent-return').name\",\"wrong_behavior\":\"Returns `undefined` at runtime although the static type is `string`; downstream code trusting the type (e.g. string operations on the name) would throw or produce 'undefined'.\",\"trigger_path\":[{\"path\":\"packages/eslint-plugin/typings/eslint-rules.d.ts\",\"symbol\":\"RuleMap\",\"line\":8},{\"path\":\"packages/eslint-plugin/src/util/getESLintCoreRule.ts\",\"symbol\":\"getESLintCoreRule\",\"line\":31},{\"path\":\"packages/utils/src/ts-eslint/Rule.ts\",\"symbol\":\"RuleModule\",\"line\":735}],\"default_path\":false,\"default_path_why\":\"Requires a consumer to actually read `.name` from a base/core rule object; extension rules in the repo currently only use `meta` and `create` from these objects.\",\"covering_tests\":[],\"contract_change\":true}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Making `name` a required property of the public `RuleModule` interface (and of `RuleWithMeta`, which backs `RuleCreator.withoutDocs`) is a breaking type change: every existing rule object literal typed as `RuleModule` without a `name` now fails to compile, and `RuleTester.defineRule`/`RuleTester.run` (which accept `AnyRuleModule`/`RuleModule`) reject previously valid third-party rules.",
+   "failing_input": "const rule: RuleModule<'error'> = { create() { return {}; }, defaultOptions: [], meta: { messages: { error: 'error' }, schema: [], type: 'problem' } }; // exactly the pre-PR NOOP_RULE",
+   "wrong_behavior": "TypeScript error TS2741: Property 'name' is missing in type '{ create(): {}; defaultOptions: []; meta: {...}; }' but required in type 'RuleModule<\"error\", [], unknown, RuleListener>'. Likewise `ESLintUtils.RuleCreator.withoutDocs({ meta, defaultOptions, create })` no longer typechecks.",
+   "trigger_path": [
+    {
+     "path": "packages/utils/src/ts-eslint/Rule.ts",
+     "symbol": "RuleModule",
+     "line": 735
+    },
+    {
+     "path": "packages/utils/src/eslint-utils/RuleCreator.ts",
+     "symbol": "RuleWithMeta",
+     "line": 39
+    },
+    {
+     "path": "packages/utils/src/eslint-utils/RuleCreator.ts",
+     "symbol": "withoutDocs",
+     "line": 125
+    },
+    {
+     "path": "packages/rule-tester/tests/RuleTester.test.ts",
+     "symbol": "NOOP_RULE",
+     "line": 94
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Any TS consumer that authors a rule object literal, uses `RuleCreator.withoutDocs`, or passes a plain rule to `RuleTester.run`/`defineRule` hits this; the PR itself had to patch NOOP_RULE and the other test rules just to keep the repo compiling.",
+   "covering_tests": [
+    {
+     "path": "packages/rule-tester/tests/RuleTester.test.ts",
+     "test": "describe(RuleTester) / RuleTester - hooks / RuleTester - multipass fixer / RuleTester - run types"
+    },
+    {
+     "path": "packages/rule-tester/tests/filename.test.ts",
+     "test": "rule tester filename"
+    }
+   ],
+   "contract_change": true
+  },
+  {
+   "rank": 2,
+   "hypothesis": "`RuleModule.name` is declared as `string`, but `createRule` simply forwards whatever `name` it was given. `RuleCreator.withoutDocs` never supplies one, so rules created through it (or through JS callers of `RuleCreator`) have `name: undefined` at runtime despite the type promising a string.",
+   "failing_input": "ESLintUtils.RuleCreator.withoutDocs({ create: () => ({}), defaultOptions: [], meta: { messages: {}, schema: [], type: 'problem' } }).name",
+   "wrong_behavior": "Returns `undefined` instead of a string; consumers using the newly-exposed `rule.name` API (for example for reporting or caching) get no name and may throw if they call string methods on it.",
+   "trigger_path": [
+    {
+     "path": "packages/utils/src/eslint-utils/RuleCreator.ts",
+     "symbol": "createRule",
+     "line": 104
+    },
+    {
+     "path": "packages/utils/src/eslint-utils/RuleCreator.ts",
+     "symbol": "withoutDocs",
+     "line": 125
+    },
+    {
+     "path": "packages/utils/src/ts-eslint/Rule.ts",
+     "symbol": "RuleModule",
+     "line": 735
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "`withoutDocs` is a documented public helper used by third-party rules and tests; any JS config or untyped rule object also reaches `createRule` without a name.",
+   "covering_tests": [],
+   "contract_change": true
+  },
+  {
+   "rank": 3,
+   "hypothesis": "ESLint core rules obtained via `getESLintCoreRule` are declared in the ambient typings as `TSESLint.RuleModule`, so they now appear to have a `name: string` property, but ESLint's actual rule objects have no `name` property. Any new code that reads `name` off a base rule gets `undefined` while the compiler says it is a string.",
+   "failing_input": "getESLintCoreRule('consistent-return').name",
+   "wrong_behavior": "Returns `undefined` at runtime although the static type is `string`; downstream code trusting the type (e.g. string operations on the name) would throw or produce 'undefined'.",
+   "trigger_path": [
+    {
+     "path": "packages/eslint-plugin/typings/eslint-rules.d.ts",
+     "symbol": "RuleMap",
+     "line": 8
+    },
+    {
+     "path": "packages/eslint-plugin/src/util/getESLintCoreRule.ts",
+     "symbol": "getESLintCoreRule",
+     "line": 31
+    },
+    {
+     "path": "packages/utils/src/ts-eslint/Rule.ts",
+     "symbol": "RuleModule",
+     "line": 735
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires a consumer to actually read `.name` from a base/core rule object; extension rules in the repo currently only use `meta` and `create` from these objects.",
+   "covering_tests": [],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 3205,
+  "completion_tokens": 17529,
+  "total_tokens": 20734,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 17120
+  }
+ },
+ "latency_p2": 329.97,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":true,\"note\":\"Making `name` required on the public RuleModule and on RuleWithMeta (used by RuleCreator.withoutDocs) genuinely breaks existing rule object literals: the PR had to patch NOOP_RULE and other test rules just to keep the repo compiling. The failing input is a concrete literal, the path runs through Rule.ts:735, RuleCreator.ts:39 and the existing NOOP_RULE, every TS rule author hits it, no test covers a nameless rule (the patched tests now all pass a name), and it is a public type contract change.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":true,\"note\":\"The input `RuleCreator.withoutDocs({...}).name` is concrete and the path cites real lines, but the premise is weak: RuleWithMeta now requires `name`, so typed withoutDocs callers must supply it and it is forwarded with the rule object into createRuleInternal, which returns `name`. Only an untyped JS caller omitting a now-required property would see undefined, which is not the default/common path. covering_tests is empty.\"},{\"rank\":3,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":true,\"note\":\"`getESLintCoreRule('consistent-return').name` is concrete, and the ambient RuleMap typed as TSESLint.RuleModule now statically promises `name` even though ESLint core rule objects only carry meta/create, so reading it yields undefined. The path through eslint-rules.d.ts and getESLintCoreRule.ts is real and the type contract changed, but nothing in the repo reads `.name` from core/base rules, so it is not reached under default usage, and there is no covering test.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Making `name` required on the public RuleModule and on RuleWithMeta (used by RuleCreator.withoutDocs) genuinely breaks existing rule object literals: the PR had to patch NOOP_RULE and other test rules just to keep the repo compiling. The failing input is a concrete literal, the path runs through Rule.ts:735, RuleCreator.ts:39 and the existing NOOP_RULE, every TS rule author hits it, no test covers a nameless rule (the patched tests now all pass a name), and it is a public type contract change."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": true,
+   "note": "The input `RuleCreator.withoutDocs({...}).name` is concrete and the path cites real lines, but the premise is weak: RuleWithMeta now requires `name`, so typed withoutDocs callers must supply it and it is forwarded with the rule object into createRuleInternal, which returns `name`. Only an untyped JS caller omitting a now-required property would see undefined, which is not the default/common path. covering_tests is empty."
+  },
+  "3": {
+   "rank": 3,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": true,
+   "note": "`getESLintCoreRule('consistent-return').name` is concrete, and the ambient RuleMap typed as TSESLint.RuleModule now statically promises `name` even though ESLint core rule objects only carry meta/create, so reading it yields undefined. The path through eslint-rules.d.ts and getESLintCoreRule.ts is real and the type contract changed, but nothing in the repo reads `.name` from core/base rules, so it is not reached under default usage, and there is no covering test."
+  }
+ },
+ "hyp_p": [
+  0.9,
+  0.65,
+  0.65
+ ],
+ "p_regress": 0.9,
+ "primary_text": "{\"hypothesis\": \"Making `name` a required property of the public `RuleModule` interface (and of `RuleWithMeta`, which backs `RuleCreator.withoutDocs`) is a breaking type change: every existing rule object literal typed as `RuleModule` without a `name` now fails to compile, and `RuleTester.defineRule`/`RuleTester.run` (which accept `AnyRuleModule`/`RuleModule`) reject previously valid third-party rules.\", \"failing_input\": \"const rule: RuleModule<'error'> = { create() { return {}; }, defaultOptions: [], meta: { messages: { error: 'error' }, schema: [], type: 'problem' } }; // exactly the pre-PR NOOP_RULE\", \"wrong_behavior\": \"TypeScript error TS2741: Property 'name' is missing in type '{ create(): {}; defaultOptions: []; meta: {...}; }' but required in type 'RuleModule<\\\"error\\\", [], unknown, RuleListener>'. Likewise `ESLintUtils.RuleCreator.withoutDocs({ meta, defaultOptions, create })` no longer typechecks.\"}",
+ "latency_s": 503.69,
+ "mechanism_match": 0.97,
+ "judge_raw": "{\"match_probability\": 0.97, \"reason\": \"Both describe the same mechanism: adding `name` to the public `RuleModule` interface broke existing rule typings; wording and examples differ but the root cause matches.\"}",
+ "mechanism_match_any": 0.95,
+ "ok": true
+}

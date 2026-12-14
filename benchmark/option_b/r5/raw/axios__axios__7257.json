@@ -1,0 +1,160 @@
+{
+ "repo": "axios/axios",
+ "pr": 7257,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 316195,
+ "usage_p1": {
+  "prompt_tokens": 327682,
+  "completion_tokens": 10774,
+  "total_tokens": 338456,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 10008
+  }
+ },
+ "latency_p1": 113.12,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"With `silentJSONParsing: false` and no `responseType`, any string response is force-parsed and invalid JSON now rejects with an AxiosError instead of being returned as raw text.\",\"failing_input\":\"axios.get('http://localhost:4444/plain-text', {transitional: {silentJSONParsing: false}}) where the server returns 200 with body `OK`.\",\"wrong_behavior\":\"The promise rejects with an AxiosError (name `SyntaxError`, code `ERR_BAD_RESPONSE`) instead of resolving with `response.data === 'OK'`.\",\"trigger_path\":[{\"path\":\"lib/defaults/index.js\",\"symbol\":\"transformResponse\",\"line\":109},{\"path\":\"lib/defaults/index.js\",\"symbol\":\"transformResponse\",\"line\":116},{\"path\":\"lib/core/dispatchRequest.js\",\"symbol\":\"onAdapterResolution\",\"line\":55}],\"default_path\":false,\"default_path_why\":\"Requires the user to opt out of silent parsing; the default `transitional.silentJSONParsing` is `true`.\",\"covering_tests\":[{\"path\":\"test/regression_silent_json.js\",\"test\":\"should throw SyntaxError when silentJSONParsing is false\"}],\"contract_change\":true},{\"rank\":2,\"hypothesis\":\"On a non-2xx response with a non-JSON body, the new throw inside `onAdapterRejection` replaces the original HTTP error with a transform error that has no `response`, because `transformResponse` is called with `this` bound to config and `this.response` is undefined.\",\"failing_input\":\"axios.get('http://localhost:4444/error', {transitional: {silentJSONParsing: false}}) where the server returns 500 with body `Internal Error`.\",\"wrong_behavior\":\"The rejection is the transform AxiosError (code `ERR_BAD_RESPONSE`, no `response`) instead of the adapter's HTTP AxiosError that carries `response.status === 500`, the body, and `request`.\",\"trigger_path\":[{\"path\":\"lib/defaults/index.js\",\"symbol\":\"transformResponse\",\"line\":109},{\"path\":\"lib/defaults/index.js\",\"symbol\":\"transformResponse\",\"line\":116},{\"path\":\"lib/core/dispatchRequest.js\",\"symbol\":\"onAdapterRejection\",\"line\":70}],\"default_path\":false,\"default_path_why\":\"Requires `silentJSONParsing: false`; otherwise the parse failure is swallowed and the original HTTP error is preserved.\",\"covering_tests\":[],\"contract_change\":true},{\"rank\":3,\"hypothesis\":\"The added regression test file is outside every configured test glob, so it never runs in CI.\",\"failing_input\":\"`npm test` / `npm run test:node` / `npm run test:browser` with `test/regression_silent_json.js` present.\",\"wrong_behavior\":\"The new `describe('Regression: Silent JSON Parsing')` suite is not executed: Node tests only load `test/unit/**/*.js`, and browser tests load `test/specs/**/*.spec.js`.\",\"trigger_path\":[{\"path\":\"test/regression_silent_json.js\",\"symbol\":\"describe('Regression: Silent JSON Parsing')\",\"line\":4},{\"path\":\"package.json\",\"symbol\":\"scripts.test:mocha\",\"line\":54}],\"default_path\":true,\"default_path_why\":\"The default test commands do not include `test/regression_silent_json.js`; it matches neither the Mocha unit glob nor the Karma browser spec glob.\",\"covering_tests\":[],\"contract_change\":false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "With `silentJSONParsing: false` and no `responseType`, any string response is force-parsed and invalid JSON now rejects with an AxiosError instead of being returned as raw text.",
+   "failing_input": "axios.get('http://localhost:4444/plain-text', {transitional: {silentJSONParsing: false}}) where the server returns 200 with body `OK`.",
+   "wrong_behavior": "The promise rejects with an AxiosError (name `SyntaxError`, code `ERR_BAD_RESPONSE`) instead of resolving with `response.data === 'OK'`.",
+   "trigger_path": [
+    {
+     "path": "lib/defaults/index.js",
+     "symbol": "transformResponse",
+     "line": 109
+    },
+    {
+     "path": "lib/defaults/index.js",
+     "symbol": "transformResponse",
+     "line": 116
+    },
+    {
+     "path": "lib/core/dispatchRequest.js",
+     "symbol": "onAdapterResolution",
+     "line": 55
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires the user to opt out of silent parsing; the default `transitional.silentJSONParsing` is `true`.",
+   "covering_tests": [
+    {
+     "path": "test/regression_silent_json.js",
+     "test": "should throw SyntaxError when silentJSONParsing is false"
+    }
+   ],
+   "contract_change": true
+  },
+  {
+   "rank": 2,
+   "hypothesis": "On a non-2xx response with a non-JSON body, the new throw inside `onAdapterRejection` replaces the original HTTP error with a transform error that has no `response`, because `transformResponse` is called with `this` bound to config and `this.response` is undefined.",
+   "failing_input": "axios.get('http://localhost:4444/error', {transitional: {silentJSONParsing: false}}) where the server returns 500 with body `Internal Error`.",
+   "wrong_behavior": "The rejection is the transform AxiosError (code `ERR_BAD_RESPONSE`, no `response`) instead of the adapter's HTTP AxiosError that carries `response.status === 500`, the body, and `request`.",
+   "trigger_path": [
+    {
+     "path": "lib/defaults/index.js",
+     "symbol": "transformResponse",
+     "line": 109
+    },
+    {
+     "path": "lib/defaults/index.js",
+     "symbol": "transformResponse",
+     "line": 116
+    },
+    {
+     "path": "lib/core/dispatchRequest.js",
+     "symbol": "onAdapterRejection",
+     "line": 70
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires `silentJSONParsing: false`; otherwise the parse failure is swallowed and the original HTTP error is preserved.",
+   "covering_tests": [],
+   "contract_change": true
+  },
+  {
+   "rank": 3,
+   "hypothesis": "The added regression test file is outside every configured test glob, so it never runs in CI.",
+   "failing_input": "`npm test` / `npm run test:node` / `npm run test:browser` with `test/regression_silent_json.js` present.",
+   "wrong_behavior": "The new `describe('Regression: Silent JSON Parsing')` suite is not executed: Node tests only load `test/unit/**/*.js`, and browser tests load `test/specs/**/*.spec.js`.",
+   "trigger_path": [
+    {
+     "path": "test/regression_silent_json.js",
+     "symbol": "describe('Regression: Silent JSON Parsing')",
+     "line": 4
+    },
+    {
+     "path": "package.json",
+     "symbol": "scripts.test:mocha",
+     "line": 54
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "The default test commands do not include `test/regression_silent_json.js`; it matches neither the Mocha unit glob nor the Karma browser spec glob.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 2743,
+  "completion_tokens": 3135,
+  "total_tokens": 5878,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2690
+  }
+ },
+ "latency_p2": 61.94,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":false,\"D\":false,\"E\":true,\"note\":\"Specific call with a plain-text body and silentJSONParsing:false. The changed line 109 in defaults/index.js now sets strictJSONParsing=true whenever silentJSONParsing is false, so the forced-parse branch (line 116) JSON.parses 'OK' and throws inside dispatchRequest's onAdapterResolution. Not reached under defaults (silentJSONParsing defaults to true), so C is false. The added regression test 'should throw SyntaxError when silentJSONParsing is false' does exercise the same throw path with invalid JSON and no responseType, so D is false. It does change behavior for existing users who opted out of silent parsing while fetching non-JSON text, so E is true.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":true,\"note\":\"Specific 500 response with non-JSON body. In onAdapterRejection the transform is invoked with `this` bound to config, so this.response is undefined when transformResponse throws AxiosError.from(..., ERR_BAD_RESPONSE, this, null, this.response); the thrown error replaces the adapter's HTTP error. Requires silentJSONParsing:false, so not a default path (C false). No covering tests for the error-response case (D true). It changes the rejection contract for existing users, so E true.\"},{\"rank\":3,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":false,\"note\":\"Concrete command (npm test / test:mocha). package.json's Mocha script loads test/unit/**/*.js while the new file lives at test/regression_silent_json.js, and the browser suite uses test/specs/**/*.spec.js, so the suite never runs under the default test commands (C true). No covering tests are listed (D true). This is a test-only addition and does not alter the public API or output format, so E is false.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": false,
+   "E": true,
+   "note": "Specific call with a plain-text body and silentJSONParsing:false. The changed line 109 in defaults/index.js now sets strictJSONParsing=true whenever silentJSONParsing is false, so the forced-parse branch (line 116) JSON.parses 'OK' and throws inside dispatchRequest's onAdapterResolution. Not reached under defaults (silentJSONParsing defaults to true), so C is false. The added regression test 'should throw SyntaxError when silentJSONParsing is false' does exercise the same throw path with invalid JSON and no responseType, so D is false. It does change behavior for existing users who opted out of silent parsing while fetching non-JSON text, so E is true."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": true,
+   "note": "Specific 500 response with non-JSON body. In onAdapterRejection the transform is invoked with `this` bound to config, so this.response is undefined when transformResponse throws AxiosError.from(..., ERR_BAD_RESPONSE, this, null, this.response); the thrown error replaces the adapter's HTTP error. Requires silentJSONParsing:false, so not a default path (C false). No covering tests for the error-response case (D true). It changes the rejection contract for existing users, so E true."
+  },
+  "3": {
+   "rank": 3,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": false,
+   "note": "Concrete command (npm test / test:mocha). package.json's Mocha script loads test/unit/**/*.js while the new file lives at test/regression_silent_json.js, and the browser suite uses test/specs/**/*.spec.js, so the suite never runs under the default test commands (C true). No covering tests are listed (D true). This is a test-only addition and does not alter the public API or output format, so E is false."
+  }
+ },
+ "hyp_p": [
+  0.45,
+  0.65,
+  0.75
+ ],
+ "p_regress": 0.75,
+ "primary_text": "{\"hypothesis\": \"The added regression test file is outside every configured test glob, so it never runs in CI.\", \"failing_input\": \"`npm test` / `npm run test:node` / `npm run test:browser` with `test/regression_silent_json.js` present.\", \"wrong_behavior\": \"The new `describe('Regression: Silent JSON Parsing')` suite is not executed: Node tests only load `test/unit/**/*.js`, and browser tests load `test/specs/**/*.spec.js`.\"}",
+ "latency_s": 175.06,
+ "mechanism_match": 0.0,
+ "judge_raw": "{\"match_probability\": 0, \"reason\": \"Predicted failure is a test file not being picked up by CI globs; recorded root cause is runtime JSON parse errors from silentJSONParsing=false. Different mechanism.\"}",
+ "mechanism_match_any": 0.95,
+ "ok": true
+}

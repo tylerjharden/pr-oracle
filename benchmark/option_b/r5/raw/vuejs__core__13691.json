@@ -1,0 +1,130 @@
+{
+ "repo": "vuejs/core",
+ "pr": 13691,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1410805,
+ "usage_p1": {
+  "prompt_tokens": 1470922,
+  "completion_tokens": 43471,
+  "total_tokens": 1514393,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 42703
+  }
+ },
+ "latency_p1": 616.89,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"Skipping `el` inheritance for cached text vnodes in `traverseStaticChildren` leaves `el` null on the shared cache original; when a stable keyed fragment containing such a cached text child is reordered, `move()` walks the fragment children and calls `hostInsert` on the null `el`, throwing at runtime.\",\"failing_input\":\"Template: `<div><template v-for=\\\"g in groups\\\" :key=\\\"g\\\"><template v-for=\\\"i in 3\\\" :key=\\\"i\\\"><span>{{ i }}</span>text</template></template></div>`, then reverse `groups` after mount (any reorder that makes `patchKeyedChildren` take the `moved` branch).\",\"wrong_behavior\":\"TypeError: Failed to execute 'insertBefore' on 'Node': parameter 1 is not of type 'Node' (runtime-test: 'ref is not a child of parent') when moving the inner fragment; before this diff `traverseStaticChildren` copied `c1.el` onto the cached text vnode so the move worked.\",\"trigger_path\":[{\"path\":\"packages/runtime-core/src/renderer.ts\",\"symbol\":\"traverseStaticChildren\",\"line\":1452},{\"path\":\"packages/runtime-core/src/renderer.ts\",\"symbol\":\"processFragment\",\"line\":760},{\"path\":\"packages/runtime-core/src/renderer.ts\",\"symbol\":\"patchKeyedChildren\",\"line\":1120},{\"path\":\"packages/runtime-core/src/renderer.ts\",\"symbol\":\"move\",\"line\":950},{\"path\":\"packages/runtime-dom/src/nodeOps.ts\",\"symbol\":\"insert\",\"line\":45}],\"default_path\":true,\"default_path_why\":\"No flag or platform is needed: an ordinary template with a nested constant `v-for` (stable keyed fragment) plus a static text sibling and any reorder of the outer list reaches it; the guard is taken in the normal production fragment patch path because the fragment has a key.\",\"covering_tests\":[],\"contract_change\":false},{\"rank\":2,\"hypothesis\":\"Setting `needArraySpread = true` for every cached children/slot array means every render allocates and copies a fresh array (`[...(_cache[n] || ...)]`) instead of reusing the cached array; for large cached static lists (e.g. stringified chunks with 20+ nodes) this adds O(n) allocation on the render hot path for every update.\",\"failing_input\":\"Any template with a fully cached children array, e.g. the stringifyStatic case `<div><div><span/> x20</div></div>` re-rendered on each parent update: the generated code is now `[...(_cache[0] || (_cache[0] = [...]))]`.\",\"wrong_behavior\":\"No exception, but a per-render allocation/copy of the whole cached array (and a new array identity each render); previously the cached array was reused outside `v-for + HMR`.\",\"trigger_path\":[{\"path\":\"packages/compiler-core/src/transforms/cacheStatic.ts\",\"symbol\":\"getCacheExpression\",\"line\":218},{\"path\":\"packages/compiler-core/src/codegen.ts\",\"symbol\":\"genCacheExpression\",\"line\":780}],\"default_path\":true,\"default_path_why\":\"Every cached children array goes through `getCacheExpression`, so all users with static sibling arrays pay the extra allocation on each render.\",\"covering_tests\":[{\"path\":\"packages/compiler-core/__tests__/transforms/cacheStatic.spec.ts\",\"test\":\"cache single children array\"}],\"contract_change\":false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Skipping `el` inheritance for cached text vnodes in `traverseStaticChildren` leaves `el` null on the shared cache original; when a stable keyed fragment containing such a cached text child is reordered, `move()` walks the fragment children and calls `hostInsert` on the null `el`, throwing at runtime.",
+   "failing_input": "Template: `<div><template v-for=\"g in groups\" :key=\"g\"><template v-for=\"i in 3\" :key=\"i\"><span>{{ i }}</span>text</template></template></div>`, then reverse `groups` after mount (any reorder that makes `patchKeyedChildren` take the `moved` branch).",
+   "wrong_behavior": "TypeError: Failed to execute 'insertBefore' on 'Node': parameter 1 is not of type 'Node' (runtime-test: 'ref is not a child of parent') when moving the inner fragment; before this diff `traverseStaticChildren` copied `c1.el` onto the cached text vnode so the move worked.",
+   "trigger_path": [
+    {
+     "path": "packages/runtime-core/src/renderer.ts",
+     "symbol": "traverseStaticChildren",
+     "line": 1452
+    },
+    {
+     "path": "packages/runtime-core/src/renderer.ts",
+     "symbol": "processFragment",
+     "line": 760
+    },
+    {
+     "path": "packages/runtime-core/src/renderer.ts",
+     "symbol": "patchKeyedChildren",
+     "line": 1120
+    },
+    {
+     "path": "packages/runtime-core/src/renderer.ts",
+     "symbol": "move",
+     "line": 950
+    },
+    {
+     "path": "packages/runtime-dom/src/nodeOps.ts",
+     "symbol": "insert",
+     "line": 45
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "No flag or platform is needed: an ordinary template with a nested constant `v-for` (stable keyed fragment) plus a static text sibling and any reorder of the outer list reaches it; the guard is taken in the normal production fragment patch path because the fragment has a key.",
+   "covering_tests": [],
+   "contract_change": false
+  },
+  {
+   "rank": 2,
+   "hypothesis": "Setting `needArraySpread = true` for every cached children/slot array means every render allocates and copies a fresh array (`[...(_cache[n] || ...)]`) instead of reusing the cached array; for large cached static lists (e.g. stringified chunks with 20+ nodes) this adds O(n) allocation on the render hot path for every update.",
+   "failing_input": "Any template with a fully cached children array, e.g. the stringifyStatic case `<div><div><span/> x20</div></div>` re-rendered on each parent update: the generated code is now `[...(_cache[0] || (_cache[0] = [...]))]`.",
+   "wrong_behavior": "No exception, but a per-render allocation/copy of the whole cached array (and a new array identity each render); previously the cached array was reused outside `v-for + HMR`.",
+   "trigger_path": [
+    {
+     "path": "packages/compiler-core/src/transforms/cacheStatic.ts",
+     "symbol": "getCacheExpression",
+     "line": 218
+    },
+    {
+     "path": "packages/compiler-core/src/codegen.ts",
+     "symbol": "genCacheExpression",
+     "line": 780
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Every cached children array goes through `getCacheExpression`, so all users with static sibling arrays pay the extra allocation on each render.",
+   "covering_tests": [
+    {
+     "path": "packages/compiler-core/__tests__/transforms/cacheStatic.spec.ts",
+     "test": "cache single children array"
+    }
+   ],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 12057,
+  "completion_tokens": 12086,
+  "total_tokens": 24143,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 11920
+  }
+ },
+ "latency_p2": 176.88,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":false,\"note\":\"Specific template/reorder input is given; trigger chain cites renderer and nodeOps symbols connecting the cached-text guard to move/insert; default path is plausible for ordinary nested v-for reorder; no covering test; runtime behavior change is not a public contract change.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":true,\"note\":\"Specific cached-array example is given; cacheStatic/codegen path connects needArraySpread to generated spread; every cached children array reaches it; listed compiler snapshot test does not exercise runtime re-render allocation; generated render output format changes for existing templates.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": false,
+   "note": "Specific template/reorder input is given; trigger chain cites renderer and nodeOps symbols connecting the cached-text guard to move/insert; default path is plausible for ordinary nested v-for reorder; no covering test; runtime behavior change is not a public contract change."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Specific cached-array example is given; cacheStatic/codegen path connects needArraySpread to generated spread; every cached children array reaches it; listed compiler snapshot test does not exercise runtime re-render allocation; generated render output format changes for existing templates."
+  }
+ },
+ "hyp_p": [
+  0.75,
+  0.9
+ ],
+ "p_regress": 0.9,
+ "primary_text": "{\"hypothesis\": \"Setting `needArraySpread = true` for every cached children/slot array means every render allocates and copies a fresh array (`[...(_cache[n] || ...)]`) instead of reusing the cached array; for large cached static lists (e.g. stringified chunks with 20+ nodes) this adds O(n) allocation on the render hot path for every update.\", \"failing_input\": \"Any template with a fully cached children array, e.g. the stringifyStatic case `<div><div><span/> x20</div></div>` re-rendered on each parent update: the generated code is now `[...(_cache[0] || (_cache[0] = [...]))]`.\", \"wrong_behavior\": \"No exception, but a per-render allocation/copy of the whole cached array (and a new array identity each render); previously the cached array was reused outside `v-for + HMR`.\"}",
+ "latency_s": 793.77,
+ "ok": true
+}

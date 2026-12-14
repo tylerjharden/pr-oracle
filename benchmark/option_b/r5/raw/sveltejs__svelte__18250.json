@@ -1,0 +1,91 @@
+{
+ "repo": "sveltejs/svelte",
+ "pr": 18250,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1402670,
+ "usage_p1": {
+  "prompt_tokens": 1486305,
+  "completion_tokens": 27259,
+  "total_tokens": 1513564,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 26746
+  }
+ },
+ "latency_p1": 297.73,
+ "content_p1": "{\"hypotheses\": [{\"rank\": 1, \"hypothesis\": \"The lookup tables are now built with bare `new Set(...)` initializers instead of array literals. Rollup treats `new` expressions as potentially side-effectful unless they are annotated `/* @__PURE__ */`, so tables that are unused in a given bundle can no longer be tree-shaken away; this regresses client bundle size and could re-break the empty-bundle assertion in the prepublish treeshake check.\", \"failing_input\": \"`import { mount } from 'svelte'; mount(App, { target: document.body })` \u00e2\u0080\u0094 or any bundle importing a single helper from `packages/svelte/src/utils.js`, e.g. `import { can_delegate_event } from '.../utils.js'`\", \"wrong_behavior\": \"Dead code is retained in the output: all of the `new Set([...])` initializers (SVG_ELEMENTS, MATHML_ELEMENTS, RUNES, RESERVED_WORDS, DOM_PROPERTIES, etc.) survive minification even when only one table is used, whereas the previous pure array literals were dropped by Rollup's statement-level tree-shaking. This increases bundle size (and, if any treeshake-checked entry can reach utils.js, makes `bundle_code(...)` non-empty, failing the `code === ''` assertion).\", \"trigger_path\": [{\"path\": \"packages/svelte/src/utils.js\", \"symbol\": \"DOM_PROPERTIES\", \"line\": 216}, {\"path\": \"packages/svelte/src/utils.js\", \"symbol\": \"is_dom_property\", \"line\": 232}, {\"path\": \"packages/svelte/src/internal/client/render.js\", \"symbol\": \"is_passive_event import\", \"line\": 25}, {\"path\": \"packages/svelte/scripts/check-treeshakeability.js\", \"symbol\": \"bundle_code\", \"line\": 12}], \"default_path\": true, \"default_path_why\": \"Every app that mounts or hydrates a component pulls `render.js`, which imports `is_passive_event` from `utils.js`; once the module is included, all top-level `new Set(...)` statements are evaluated and kept, with no flag or unusual input required.\", \"covering_tests\": [], \"contract_change\": false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "The lookup tables are now built with bare `new Set(...)` initializers instead of array literals. Rollup treats `new` expressions as potentially side-effectful unless they are annotated `/* @__PURE__ */`, so tables that are unused in a given bundle can no longer be tree-shaken away; this regresses client bundle size and could re-break the empty-bundle assertion in the prepublish treeshake check.",
+   "failing_input": "`import { mount } from 'svelte'; mount(App, { target: document.body })` \u00e2\u0080\u0094 or any bundle importing a single helper from `packages/svelte/src/utils.js`, e.g. `import { can_delegate_event } from '.../utils.js'`",
+   "wrong_behavior": "Dead code is retained in the output: all of the `new Set([...])` initializers (SVG_ELEMENTS, MATHML_ELEMENTS, RUNES, RESERVED_WORDS, DOM_PROPERTIES, etc.) survive minification even when only one table is used, whereas the previous pure array literals were dropped by Rollup's statement-level tree-shaking. This increases bundle size (and, if any treeshake-checked entry can reach utils.js, makes `bundle_code(...)` non-empty, failing the `code === ''` assertion).",
+   "trigger_path": [
+    {
+     "path": "packages/svelte/src/utils.js",
+     "symbol": "DOM_PROPERTIES",
+     "line": 216
+    },
+    {
+     "path": "packages/svelte/src/utils.js",
+     "symbol": "is_dom_property",
+     "line": 232
+    },
+    {
+     "path": "packages/svelte/src/internal/client/render.js",
+     "symbol": "is_passive_event import",
+     "line": 25
+    },
+    {
+     "path": "packages/svelte/scripts/check-treeshakeability.js",
+     "symbol": "bundle_code",
+     "line": 12
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Every app that mounts or hydrates a component pulls `render.js`, which imports `is_passive_event` from `utils.js`; once the module is included, all top-level `new Set(...)` statements are evaluated and kept, with no flag or unusual input required.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 3690,
+  "completion_tokens": 1945,
+  "total_tokens": 5635,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1844
+  }
+ },
+ "latency_p2": 30.07,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":false,\"note\":\"The hypothesis gives a concrete bundle/import input, traces from the changed Set initializers through utils.js usage in render.js to the treeshake check, and covers a common mount path. No covering tests are listed, and this is an internal bundle-size/tree-shaking change rather than a public API or documented behavior change.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": false,
+   "note": "The hypothesis gives a concrete bundle/import input, traces from the changed Set initializers through utils.js usage in render.js to the treeshake check, and covers a common mount path. No covering tests are listed, and this is an internal bundle-size/tree-shaking change rather than a public API or documented behavior change."
+  }
+ },
+ "hyp_p": [
+  0.75
+ ],
+ "p_regress": 0.75,
+ "primary_text": "{\"hypothesis\": \"The lookup tables are now built with bare `new Set(...)` initializers instead of array literals. Rollup treats `new` expressions as potentially side-effectful unless they are annotated `/* @__PURE__ */`, so tables that are unused in a given bundle can no longer be tree-shaken away; this regresses client bundle size and could re-break the empty-bundle assertion in the prepublish treeshake check.\", \"failing_input\": \"`import { mount } from 'svelte'; mount(App, { target: document.body })` \\u00e2\\u0080\\u0094 or any bundle importing a single helper from `packages/svelte/src/utils.js`, e.g. `import { can_delegate_event } from '.../utils.js'`\", \"wrong_behavior\": \"Dead code is retained in the output: all of the `new Set([...])` initializers (SVG_ELEMENTS, MATHML_ELEMENTS, RUNES, RESERVED_WORDS, DOM_PROPERTIES, etc.) survive minification even when only one table is used, whereas the previous pure array literals were dropped by Rollup's statement-level tree-shaking. This increases bundle size (and, if any treeshake-checked entry can reach utils.js, makes `bundle_code(...)` non-empty, failing the `code === ''` assertion).\"}",
+ "latency_s": 327.8,
+ "mechanism_match": 0.97,
+ "judge_raw": "{\"match_probability\": 0.97, \"reason\": \"Same mechanism: bare `new Set(...)` is treated as side-effectful by Rollup, so unused utils tables are no longer tree-shaken, regressing bundle size / the treeshake check.\"}",
+ "mechanism_match_any": 0.95,
+ "ok": true
+}

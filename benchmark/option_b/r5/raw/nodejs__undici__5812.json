@@ -1,0 +1,31 @@
+{
+ "repo": "nodejs/undici",
+ "pr": 5812,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1403712,
+ "usage_p1": {
+  "prompt_tokens": 1474546,
+  "completion_tokens": 15556,
+  "total_tokens": 1490102,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 15547
+  }
+ },
+ "latency_p1": 162.19,
+ "content_p1": "{\"hypotheses\": []}",
+ "hypotheses": [],
+ "latency_p2": 0,
+ "audit": {},
+ "hyp_p": [],
+ "p_regress": 0.02,
+ "primary_text": "{\"hypothesis\": null, \"failing_input\": null, \"wrong_behavior\": null}",
+ "latency_s": 162.19,
+ "ok": true
+}

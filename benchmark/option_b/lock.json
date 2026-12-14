@@ -1,0 +1,10 @@
+{
+ "prompt": "v4",
+ "pack": "source_commits (1.4M cap; commits <= 420K)",
+ "threshold": 0.75,
+ "rule": "locked threshold = smallest p with dev control FPR <= 1/6",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "locked_at": "2026-12-13T16:14:53-0500",
+ "no_answer_rule": "a case whose pass 1 returns no JSON on 2 attempts at max_tokens 64000 is scored no_answer, p=0.02 (not flagged); rule fixed on dev before lock",
+ "note": "Re-created 2026-12-13 ~17:50 ET after the box replacement wiped /var/tmp; prompts_v4.py was rewritten byte-identical (sha256 matches the original lock). Dev v4 raw outputs were lost; dev numbers are from the pre-wipe score."
+}

@@ -1,0 +1,165 @@
+{
+ "repo": "nodejs/undici",
+ "pr": 5811,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1402856,
+ "usage_p1": {
+  "prompt_tokens": 1473104,
+  "completion_tokens": 27328,
+  "total_tokens": 1500432,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 26413
+  }
+ },
+ "latency_p1": 402.14,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"Legacy (v1) handlers now receive HTTP/2 header/trailer metadata as plain objects where HTTP/1.1 gave them raw Buffer arrays, so headers are silently dropped or parsing throws.\",\"failing_input\":\"setGlobalDispatcher(new Agent({ connect: { rejectUnauthorized: false } })); await globalThis.fetch('https://localhost:<h2-port>/redirect') where the h2 server replies 302 with Location: /target\",\"wrong_behavior\":\"Legacy onHeaders is called with a plain object as rawHeaders (rawHeaders.length is undefined), so it iterates zero headers: response.headers is empty and Location is lost, returning the 302 instead of following it. A handler that indexes rawHeaders throws a TypeError instead. onComplete similarly receives an h2 trailers object instead of a raw array.\",\"trigger_path\":[{\"path\":\"lib/dispatcher/dispatcher1-wrapper.js\",\"symbol\":\"Dispatcher1Wrapper.dispatch\",\"line\":95},{\"path\":\"lib/dispatcher/dispatcher1-wrapper.js\",\"symbol\":\"LegacyHandlerWrapper.onResponseStart\",\"line\":25},{\"path\":\"lib/dispatcher/dispatcher1-wrapper.js\",\"symbol\":\"LegacyHandlerWrapper.onResponseStart (onHeaders call)\",\"line\":27},{\"path\":\"lib/dispatcher/dispatcher1-wrapper.js\",\"symbol\":\"LegacyHandlerWrapper.onResponseEnd\",\"line\":38}],\"default_path\":true,\"default_path_why\":\"Any ordinary https request through the v1 global dispatcher to a peer that selects h2 hits this; Node.js global fetch uses that dispatcher (see test/node-test/global-dispatcher-version.js), and ALPN selects h2 for h2-capable servers.\",\"covering_tests\":[{\"path\":\"test/node-test/global-dispatcher-version.js\",\"test\":\"setGlobalDispatcher lets Node.js global fetch reach an HTTP/2-only server\"}],\"contract_change\":true},{\"rank\":2,\"hypothesis\":\"The HTTP/1.1 compatibility override is scoped only to opts.upgrade, so CONNECT requests (which client-h2 handles through the same upgrade-stream path) now negotiate HTTP/2 for legacy consumers.\",\"failing_input\":\"undici.connect('https://localhost:<h2-port>/') through the v1 global dispatcher, or a proxy CONNECT issued to a peer whose ALPN selects h2\",\"wrong_behavior\":\"CONNECT is sent as an HTTP/2 CONNECT stream; the v1 handler's onUpgrade/onRequestUpgrade receives an Http2Stream and an h2 headers object rather than a net.Socket with raw headers. If the peer does not implement CONNECT the tunnel fails, and a legacy tunnel consumer that calls net.Socket-only methods (e.g. setNoDelay/address) throws, where HTTP/1.1 CONNECT worked.\",\"trigger_path\":[{\"path\":\"lib/dispatcher/dispatcher1-wrapper.js\",\"symbol\":\"Dispatcher1Wrapper.dispatch\",\"line\":95},{\"path\":\"lib/api/api-connect.js\",\"symbol\":\"connect\",\"line\":101},{\"path\":\"lib/dispatcher/client-h2.js\",\"symbol\":\"writeH2 (CONNECT branch)\",\"line\":560}],\"default_path\":false,\"default_path_why\":\"Needs a CONNECT/connect() tunnel through the legacy global dispatcher; ordinary fetch traffic does not use CONNECT.\",\"covering_tests\":[],\"contract_change\":true},{\"rank\":3,\"hypothesis\":\"Legacy responses over HTTP/2 lose the HTTP/1.1 reason phrase because client-h2 always supplies an empty statusMessage.\",\"failing_input\":\"globalThis.fetch('https://localhost:<h2-port>/') through the v1 global dispatcher, then read response.statusText\",\"wrong_behavior\":\"response.statusText is '' instead of 'OK' (or the peer's reason phrase), because onResponseStart is invoked with an empty statusText on the h2 path while the h1 parser passes the parsed status text.\",\"trigger_path\":[{\"path\":\"lib/dispatcher/dispatcher1-wrapper.js\",\"symbol\":\"LegacyHandlerWrapper.onResponseStart\",\"line\":27},{\"path\":\"lib/dispatcher/client-h2.js\",\"symbol\":\"onResponse\",\"line\":750}],\"default_path\":true,\"default_path_why\":\"Every legacy fetch that negotiates h2 goes through onResponse, which passes '' as the status message.\",\"covering_tests\":[],\"contract_change\":true}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Legacy (v1) handlers now receive HTTP/2 header/trailer metadata as plain objects where HTTP/1.1 gave them raw Buffer arrays, so headers are silently dropped or parsing throws.",
+   "failing_input": "setGlobalDispatcher(new Agent({ connect: { rejectUnauthorized: false } })); await globalThis.fetch('https://localhost:<h2-port>/redirect') where the h2 server replies 302 with Location: /target",
+   "wrong_behavior": "Legacy onHeaders is called with a plain object as rawHeaders (rawHeaders.length is undefined), so it iterates zero headers: response.headers is empty and Location is lost, returning the 302 instead of following it. A handler that indexes rawHeaders throws a TypeError instead. onComplete similarly receives an h2 trailers object instead of a raw array.",
+   "trigger_path": [
+    {
+     "path": "lib/dispatcher/dispatcher1-wrapper.js",
+     "symbol": "Dispatcher1Wrapper.dispatch",
+     "line": 95
+    },
+    {
+     "path": "lib/dispatcher/dispatcher1-wrapper.js",
+     "symbol": "LegacyHandlerWrapper.onResponseStart",
+     "line": 25
+    },
+    {
+     "path": "lib/dispatcher/dispatcher1-wrapper.js",
+     "symbol": "LegacyHandlerWrapper.onResponseStart (onHeaders call)",
+     "line": 27
+    },
+    {
+     "path": "lib/dispatcher/dispatcher1-wrapper.js",
+     "symbol": "LegacyHandlerWrapper.onResponseEnd",
+     "line": 38
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Any ordinary https request through the v1 global dispatcher to a peer that selects h2 hits this; Node.js global fetch uses that dispatcher (see test/node-test/global-dispatcher-version.js), and ALPN selects h2 for h2-capable servers.",
+   "covering_tests": [
+    {
+     "path": "test/node-test/global-dispatcher-version.js",
+     "test": "setGlobalDispatcher lets Node.js global fetch reach an HTTP/2-only server"
+    }
+   ],
+   "contract_change": true
+  },
+  {
+   "rank": 2,
+   "hypothesis": "The HTTP/1.1 compatibility override is scoped only to opts.upgrade, so CONNECT requests (which client-h2 handles through the same upgrade-stream path) now negotiate HTTP/2 for legacy consumers.",
+   "failing_input": "undici.connect('https://localhost:<h2-port>/') through the v1 global dispatcher, or a proxy CONNECT issued to a peer whose ALPN selects h2",
+   "wrong_behavior": "CONNECT is sent as an HTTP/2 CONNECT stream; the v1 handler's onUpgrade/onRequestUpgrade receives an Http2Stream and an h2 headers object rather than a net.Socket with raw headers. If the peer does not implement CONNECT the tunnel fails, and a legacy tunnel consumer that calls net.Socket-only methods (e.g. setNoDelay/address) throws, where HTTP/1.1 CONNECT worked.",
+   "trigger_path": [
+    {
+     "path": "lib/dispatcher/dispatcher1-wrapper.js",
+     "symbol": "Dispatcher1Wrapper.dispatch",
+     "line": 95
+    },
+    {
+     "path": "lib/api/api-connect.js",
+     "symbol": "connect",
+     "line": 101
+    },
+    {
+     "path": "lib/dispatcher/client-h2.js",
+     "symbol": "writeH2 (CONNECT branch)",
+     "line": 560
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Needs a CONNECT/connect() tunnel through the legacy global dispatcher; ordinary fetch traffic does not use CONNECT.",
+   "covering_tests": [],
+   "contract_change": true
+  },
+  {
+   "rank": 3,
+   "hypothesis": "Legacy responses over HTTP/2 lose the HTTP/1.1 reason phrase because client-h2 always supplies an empty statusMessage.",
+   "failing_input": "globalThis.fetch('https://localhost:<h2-port>/') through the v1 global dispatcher, then read response.statusText",
+   "wrong_behavior": "response.statusText is '' instead of 'OK' (or the peer's reason phrase), because onResponseStart is invoked with an empty statusText on the h2 path while the h1 parser passes the parsed status text.",
+   "trigger_path": [
+    {
+     "path": "lib/dispatcher/dispatcher1-wrapper.js",
+     "symbol": "LegacyHandlerWrapper.onResponseStart",
+     "line": 27
+    },
+    {
+     "path": "lib/dispatcher/client-h2.js",
+     "symbol": "onResponse",
+     "line": 750
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Every legacy fetch that negotiates h2 goes through onResponse, which passes '' as the status message.",
+   "covering_tests": [],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 3740,
+  "completion_tokens": 5270,
+  "total_tokens": 9010,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4972
+  }
+ },
+ "latency_p2": 54.53,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":true,\"note\":\"Concrete h2 redirect input; the path is traced through Dispatcher1Wrapper.dispatch into LegacyHandlerWrapper.onResponseStart/onResponseEnd. Ordinary fetch through the v1 global dispatcher reaches it, but the cited h2-only test only checks a 200 body and never verifies header preservation, so the redirect/header-format failure is untested. Passing h2 header metadata to legacy handlers is a contract change.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":true,\"note\":\"Concrete CONNECT input and a traced path through api-connect.js and client-h2's CONNECT handling. However, CONNECT tunnels through the legacy dispatcher are not default or common usage, and there are no covering tests. Changing CONNECT from HTTP/1.1 to HTTP/2 for legacy consumers is a contract change.\"},{\"rank\":3,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":true,\"note\":\"Concrete statusText input; traced from LegacyHandlerWrapper.onResponseStart to client-h2 onResponse. Every legacy fetch that negotiates h2 hits this path, and no test covers the reason phrase. The resulting empty statusText is a user-visible output change.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Concrete h2 redirect input; the path is traced through Dispatcher1Wrapper.dispatch into LegacyHandlerWrapper.onResponseStart/onResponseEnd. Ordinary fetch through the v1 global dispatcher reaches it, but the cited h2-only test only checks a 200 body and never verifies header preservation, so the redirect/header-format failure is untested. Passing h2 header metadata to legacy handlers is a contract change."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": true,
+   "note": "Concrete CONNECT input and a traced path through api-connect.js and client-h2's CONNECT handling. However, CONNECT tunnels through the legacy dispatcher are not default or common usage, and there are no covering tests. Changing CONNECT from HTTP/1.1 to HTTP/2 for legacy consumers is a contract change."
+  },
+  "3": {
+   "rank": 3,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Concrete statusText input; traced from LegacyHandlerWrapper.onResponseStart to client-h2 onResponse. Every legacy fetch that negotiates h2 hits this path, and no test covers the reason phrase. The resulting empty statusText is a user-visible output change."
+  }
+ },
+ "hyp_p": [
+  0.9,
+  0.65,
+  0.9
+ ],
+ "p_regress": 0.9,
+ "primary_text": "{\"hypothesis\": \"Legacy (v1) handlers now receive HTTP/2 header/trailer metadata as plain objects where HTTP/1.1 gave them raw Buffer arrays, so headers are silently dropped or parsing throws.\", \"failing_input\": \"setGlobalDispatcher(new Agent({ connect: { rejectUnauthorized: false } })); await globalThis.fetch('https://localhost:<h2-port>/redirect') where the h2 server replies 302 with Location: /target\", \"wrong_behavior\": \"Legacy onHeaders is called with a plain object as rawHeaders (rawHeaders.length is undefined), so it iterates zero headers: response.headers is empty and Location is lost, returning the 302 instead of following it. A handler that indexes rawHeaders throws a TypeError instead. onComplete similarly receives an h2 trailers object instead of a raw array.\"}",
+ "latency_s": 456.67,
+ "mechanism_match": 0.95,
+ "judge_raw": "{\"match_probability\": 0.95, \"reason\": \"Same mechanism: HTTP/2 via Dispatcher1Wrapper delivers object-form headers/trailers to legacy v1 callbacks instead of raw arrays, causing dropped headers and lost redirect following in fetch.\"}",
+ "mechanism_match_any": 0.93,
+ "ok": true
+}

@@ -1,0 +1,134 @@
+{
+ "repo": "axios/axios",
+ "pr": 7520,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 425830,
+ "usage_p1": {
+  "prompt_tokens": 441605,
+  "completion_tokens": 17135,
+  "total_tokens": 458740,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 16327
+  }
+ },
+ "latency_p1": 170.79,
+ "content_p1": "{\"hypotheses\": [{\"rank\": 1, \"hypothesis\": \"Wrapping Method in `& {}` keeps it as an intersection type instead of a plain string-literal union, so `Lowercase<Key>` inside the `MethodsHeaders` mapped type can no longer resolve to the per-method keys. The mapped part degrades (keys dropped or turned into a `[x: string]: AxiosHeaders` index signature), which either silently loses the typed `get`/`post`/... header slots or makes ordinary header objects fail to type-check against the `RawAxiosRequestHeaders & MethodsHeaders` intersection.\", \"failing_input\": \"axios.get('/user', { headers: { 'X-FOO': 'bar' } })  // or: const cfg: AxiosRequestConfig = { headers: { get: { Accept: 'application/json' } } }\", \"wrong_behavior\": \"Type error on a valid header object (string value not assignable to AxiosHeaders via the new index signature) or loss of the `get`/`post`/... keys in MethodsHeaders so they are only covered by the loose RawAxiosHeaders index signature\", \"trigger_path\": [{\"path\": \"index.d.ts\", \"symbol\": \"Method\", \"line\": 277}, {\"path\": \"index.d.ts\", \"symbol\": \"MethodsHeaders\", \"line\": 12}, {\"path\": \"index.d.cts\", \"symbol\": \"Method\", \"line\": 350}, {\"path\": \"index.d.cts\", \"symbol\": \"MethodsHeaders\", \"line\": 5}], \"default_path\": true, \"default_path_why\": \"MethodsHeaders is part of every AxiosRequestConfig.headers type, so any request config that sets headers goes through this mapped type.\", \"covering_tests\": [{\"path\": \"tests/module/cjs/tests/helpers/cjs-typing.ts\", \"test\": \"compiles `const config: axios.AxiosRequestConfig = { ... headers: { 'X-FOO': 'bar' } }`\"}, {\"path\": \"tests/module/esm/tests/helpers/esm-index.ts\", \"test\": \"compiles `axios.get('/user', { headers: { foo: 1 } })` and `headers: new AxiosHeaders(...)`\"}], \"contract_change\": true}, {\"rank\": 2, \"hypothesis\": \"The helper types `UppercaseMethod` and `UppercaseResponseEncoding` are declared inside `declare namespace axios` in index.d.cts, so they become part of the public CommonJS type surface (`axios.UppercaseMethod`), while the same helpers are top-level, non-exported in index.d.ts. The ESM and CJS declaration files that are supposed to describe the same API now diverge.\", \"failing_input\": \"import axios = require('axios'); type M = axios.UppercaseMethod; // compiles in CJS\\nimport type { UppercaseMethod } from 'axios'; // errors in ESM (not exported)\", \"wrong_behavior\": \"CJS consumers can reference a type that ESM consumers cannot, so code that type-checks under one module resolution fails under the other\", \"trigger_path\": [{\"path\": \"index.d.cts\", \"symbol\": \"UppercaseMethod\", \"line\": 349}, {\"path\": \"index.d.cts\", \"symbol\": \"UppercaseResponseEncoding\", \"line\": 355}, {\"path\": \"index.d.ts\", \"symbol\": \"UppercaseMethod\", \"line\": 275}], \"default_path\": false, \"default_path_why\": \"Only reached by consumers who explicitly reference the leaked helper type from the CJS typings; normal usage of axios never names it.\", \"covering_tests\": [], \"contract_change\": false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Wrapping Method in `& {}` keeps it as an intersection type instead of a plain string-literal union, so `Lowercase<Key>` inside the `MethodsHeaders` mapped type can no longer resolve to the per-method keys. The mapped part degrades (keys dropped or turned into a `[x: string]: AxiosHeaders` index signature), which either silently loses the typed `get`/`post`/... header slots or makes ordinary header objects fail to type-check against the `RawAxiosRequestHeaders & MethodsHeaders` intersection.",
+   "failing_input": "axios.get('/user', { headers: { 'X-FOO': 'bar' } })  // or: const cfg: AxiosRequestConfig = { headers: { get: { Accept: 'application/json' } } }",
+   "wrong_behavior": "Type error on a valid header object (string value not assignable to AxiosHeaders via the new index signature) or loss of the `get`/`post`/... keys in MethodsHeaders so they are only covered by the loose RawAxiosHeaders index signature",
+   "trigger_path": [
+    {
+     "path": "index.d.ts",
+     "symbol": "Method",
+     "line": 277
+    },
+    {
+     "path": "index.d.ts",
+     "symbol": "MethodsHeaders",
+     "line": 12
+    },
+    {
+     "path": "index.d.cts",
+     "symbol": "Method",
+     "line": 350
+    },
+    {
+     "path": "index.d.cts",
+     "symbol": "MethodsHeaders",
+     "line": 5
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "MethodsHeaders is part of every AxiosRequestConfig.headers type, so any request config that sets headers goes through this mapped type.",
+   "covering_tests": [
+    {
+     "path": "tests/module/cjs/tests/helpers/cjs-typing.ts",
+     "test": "compiles `const config: axios.AxiosRequestConfig = { ... headers: { 'X-FOO': 'bar' } }`"
+    },
+    {
+     "path": "tests/module/esm/tests/helpers/esm-index.ts",
+     "test": "compiles `axios.get('/user', { headers: { foo: 1 } })` and `headers: new AxiosHeaders(...)`"
+    }
+   ],
+   "contract_change": true
+  },
+  {
+   "rank": 2,
+   "hypothesis": "The helper types `UppercaseMethod` and `UppercaseResponseEncoding` are declared inside `declare namespace axios` in index.d.cts, so they become part of the public CommonJS type surface (`axios.UppercaseMethod`), while the same helpers are top-level, non-exported in index.d.ts. The ESM and CJS declaration files that are supposed to describe the same API now diverge.",
+   "failing_input": "import axios = require('axios'); type M = axios.UppercaseMethod; // compiles in CJS\nimport type { UppercaseMethod } from 'axios'; // errors in ESM (not exported)",
+   "wrong_behavior": "CJS consumers can reference a type that ESM consumers cannot, so code that type-checks under one module resolution fails under the other",
+   "trigger_path": [
+    {
+     "path": "index.d.cts",
+     "symbol": "UppercaseMethod",
+     "line": 349
+    },
+    {
+     "path": "index.d.cts",
+     "symbol": "UppercaseResponseEncoding",
+     "line": 355
+    },
+    {
+     "path": "index.d.ts",
+     "symbol": "UppercaseMethod",
+     "line": 275
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Only reached by consumers who explicitly reference the leaked helper type from the CJS typings; normal usage of axios never names it.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 2700,
+  "completion_tokens": 7192,
+  "total_tokens": 9892,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6909
+  }
+ },
+ "latency_p2": 156.34,
+ "content_p2": "{\"audit\": [{\"rank\": 1, \"A\": true, \"B\": true, \"C\": true, \"D\": false, \"E\": false, \"note\": \"Concrete call given; the chain Method -> MethodsHeaders cites the existing mapped type outside the diff, and headers typing is default-path. But the listed type tests already compile header objects (esm-index.ts: headers: { foo: 1 }, cjs-typing.ts: headers: { 'X-FOO': 'bar' }), which would fail if MethodsHeaders degraded to an AxiosHeaders index signature, so the path is covered. Also, an intersection with {} normalizes to the literal union, so no public contract change is demonstrated.\"}, {\"rank\": 2, \"A\": true, \"B\": false, \"C\": false, \"D\": true, \"E\": false, \"note\": \"Concrete import snippets are given, but every cited location (index.d.cts UppercaseMethod/UppercaseResponseEncoding, index.d.ts UppercaseMethod) is a line added by this diff, with no existing outside-diff symbol connecting it to a failure. The path is explicitly non-default (only consumers naming the leaked helper) and there are no covering tests. It is an additive helper name, not a change to an existing contract.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": false,
+   "E": false,
+   "note": "Concrete call given; the chain Method -> MethodsHeaders cites the existing mapped type outside the diff, and headers typing is default-path. But the listed type tests already compile header objects (esm-index.ts: headers: { foo: 1 }, cjs-typing.ts: headers: { 'X-FOO': 'bar' }), which would fail if MethodsHeaders degraded to an AxiosHeaders index signature, so the path is covered. Also, an intersection with {} normalizes to the literal union, so no public contract change is demonstrated."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": false,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "Concrete import snippets are given, but every cited location (index.d.cts UppercaseMethod/UppercaseResponseEncoding, index.d.ts UppercaseMethod) is a line added by this diff, with no existing outside-diff symbol connecting it to a failure. The path is explicitly non-default (only consumers naming the leaked helper) and there are no covering tests. It is an additive helper name, not a change to an existing contract."
+  }
+ },
+ "hyp_p": [
+  0.55,
+  0.1
+ ],
+ "p_regress": 0.55,
+ "primary_text": "{\"hypothesis\": \"Wrapping Method in `& {}` keeps it as an intersection type instead of a plain string-literal union, so `Lowercase<Key>` inside the `MethodsHeaders` mapped type can no longer resolve to the per-method keys. The mapped part degrades (keys dropped or turned into a `[x: string]: AxiosHeaders` index signature), which either silently loses the typed `get`/`post`/... header slots or makes ordinary header objects fail to type-check against the `RawAxiosRequestHeaders & MethodsHeaders` intersection.\", \"failing_input\": \"axios.get('/user', { headers: { 'X-FOO': 'bar' } })  // or: const cfg: AxiosRequestConfig = { headers: { get: { Accept: 'application/json' } } }\", \"wrong_behavior\": \"Type error on a valid header object (string value not assignable to AxiosHeaders via the new index signature) or loss of the `get`/`post`/... keys in MethodsHeaders so they are only covered by the loose RawAxiosHeaders index signature\"}",
+ "latency_s": 327.13,
+ "ok": true
+}

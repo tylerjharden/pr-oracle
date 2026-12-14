@@ -1,0 +1,145 @@
+{
+ "repo": "pypa/pip",
+ "pr": 13725,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1200487,
+ "usage_p1": {
+  "prompt_tokens": 1267469,
+  "completion_tokens": 34706,
+  "total_tokens": 1302175,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 33779
+  }
+ },
+ "latency_p1": 505.16,
+ "content_p1": "{\"hypotheses\": [{\"rank\": 1, \"hypothesis\": \"Adding the whole adjacent __pycache__ directory (instead of one .pyc) makes uninstall delete bytecode that belongs to other distributions sharing that directory, e.g. site-packages/__pycache__ for every top-level single-module dist or __editable__ finder module.\", \"failing_input\": \"pip uninstall -y six   (six.py lives at site-packages/six.py and site-packages/__pycache__ also holds .pyc files of other top-level modules / editable finder modules)\", \"wrong_behavior\": \"StashedUninstallPathSet moves and then deletes the entire shared site-packages/__pycache__, so unrelated distributions lose their cached bytecode (and packages installed as bytecode only become unimportable), instead of only the uninstalled distribution's bytecode being removed.\", \"trigger_path\": [{\"path\": \"src/pip/_internal/req/req_uninstall.py\", \"symbol\": \"UninstallPathSet.add\", \"line\": 345}, {\"path\": \"src/pip/_internal/req/req_uninstall.py\", \"symbol\": \"UninstallPathSet.remove\", \"line\": 377}], \"default_path\": true, \"default_path_why\": \"Every uninstall of a distribution that installs a top-level .py into site-packages (single-module dists like six, editable __editable__*_finder.py modules, namespace package __init__.py) adds the shared site-packages/__pycache__; no special flag or platform is needed.\", \"covering_tests\": [{\"path\": \"tests/unit/test_req_uninstall.py\", \"test\": \"TestUninstallPathSet.test_add_py_removes_adjacent_pycache\"}], \"contract_change\": true}, {\"rank\": 2, \"hypothesis\": \"Stashing the __pycache__ directory with AdjacentTempDirectory creates the stash *inside* the package directory, so renames()'s os.removedirs() always fails and the emptied package directory is left behind after uninstall.\", \"failing_input\": \"pip install ./pkg && python -O -c 'import pkg' && pip uninstall -y pkg\", \"wrong_behavior\": \"After a successful uninstall, site-packages/pkg/ still exists as an empty directory; previously the individual .pyc stash lived in the system temp dir and os.removedirs() deleted the emptied package directory.\", \"trigger_path\": [{\"path\": \"src/pip/_internal/req/req_uninstall.py\", \"symbol\": \"UninstallPathSet.add\", \"line\": 345}, {\"path\": \"src/pip/_internal/req/req_uninstall.py\", \"symbol\": \"UninstallPathSet.remove\", \"line\": 377}], \"default_path\": false, \"default_path_why\": \"It only happens when __pycache__ contains a .pyc that is not listed in RECORD (e.g. produced by a -O run or a different interpreter version), which is exactly the remnant case this PR targets; with only RECORD-listed .pyc compress_for_rename collapses to a wildcard for the package directory and the directory is moved wholesale.\", \"covering_tests\": [], \"contract_change\": false}, {\"rank\": 3, \"hypothesis\": \"Hardcoding os.path.join(dirname(path), '__pycache__') drops the sys.pycache_prefix support that importlib.util.cache_from_source provided, so bytecode stored outside the source tree is never removed.\", \"failing_input\": \"PYTHONPYCACHEPREFIX=/tmp/pyc python -m pip uninstall -y simplewheel\", \"wrong_behavior\": \"The .pyc file written under /tmp/pyc/... is left orphaned after uninstall, whereas the old self.add(cache_from_source(path)) resolved to that path and removed it.\", \"trigger_path\": [{\"path\": \"src/pip/_internal/req/req_uninstall.py\", \"symbol\": \"UninstallPathSet.add\", \"line\": 345}], \"default_path\": false, \"default_path_why\": \"Requires PYTHONPYCACHEPREFIX (or sys.pycache_prefix) to be set, which is not the default configuration.\", \"covering_tests\": [], \"contract_change\": false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Adding the whole adjacent __pycache__ directory (instead of one .pyc) makes uninstall delete bytecode that belongs to other distributions sharing that directory, e.g. site-packages/__pycache__ for every top-level single-module dist or __editable__ finder module.",
+   "failing_input": "pip uninstall -y six   (six.py lives at site-packages/six.py and site-packages/__pycache__ also holds .pyc files of other top-level modules / editable finder modules)",
+   "wrong_behavior": "StashedUninstallPathSet moves and then deletes the entire shared site-packages/__pycache__, so unrelated distributions lose their cached bytecode (and packages installed as bytecode only become unimportable), instead of only the uninstalled distribution's bytecode being removed.",
+   "trigger_path": [
+    {
+     "path": "src/pip/_internal/req/req_uninstall.py",
+     "symbol": "UninstallPathSet.add",
+     "line": 345
+    },
+    {
+     "path": "src/pip/_internal/req/req_uninstall.py",
+     "symbol": "UninstallPathSet.remove",
+     "line": 377
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Every uninstall of a distribution that installs a top-level .py into site-packages (single-module dists like six, editable __editable__*_finder.py modules, namespace package __init__.py) adds the shared site-packages/__pycache__; no special flag or platform is needed.",
+   "covering_tests": [
+    {
+     "path": "tests/unit/test_req_uninstall.py",
+     "test": "TestUninstallPathSet.test_add_py_removes_adjacent_pycache"
+    }
+   ],
+   "contract_change": true
+  },
+  {
+   "rank": 2,
+   "hypothesis": "Stashing the __pycache__ directory with AdjacentTempDirectory creates the stash *inside* the package directory, so renames()'s os.removedirs() always fails and the emptied package directory is left behind after uninstall.",
+   "failing_input": "pip install ./pkg && python -O -c 'import pkg' && pip uninstall -y pkg",
+   "wrong_behavior": "After a successful uninstall, site-packages/pkg/ still exists as an empty directory; previously the individual .pyc stash lived in the system temp dir and os.removedirs() deleted the emptied package directory.",
+   "trigger_path": [
+    {
+     "path": "src/pip/_internal/req/req_uninstall.py",
+     "symbol": "UninstallPathSet.add",
+     "line": 345
+    },
+    {
+     "path": "src/pip/_internal/req/req_uninstall.py",
+     "symbol": "UninstallPathSet.remove",
+     "line": 377
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "It only happens when __pycache__ contains a .pyc that is not listed in RECORD (e.g. produced by a -O run or a different interpreter version), which is exactly the remnant case this PR targets; with only RECORD-listed .pyc compress_for_rename collapses to a wildcard for the package directory and the directory is moved wholesale.",
+   "covering_tests": [],
+   "contract_change": false
+  },
+  {
+   "rank": 3,
+   "hypothesis": "Hardcoding os.path.join(dirname(path), '__pycache__') drops the sys.pycache_prefix support that importlib.util.cache_from_source provided, so bytecode stored outside the source tree is never removed.",
+   "failing_input": "PYTHONPYCACHEPREFIX=/tmp/pyc python -m pip uninstall -y simplewheel",
+   "wrong_behavior": "The .pyc file written under /tmp/pyc/... is left orphaned after uninstall, whereas the old self.add(cache_from_source(path)) resolved to that path and removed it.",
+   "trigger_path": [
+    {
+     "path": "src/pip/_internal/req/req_uninstall.py",
+     "symbol": "UninstallPathSet.add",
+     "line": 345
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires PYTHONPYCACHEPREFIX (or sys.pycache_prefix) to be set, which is not the default configuration.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 2676,
+  "completion_tokens": 8079,
+  "total_tokens": 10755,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7753
+  }
+ },
+ "latency_p2": 80.98,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":true,\"note\":\"Concrete: uninstalling a top-level single-module dist like six adds the shared site-packages/__pycache__. remove (line 377, outside diff) stashes/deletes the whole dir, so other dists' bytecode is lost. Default path: any such uninstall. The new test only uses a package-local mypkg/__pycache__, so it does not cover sharing. Uninstall behavior for existing users is altered.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"The mechanism (AdjacentTempDirectory stash placed inside the package dir, defeating removedirs) is plausible and references remove at line 377 outside the diff, but the scenario is not the default path; it requires remnant non-RECORD .pyc files. No tests cover it. Leaving an empty dir behind is not a contract change.\"},{\"rank\":3,\"A\":true,\"B\":false,\"C\":false,\"D\":true,\"E\":false,\"note\":\"PYTHONPYCACHEPREFIX is a specific configuration, but the only trigger_path entry is add at line 345, which is inside the diff, so no outside-diff file/symbol/line is cited. It is not the default configuration, and no tests cover it. Dropping pycache-prefix support is a regression, not a public contract change.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Concrete: uninstalling a top-level single-module dist like six adds the shared site-packages/__pycache__. remove (line 377, outside diff) stashes/deletes the whole dir, so other dists' bytecode is lost. Default path: any such uninstall. The new test only uses a package-local mypkg/__pycache__, so it does not cover sharing. Uninstall behavior for existing users is altered."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "The mechanism (AdjacentTempDirectory stash placed inside the package dir, defeating removedirs) is plausible and references remove at line 377 outside the diff, but the scenario is not the default path; it requires remnant non-RECORD .pyc files. No tests cover it. Leaving an empty dir behind is not a contract change."
+  },
+  "3": {
+   "rank": 3,
+   "A": true,
+   "B": false,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "PYTHONPYCACHEPREFIX is a specific configuration, but the only trigger_path entry is add at line 345, which is inside the diff, so no outside-diff file/symbol/line is cited. It is not the default configuration, and no tests cover it. Dropping pycache-prefix support is a regression, not a public contract change."
+  }
+ },
+ "hyp_p": [
+  0.9,
+  0.5,
+  0.1
+ ],
+ "p_regress": 0.9,
+ "primary_text": "{\"hypothesis\": \"Adding the whole adjacent __pycache__ directory (instead of one .pyc) makes uninstall delete bytecode that belongs to other distributions sharing that directory, e.g. site-packages/__pycache__ for every top-level single-module dist or __editable__ finder module.\", \"failing_input\": \"pip uninstall -y six   (six.py lives at site-packages/six.py and site-packages/__pycache__ also holds .pyc files of other top-level modules / editable finder modules)\", \"wrong_behavior\": \"StashedUninstallPathSet moves and then deletes the entire shared site-packages/__pycache__, so unrelated distributions lose their cached bytecode (and packages installed as bytecode only become unimportable), instead of only the uninstalled distribution's bytecode being removed.\"}",
+ "latency_s": 586.14,
+ "mechanism_match": 0.72,
+ "judge_raw": "{\"match_probability\": 0.72, \"reason\": \"Both concern uninstall deleting __pycache__ bytecode it does not exclusively own, which broke downstream tooling; the prediction is a more specific elaboration (shared site-packages/__pycache__ clobbering other distributions), consistent with the recorded revert reason rather than an unrelated bug.\"}",
+ "mechanism_match_any": 0.55,
+ "ok": true
+}

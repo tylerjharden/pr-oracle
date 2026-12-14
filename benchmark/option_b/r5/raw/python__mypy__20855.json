@@ -1,0 +1,142 @@
+{
+ "repo": "python/mypy",
+ "pr": 20855,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1402072,
+ "usage_p1": {
+  "prompt_tokens": 1483997,
+  "completion_tokens": 27190,
+  "total_tokens": 1511187,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 26180
+  }
+ },
+ "latency_p1": 369.49,
+ "content_p1": "{\"hypotheses\": [{\"rank\": 1, \"hypothesis\": \"defined_in_superclass() only counts a superclass attribute as existing if it is a Var with has_explicit_value. Annotation-only class attributes (the normal form in .pyi stubs, e.g. `x: int`) have has_explicit_value=False, so a subclass that shadows them with an explicitly annotated self attribute gets `C.x` rejected even though the superclass defines x at runtime (and `Base.x` itself type checks fine).\", \"failing_input\": \"# lib.pyi\\nclass Base:\\n    x: int\\n\\n# main.py\\nfrom lib import Base\\n\\nclass Sub(Base):\\n    def __init__(self) -> None:\\n        self.x: int = 1\\n\\nSub.x\\n\", \"wrong_behavior\": \"error: Cannot access instance-only attribute \\\"x\\\" on class object -- although Base.x exists per the stub and Base.x is accepted by mypy; the explicit `self.x: int` in Sub creates an implicit Var which shadows the inherited explicit declaration for this check.\", \"trigger_path\": [{\"path\": \"mypy/checkmember.py\", \"symbol\": \"analyze_class_attribute_access\", \"line\": 1199}, {\"path\": \"mypy/checkmember.py\", \"symbol\": \"defined_in_superclass\", \"line\": 1586}], \"default_path\": true, \"default_path_why\": \"No flags needed: an annotation-only attribute in a stub superclass plus an explicitly annotated self attribute in a subclass is ordinary code; class access Sub.x is the normal way to reach the check.\", \"covering_tests\": [], \"contract_change\": true}, {\"rank\": 2, \"hypothesis\": \"defined_in_superclass() ignores superclass members that are not Vars (methods, properties, nested classes, type aliases, modules). If a subclass's explicit `self.x: T` shadows such a member, C.x is flagged even though at runtime C.x resolves to that class-level object and is a valid access.\", \"failing_input\": \"class Base:\\n    @property\\n    def x(self) -> int: return 1\\n    @x.setter\\n    def x(self, value: int) -> None: ...\\n\\nclass Sub(Base):\\n    def __init__(self) -> None:\\n        self.x: int = 2\\n\\nSub.x\\n\", \"wrong_behavior\": \"error: Cannot access instance-only attribute \\\"x\\\" on class object -- but Base.x is a valid class-level property and the assignment goes through the setter; the inherited class attribute is a Decorator node, not a Var, so defined_in_superclass() returns False.\", \"trigger_path\": [{\"path\": \"mypy/checkmember.py\", \"symbol\": \"analyze_class_attribute_access\", \"line\": 1199}, {\"path\": \"mypy/checkmember.py\", \"symbol\": \"defined_in_superclass\", \"line\": 1586}], \"default_path\": true, \"default_path_why\": \"No flags needed: property/classmethod/nested-class names are common, and the explicit self annotation is the only extra requirement to create the shadowing implicit Var.\", \"covering_tests\": [], \"contract_change\": true}, {\"rank\": 3, \"hypothesis\": \"Classes whose base is Any (unfollowed import / --ignore-missing-imports) are normally treated leniently, but a known implicit instance attribute now errors on class access even when the Any base could define it at runtime; `C.unknown` is still allowed as Any, so the treatment is inconsistent.\", \"failing_input\": \"from missing_module import Base  # type: Any\\n\\nclass Sub(Base):\\n    def __init__(self) -> None:\\n        self.x = 1\\n\\nSub.x\\n\", \"wrong_behavior\": \"error: Cannot access instance-only attribute \\\"x\\\" on class object -- while Sub.anything_unknown is accepted as Any because of fallback_to_any; the implicit x is found before the fallback_to_any handling, so the new check fires.\", \"trigger_path\": [{\"path\": \"mypy/checkmember.py\", \"symbol\": \"analyze_class_attribute_access\", \"line\": 1199}, {\"path\": \"mypy/checkmember.py\", \"symbol\": \"defined_in_superclass\", \"line\": 1586}], \"default_path\": true, \"default_path_why\": \"Happens with --ignore-missing-imports or untyped third-party bases, which are common; the base's runtime members are unknown so mypy usually stays silent.\", \"covering_tests\": [], \"contract_change\": true}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "defined_in_superclass() only counts a superclass attribute as existing if it is a Var with has_explicit_value. Annotation-only class attributes (the normal form in .pyi stubs, e.g. `x: int`) have has_explicit_value=False, so a subclass that shadows them with an explicitly annotated self attribute gets `C.x` rejected even though the superclass defines x at runtime (and `Base.x` itself type checks fine).",
+   "failing_input": "# lib.pyi\nclass Base:\n    x: int\n\n# main.py\nfrom lib import Base\n\nclass Sub(Base):\n    def __init__(self) -> None:\n        self.x: int = 1\n\nSub.x\n",
+   "wrong_behavior": "error: Cannot access instance-only attribute \"x\" on class object -- although Base.x exists per the stub and Base.x is accepted by mypy; the explicit `self.x: int` in Sub creates an implicit Var which shadows the inherited explicit declaration for this check.",
+   "trigger_path": [
+    {
+     "path": "mypy/checkmember.py",
+     "symbol": "analyze_class_attribute_access",
+     "line": 1199
+    },
+    {
+     "path": "mypy/checkmember.py",
+     "symbol": "defined_in_superclass",
+     "line": 1586
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "No flags needed: an annotation-only attribute in a stub superclass plus an explicitly annotated self attribute in a subclass is ordinary code; class access Sub.x is the normal way to reach the check.",
+   "covering_tests": [],
+   "contract_change": true
+  },
+  {
+   "rank": 2,
+   "hypothesis": "defined_in_superclass() ignores superclass members that are not Vars (methods, properties, nested classes, type aliases, modules). If a subclass's explicit `self.x: T` shadows such a member, C.x is flagged even though at runtime C.x resolves to that class-level object and is a valid access.",
+   "failing_input": "class Base:\n    @property\n    def x(self) -> int: return 1\n    @x.setter\n    def x(self, value: int) -> None: ...\n\nclass Sub(Base):\n    def __init__(self) -> None:\n        self.x: int = 2\n\nSub.x\n",
+   "wrong_behavior": "error: Cannot access instance-only attribute \"x\" on class object -- but Base.x is a valid class-level property and the assignment goes through the setter; the inherited class attribute is a Decorator node, not a Var, so defined_in_superclass() returns False.",
+   "trigger_path": [
+    {
+     "path": "mypy/checkmember.py",
+     "symbol": "analyze_class_attribute_access",
+     "line": 1199
+    },
+    {
+     "path": "mypy/checkmember.py",
+     "symbol": "defined_in_superclass",
+     "line": 1586
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "No flags needed: property/classmethod/nested-class names are common, and the explicit self annotation is the only extra requirement to create the shadowing implicit Var.",
+   "covering_tests": [],
+   "contract_change": true
+  },
+  {
+   "rank": 3,
+   "hypothesis": "Classes whose base is Any (unfollowed import / --ignore-missing-imports) are normally treated leniently, but a known implicit instance attribute now errors on class access even when the Any base could define it at runtime; `C.unknown` is still allowed as Any, so the treatment is inconsistent.",
+   "failing_input": "from missing_module import Base  # type: Any\n\nclass Sub(Base):\n    def __init__(self) -> None:\n        self.x = 1\n\nSub.x\n",
+   "wrong_behavior": "error: Cannot access instance-only attribute \"x\" on class object -- while Sub.anything_unknown is accepted as Any because of fallback_to_any; the implicit x is found before the fallback_to_any handling, so the new check fires.",
+   "trigger_path": [
+    {
+     "path": "mypy/checkmember.py",
+     "symbol": "analyze_class_attribute_access",
+     "line": 1199
+    },
+    {
+     "path": "mypy/checkmember.py",
+     "symbol": "defined_in_superclass",
+     "line": 1586
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Happens with --ignore-missing-imports or untyped third-party bases, which are common; the base's runtime members are unknown so mypy usually stays silent.",
+   "covering_tests": [],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 3363,
+  "completion_tokens": 4550,
+  "total_tokens": 7913,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4210
+  }
+ },
+ "latency_p2": 59.24,
+ "content_p2": "{\"audit\": [{\"rank\": 1, \"A\": true, \"B\": false, \"C\": true, \"D\": true, \"E\": true, \"note\": \"Concrete stub-plus-subclass input, and the path is reached by default. However, both cited locations (checkmember.py:1199 and the new defined_in_superclass at :1586) are inside the diff, so B is not satisfied. Also, annotation-only class attributes do not exist at runtime, so Sub.x would genuinely fail at runtime; the claimed false positive is questionable, though Base.x being accepted by mypy is an inconsistency.\"}, {\"rank\": 2, \"A\": true, \"B\": false, \"C\": true, \"D\": true, \"E\": true, \"note\": \"Concrete property-shadowing input; defined_in_superclass only accepts Var nodes, so the Decorator for a property is ignored and the new error fires even though Sub.x resolves to the property object at runtime. The path is default and untested. B fails because the cited lines are both in the diff.\"}, {\"rank\": 3, \"A\": true, \"B\": false, \"C\": true, \"D\": true, \"E\": true, \"note\": \"Concrete Any-base input; an implicit instance attribute is found before any fallback_to_any leniency, so the error can fire where the base could define the name at runtime. Default usage (ignore-missing-imports/untyped bases) is plausible and no test covers it. B fails because the cited locations are in the diff.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": false,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Concrete stub-plus-subclass input, and the path is reached by default. However, both cited locations (checkmember.py:1199 and the new defined_in_superclass at :1586) are inside the diff, so B is not satisfied. Also, annotation-only class attributes do not exist at runtime, so Sub.x would genuinely fail at runtime; the claimed false positive is questionable, though Base.x being accepted by mypy is an inconsistency."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": false,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Concrete property-shadowing input; defined_in_superclass only accepts Var nodes, so the Decorator for a property is ignored and the new error fires even though Sub.x resolves to the property object at runtime. The path is default and untested. B fails because the cited lines are both in the diff."
+  },
+  "3": {
+   "rank": 3,
+   "A": true,
+   "B": false,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Concrete Any-base input; an implicit instance attribute is found before any fallback_to_any leniency, so the error can fire where the base could define the name at runtime. Default usage (ignore-missing-imports/untyped bases) is plausible and no test covers it. B fails because the cited locations are in the diff."
+  }
+ },
+ "hyp_p": [
+  0.1,
+  0.1,
+  0.1
+ ],
+ "p_regress": 0.1,
+ "primary_text": "{\"hypothesis\": \"defined_in_superclass() only counts a superclass attribute as existing if it is a Var with has_explicit_value. Annotation-only class attributes (the normal form in .pyi stubs, e.g. `x: int`) have has_explicit_value=False, so a subclass that shadows them with an explicitly annotated self attribute gets `C.x` rejected even though the superclass defines x at runtime (and `Base.x` itself type checks fine).\", \"failing_input\": \"# lib.pyi\\nclass Base:\\n    x: int\\n\\n# main.py\\nfrom lib import Base\\n\\nclass Sub(Base):\\n    def __init__(self) -> None:\\n        self.x: int = 1\\n\\nSub.x\\n\", \"wrong_behavior\": \"error: Cannot access instance-only attribute \\\"x\\\" on class object -- although Base.x exists per the stub and Base.x is accepted by mypy; the explicit `self.x: int` in Sub creates an implicit Var which shadows the inherited explicit declaration for this check.\"}",
+ "latency_s": 428.73,
+ "ok": true
+}

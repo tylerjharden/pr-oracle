@@ -1,0 +1,150 @@
+{
+ "repo": "Kludex/uvicorn",
+ "pr": 2971,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 245903,
+ "usage_p1": {
+  "prompt_tokens": 262498,
+  "completion_tokens": 38305,
+  "total_tokens": 300803,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 37110
+  }
+ },
+ "latency_p1": 341.77,
+ "content_p1": "{\"hypotheses\": [{\"rank\": 1, \"hypothesis\": \"X-Forwarded-Proto duplicates are resolved as 'last field wins', but each proxy appends the scheme of the connection it received, so the last field describes the hop nearest Uvicorn (usually plain http between the proxy and Uvicorn) rather than the scheme the client used.\", \"failing_input\": \"ProxyHeadersMiddleware(app, trusted_hosts='127.0.0.1') with scope headers [(b'x-forwarded-proto', b'http'), (b'x-forwarded-proto', b'https')] and client ('127.0.0.1', 12345)\", \"wrong_behavior\": \"scope['scheme'] is overwritten with 'https' (the last field) although the client-facing hop was http; symmetrically [(https), (http)] reports 'http' for an HTTPS client. 0.48.0 left the scheme at the transport value instead of applying an unrelated hop's value, and the chosen field is not correlated with the client's scheme.\", \"trigger_path\": [{\"path\": \"uvicorn/middleware/proxy_headers.py\", \"symbol\": \"ProxyHeadersMiddleware.__call__\", \"line\": 44}, {\"path\": \"uvicorn/middleware/proxy_headers.py\", \"symbol\": \"ProxyHeadersMiddleware.__call__\", \"line\": 47}], \"default_path\": false, \"default_path_why\": \"Requires a proxy chain that emits X-Forwarded-Proto as more than one header field; proxies that overwrite the header (e.g. nginx proxy_set_header X-Forwarded-Proto $scheme) produce a single field, so this needs an appending chain such as the HAProxy-behind-ALB deployment the PR targets.\", \"covering_tests\": [{\"path\": \"tests/middleware/test_proxy_headers.py\", \"test\": \"test_proxy_headers_duplicate_x_forwarded_proto_uses_last\"}, {\"path\": \"tests/middleware/test_proxy_headers.py\", \"test\": \"test_proxy_headers_haproxy_behind_alb\"}, {\"path\": \"tests/middleware/test_proxy_headers.py\", \"test\": \"test_proxy_headers_websocket_x_forwarded_proto\"}], \"contract_change\": true}, {\"rank\": 2, \"hypothesis\": \"Joining duplicate X-Forwarded-For fields feeds the trust walk values that 0.48.0 never looked at; a non-IP literal appended by the innermost proxy (nginx writes the literal 'unix:' when its peer is a UNIX socket, as documented in docs/deployment/index.md) becomes scope['client'] instead of being ignored.\", \"failing_input\": \"ProxyHeadersMiddleware(app, trusted_hosts='127.0.0.1') with headers [(b'x-forwarded-for', b'1.2.3.4'), (b'x-forwarded-for', b'unix:')] and client ('127.0.0.1', 12345)\", \"wrong_behavior\": \"scope['client'] becomes ('unix:', 0): _parse_host_port splits 'unix:' on its single colon, fails int(''), and returns the whole literal with port 0, which passes the `if host:` guard. The app and access log see 'unix::0' instead of the real peer; 0.48.0 kept ('127.0.0.1', 12345) because duplicate fields were ignored.\", \"trigger_path\": [{\"path\": \"uvicorn/middleware/proxy_headers.py\", \"symbol\": \"ProxyHeadersMiddleware.__call__\", \"line\": 53}, {\"path\": \"uvicorn/middleware/proxy_headers.py\", \"symbol\": \"_parse_host_port\", \"line\": 97}], \"default_path\": false, \"default_path_why\": \"Needs two X-Forwarded-For fields with one being a non-IP literal such as 'unix:', i.e. a specific proxy chain (nginx behind a UNIX domain socket plus another appending proxy).\", \"covering_tests\": [], \"contract_change\": true}, {\"rank\": 3, \"hypothesis\": \"The new X-Forwarded-Proto handling only understands repeated header fields; the RFC 9110-equivalent single field 'https, http' is still rejected by the allowed-value check, so the same chain yields different schemes depending on whether the proxy emitted one combined field or several.\", \"failing_input\": \"ProxyHeadersMiddleware(app, trusted_hosts='127.0.0.1') with headers [(b'x-forwarded-proto', b'https, http')] and client ('127.0.0.1', 12345)\", \"wrong_behavior\": \"scope['scheme'] stays at the transport value ('http' here) because 'https, http' is not in {'http', 'https', 'ws', 'wss'}, while the same values as separate fields [(https), (http)] set it to 'http'. Before the PR both forms were ignored, so the result is now packaging-dependent and the combined form is silently dropped.\", \"trigger_path\": [{\"path\": \"uvicorn/middleware/proxy_headers.py\", \"symbol\": \"ProxyHeadersMiddleware.__call__\", \"line\": 47}], \"default_path\": false, \"default_path_why\": \"Requires a proxy that combines X-Forwarded-Proto values into one comma-separated field rather than sending repeated fields or overwriting.\", \"covering_tests\": [], \"contract_change\": false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "X-Forwarded-Proto duplicates are resolved as 'last field wins', but each proxy appends the scheme of the connection it received, so the last field describes the hop nearest Uvicorn (usually plain http between the proxy and Uvicorn) rather than the scheme the client used.",
+   "failing_input": "ProxyHeadersMiddleware(app, trusted_hosts='127.0.0.1') with scope headers [(b'x-forwarded-proto', b'http'), (b'x-forwarded-proto', b'https')] and client ('127.0.0.1', 12345)",
+   "wrong_behavior": "scope['scheme'] is overwritten with 'https' (the last field) although the client-facing hop was http; symmetrically [(https), (http)] reports 'http' for an HTTPS client. 0.48.0 left the scheme at the transport value instead of applying an unrelated hop's value, and the chosen field is not correlated with the client's scheme.",
+   "trigger_path": [
+    {
+     "path": "uvicorn/middleware/proxy_headers.py",
+     "symbol": "ProxyHeadersMiddleware.__call__",
+     "line": 44
+    },
+    {
+     "path": "uvicorn/middleware/proxy_headers.py",
+     "symbol": "ProxyHeadersMiddleware.__call__",
+     "line": 47
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires a proxy chain that emits X-Forwarded-Proto as more than one header field; proxies that overwrite the header (e.g. nginx proxy_set_header X-Forwarded-Proto $scheme) produce a single field, so this needs an appending chain such as the HAProxy-behind-ALB deployment the PR targets.",
+   "covering_tests": [
+    {
+     "path": "tests/middleware/test_proxy_headers.py",
+     "test": "test_proxy_headers_duplicate_x_forwarded_proto_uses_last"
+    },
+    {
+     "path": "tests/middleware/test_proxy_headers.py",
+     "test": "test_proxy_headers_haproxy_behind_alb"
+    },
+    {
+     "path": "tests/middleware/test_proxy_headers.py",
+     "test": "test_proxy_headers_websocket_x_forwarded_proto"
+    }
+   ],
+   "contract_change": true
+  },
+  {
+   "rank": 2,
+   "hypothesis": "Joining duplicate X-Forwarded-For fields feeds the trust walk values that 0.48.0 never looked at; a non-IP literal appended by the innermost proxy (nginx writes the literal 'unix:' when its peer is a UNIX socket, as documented in docs/deployment/index.md) becomes scope['client'] instead of being ignored.",
+   "failing_input": "ProxyHeadersMiddleware(app, trusted_hosts='127.0.0.1') with headers [(b'x-forwarded-for', b'1.2.3.4'), (b'x-forwarded-for', b'unix:')] and client ('127.0.0.1', 12345)",
+   "wrong_behavior": "scope['client'] becomes ('unix:', 0): _parse_host_port splits 'unix:' on its single colon, fails int(''), and returns the whole literal with port 0, which passes the `if host:` guard. The app and access log see 'unix::0' instead of the real peer; 0.48.0 kept ('127.0.0.1', 12345) because duplicate fields were ignored.",
+   "trigger_path": [
+    {
+     "path": "uvicorn/middleware/proxy_headers.py",
+     "symbol": "ProxyHeadersMiddleware.__call__",
+     "line": 53
+    },
+    {
+     "path": "uvicorn/middleware/proxy_headers.py",
+     "symbol": "_parse_host_port",
+     "line": 97
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Needs two X-Forwarded-For fields with one being a non-IP literal such as 'unix:', i.e. a specific proxy chain (nginx behind a UNIX domain socket plus another appending proxy).",
+   "covering_tests": [],
+   "contract_change": true
+  },
+  {
+   "rank": 3,
+   "hypothesis": "The new X-Forwarded-Proto handling only understands repeated header fields; the RFC 9110-equivalent single field 'https, http' is still rejected by the allowed-value check, so the same chain yields different schemes depending on whether the proxy emitted one combined field or several.",
+   "failing_input": "ProxyHeadersMiddleware(app, trusted_hosts='127.0.0.1') with headers [(b'x-forwarded-proto', b'https, http')] and client ('127.0.0.1', 12345)",
+   "wrong_behavior": "scope['scheme'] stays at the transport value ('http' here) because 'https, http' is not in {'http', 'https', 'ws', 'wss'}, while the same values as separate fields [(https), (http)] set it to 'http'. Before the PR both forms were ignored, so the result is now packaging-dependent and the combined form is silently dropped.",
+   "trigger_path": [
+    {
+     "path": "uvicorn/middleware/proxy_headers.py",
+     "symbol": "ProxyHeadersMiddleware.__call__",
+     "line": 47
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires a proxy that combines X-Forwarded-Proto values into one comma-separated field rather than sending repeated fields or overwriting.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 3999,
+  "completion_tokens": 11042,
+  "total_tokens": 15041,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 10801
+  }
+ },
+ "latency_p2": 287.92,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":false,\"C\":false,\"D\":false,\"E\":true,\"note\":\"Concrete duplicate X-Forwarded-Proto input; the cited trigger path is only in changed lines, the appending-proxy chain is non-default, and the listed duplicate-proto test exercises the exact input. The PR does change documented duplicate-header behavior.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":true,\"note\":\"Concrete X-Forwarded-For input; the path connects the new join to existing _parse_host_port. It requires a specific proxy chain, has no covering tests, and changes scope['client'] output for existing users.\"},{\"rank\":3,\"A\":true,\"B\":false,\"C\":false,\"D\":true,\"E\":false,\"note\":\"Concrete single combined X-Forwarded-Proto field, but the cited path is only the changed middleware code, the combining-proxy setup is non-default, and no test covers it. For this input the behavior remains ignored, so it is not a contract change.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": false,
+   "C": false,
+   "D": false,
+   "E": true,
+   "note": "Concrete duplicate X-Forwarded-Proto input; the cited trigger path is only in changed lines, the appending-proxy chain is non-default, and the listed duplicate-proto test exercises the exact input. The PR does change documented duplicate-header behavior."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": true,
+   "note": "Concrete X-Forwarded-For input; the path connects the new join to existing _parse_host_port. It requires a specific proxy chain, has no covering tests, and changes scope['client'] output for existing users."
+  },
+  "3": {
+   "rank": 3,
+   "A": true,
+   "B": false,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "Concrete single combined X-Forwarded-Proto field, but the cited path is only the changed middleware code, the combining-proxy setup is non-default, and no test covers it. For this input the behavior remains ignored, so it is not a contract change."
+  }
+ },
+ "hyp_p": [
+  0.1,
+  0.65,
+  0.1
+ ],
+ "p_regress": 0.65,
+ "primary_text": "{\"hypothesis\": \"Joining duplicate X-Forwarded-For fields feeds the trust walk values that 0.48.0 never looked at; a non-IP literal appended by the innermost proxy (nginx writes the literal 'unix:' when its peer is a UNIX socket, as documented in docs/deployment/index.md) becomes scope['client'] instead of being ignored.\", \"failing_input\": \"ProxyHeadersMiddleware(app, trusted_hosts='127.0.0.1') with headers [(b'x-forwarded-for', b'1.2.3.4'), (b'x-forwarded-for', b'unix:')] and client ('127.0.0.1', 12345)\", \"wrong_behavior\": \"scope['client'] becomes ('unix:', 0): _parse_host_port splits 'unix:' on its single colon, fails int(''), and returns the whole literal with port 0, which passes the `if host:` guard. The app and access log see 'unix::0' instead of the real peer; 0.48.0 kept ('127.0.0.1', 12345) because duplicate fields were ignored.\"}",
+ "latency_s": 629.69,
+ "ok": true
+}

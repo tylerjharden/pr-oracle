@@ -1,0 +1,137 @@
+{
+ "repo": "pydantic/pydantic",
+ "pr": 13997,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1403068,
+ "usage_p1": {
+  "prompt_tokens": 1483596,
+  "completion_tokens": 24871,
+  "total_tokens": 1508467,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 23788
+  }
+ },
+ "latency_p1": 320.51,
+ "content_p1": "{\"hypotheses\": [\n  {\n    \"rank\": 1,\n    \"hypothesis\": \"Third-party GenerateJsonSchema subclasses now receive `by_alias=None` instead of `True` on default calls, so any subclass logic keyed on the constructor argument's truthiness silently flips to the 'no aliases' branch.\",\n    \"failing_input\": \"class MyGenerator(GenerateJsonSchema):\\n    def __init__(self, by_alias: bool = True, **kwargs):\\n        self.use_aliases = by_alias\\n        super().__init__(by_alias=by_alias, **kwargs)\\n\\nclass Model(BaseModel):\\n    my_field: str = Field(alias='myAlias')\\n\\nModel.model_json_schema(schema_generator=MyGenerator)\",\n    \"wrong_behavior\": \"`MyGenerator.use_aliases` is `None` (falsy) instead of `True`. Any `if self.use_aliases:` branch in the subclass takes the field-name path, silently changing generated JSON Schema keys even though the effective `GenerateJsonSchema.by_alias` attribute is `True` and default behaviour should use aliases.\",\n    \"trigger_path\": [\n      {\"path\": \"pydantic/json_schema.py\", \"symbol\": \"GenerateJsonSchema.__init__\", \"line\": 275}\n    ],\n    \"default_path\": true,\n    \"default_path_why\": \"Any call to `model_json_schema()`, `models_json_schema()` or `TypeAdapter.json_schema()/json_schemas()` without an explicit `by_alias` now forwards `None` to the schema generator class.\",\n    \"covering_tests\": [],\n    \"contract_change\": true\n  },\n  {\n    \"rank\": 2,\n    \"hypothesis\": \"The documented `GenerateJsonSchema.by_alias` attribute is decoupled from the effective setting: assigning to it after construction no longer forces alias usage, because `_get_alias_name()` reads the private `_by_alias` captured at init.\",\n    \"failing_input\": \"class Model(BaseModel):\\n    my_field: str = Field(alias='myAlias')\\n\\ngen = GenerateJsonSchema(by_alias=False)\\ngen.by_alias = True\\ngen.generate(Model.__pydantic_core_schema__)\",\n    \"wrong_behavior\": \"Model field properties stay keyed by the field name (`my_field`), because `_get_alias_name()` uses `self._by_alias` (`False`), while other methods still reading `self.by_alias` (named-tuple fields, `validate_call` argument names, default encoding) now use aliases, yielding a mixed schema. Before this change, setting `by_alias` controlled all of these consistently.\",\n    \"trigger_path\": [\n      {\"path\": \"pydantic/json_schema.py\", \"symbol\": \"GenerateJsonSchema.__init__\", \"line\": 281},\n      {\"path\": \"pydantic/json_schema.py\", \"symbol\": \"GenerateJsonSchema._get_alias_name\", \"line\": 1699}\n    ],\n    \"default_path\": false,\n    \"default_path_why\": \"Requires code (typically a subclass overriding `generate()`) to mutate the generator's `by_alias` attribute after construction.\",\n    \"covering_tests\": [],\n    \"contract_change\": true\n  },\n  {\n    \"rank\": 3,\n    \"hypothesis\": \"The identity check `by_alias is not False` treats falsy non-bool values as truthy for `self.by_alias`, splitting alias behaviour inside a single schema generation.\",\n    \"failing_input\": \"class Model(BaseModel):\\n    my_field: str = Field(alias='myAlias')\\n\\ngen = GenerateJsonSchema(by_alias=0)\\ngen.generate(Model.__pydantic_core_schema__)\",\n    \"wrong_behavior\": \"`self.by_alias` becomes `True` (`0 is not False`) while `_by_alias` stays `0`: `_get_alias_name()` uses field names (because `0` is falsy), but `named_tuple_schema()`, `get_argument_name()` and `encode_default()` see `self.by_alias == True` and use aliases. Previously a falsy `by_alias` used field names everywhere.\",\n    \"trigger_path\": [\n      {\"path\": \"pydantic/json_schema.py\", \"symbol\": \"GenerateJsonSchema.__init__\", \"line\": 281},\n      {\"path\": \"pydantic/json_schema.py\", \"symbol\": \"GenerateJsonSchema._get_alias_name\", \"line\": 1699}\n    ],\n    \"default_path\": false,\n    \"default_path_why\": \"Requires passing a falsy value that is not the `False` singleton (e.g. `0` or `numpy.False_`), which the `bool | None` annotation does not allow.\",\n    \"covering_tests\": [],\n    \"contract_change\": false\n  }\n]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Third-party GenerateJsonSchema subclasses now receive `by_alias=None` instead of `True` on default calls, so any subclass logic keyed on the constructor argument's truthiness silently flips to the 'no aliases' branch.",
+   "failing_input": "class MyGenerator(GenerateJsonSchema):\n    def __init__(self, by_alias: bool = True, **kwargs):\n        self.use_aliases = by_alias\n        super().__init__(by_alias=by_alias, **kwargs)\n\nclass Model(BaseModel):\n    my_field: str = Field(alias='myAlias')\n\nModel.model_json_schema(schema_generator=MyGenerator)",
+   "wrong_behavior": "`MyGenerator.use_aliases` is `None` (falsy) instead of `True`. Any `if self.use_aliases:` branch in the subclass takes the field-name path, silently changing generated JSON Schema keys even though the effective `GenerateJsonSchema.by_alias` attribute is `True` and default behaviour should use aliases.",
+   "trigger_path": [
+    {
+     "path": "pydantic/json_schema.py",
+     "symbol": "GenerateJsonSchema.__init__",
+     "line": 275
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Any call to `model_json_schema()`, `models_json_schema()` or `TypeAdapter.json_schema()/json_schemas()` without an explicit `by_alias` now forwards `None` to the schema generator class.",
+   "covering_tests": [],
+   "contract_change": true
+  },
+  {
+   "rank": 2,
+   "hypothesis": "The documented `GenerateJsonSchema.by_alias` attribute is decoupled from the effective setting: assigning to it after construction no longer forces alias usage, because `_get_alias_name()` reads the private `_by_alias` captured at init.",
+   "failing_input": "class Model(BaseModel):\n    my_field: str = Field(alias='myAlias')\n\ngen = GenerateJsonSchema(by_alias=False)\ngen.by_alias = True\ngen.generate(Model.__pydantic_core_schema__)",
+   "wrong_behavior": "Model field properties stay keyed by the field name (`my_field`), because `_get_alias_name()` uses `self._by_alias` (`False`), while other methods still reading `self.by_alias` (named-tuple fields, `validate_call` argument names, default encoding) now use aliases, yielding a mixed schema. Before this change, setting `by_alias` controlled all of these consistently.",
+   "trigger_path": [
+    {
+     "path": "pydantic/json_schema.py",
+     "symbol": "GenerateJsonSchema.__init__",
+     "line": 281
+    },
+    {
+     "path": "pydantic/json_schema.py",
+     "symbol": "GenerateJsonSchema._get_alias_name",
+     "line": 1699
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires code (typically a subclass overriding `generate()`) to mutate the generator's `by_alias` attribute after construction.",
+   "covering_tests": [],
+   "contract_change": true
+  },
+  {
+   "rank": 3,
+   "hypothesis": "The identity check `by_alias is not False` treats falsy non-bool values as truthy for `self.by_alias`, splitting alias behaviour inside a single schema generation.",
+   "failing_input": "class Model(BaseModel):\n    my_field: str = Field(alias='myAlias')\n\ngen = GenerateJsonSchema(by_alias=0)\ngen.generate(Model.__pydantic_core_schema__)",
+   "wrong_behavior": "`self.by_alias` becomes `True` (`0 is not False`) while `_by_alias` stays `0`: `_get_alias_name()` uses field names (because `0` is falsy), but `named_tuple_schema()`, `get_argument_name()` and `encode_default()` see `self.by_alias == True` and use aliases. Previously a falsy `by_alias` used field names everywhere.",
+   "trigger_path": [
+    {
+     "path": "pydantic/json_schema.py",
+     "symbol": "GenerateJsonSchema.__init__",
+     "line": 281
+    },
+    {
+     "path": "pydantic/json_schema.py",
+     "symbol": "GenerateJsonSchema._get_alias_name",
+     "line": 1699
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires passing a falsy value that is not the `False` singleton (e.g. `0` or `numpy.False_`), which the `bool | None` annotation does not allow.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 4210,
+  "completion_tokens": 3728,
+  "total_tokens": 7938,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3457
+  }
+ },
+ "latency_p2": 39.34,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":false,\"C\":true,\"D\":true,\"E\":true,\"note\":\"Concrete third-party subclass scenario. The trigger path cites only the changed GenerateJsonSchema.__init__, not an existing outside-diff path to the failure. Default calls do forward by_alias=None, no tests cover custom generators, and the public constructor default/semantics change.\"},{\"rank\":2,\"A\":true,\"B\":false,\"C\":false,\"D\":true,\"E\":true,\"note\":\"Concrete post-construction mutation. Both cited lines (__init__ and _get_alias_name) are in the diff; the outside-diff consumers of self.by_alias are not cited. It requires mutating the attribute after construction, so it is not a default/common path. No covering tests; the public by_alias attribute contract changes.\"},{\"rank\":3,\"A\":true,\"B\":false,\"C\":false,\"D\":true,\"E\":false,\"note\":\"Concrete by_alias=0 input. The path again cites only changed lines. It requires a value outside the declared bool|None type, so it is neither default nor common usage, and it does not establish a contract change for supported users. No covering tests.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": false,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Concrete third-party subclass scenario. The trigger path cites only the changed GenerateJsonSchema.__init__, not an existing outside-diff path to the failure. Default calls do forward by_alias=None, no tests cover custom generators, and the public constructor default/semantics change."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": false,
+   "C": false,
+   "D": true,
+   "E": true,
+   "note": "Concrete post-construction mutation. Both cited lines (__init__ and _get_alias_name) are in the diff; the outside-diff consumers of self.by_alias are not cited. It requires mutating the attribute after construction, so it is not a default/common path. No covering tests; the public by_alias attribute contract changes."
+  },
+  "3": {
+   "rank": 3,
+   "A": true,
+   "B": false,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "Concrete by_alias=0 input. The path again cites only changed lines. It requires a value outside the declared bool|None type, so it is neither default nor common usage, and it does not establish a contract change for supported users. No covering tests."
+  }
+ },
+ "hyp_p": [
+  0.1,
+  0.1,
+  0.1
+ ],
+ "p_regress": 0.1,
+ "primary_text": "{\"hypothesis\": \"Third-party GenerateJsonSchema subclasses now receive `by_alias=None` instead of `True` on default calls, so any subclass logic keyed on the constructor argument's truthiness silently flips to the 'no aliases' branch.\", \"failing_input\": \"class MyGenerator(GenerateJsonSchema):\\n    def __init__(self, by_alias: bool = True, **kwargs):\\n        self.use_aliases = by_alias\\n        super().__init__(by_alias=by_alias, **kwargs)\\n\\nclass Model(BaseModel):\\n    my_field: str = Field(alias='myAlias')\\n\\nModel.model_json_schema(schema_generator=MyGenerator)\", \"wrong_behavior\": \"`MyGenerator.use_aliases` is `None` (falsy) instead of `True`. Any `if self.use_aliases:` branch in the subclass takes the field-name path, silently changing generated JSON Schema keys even though the effective `GenerateJsonSchema.by_alias` attribute is `True` and default behaviour should use aliases.\"}",
+ "latency_s": 359.85,
+ "ok": true
+}

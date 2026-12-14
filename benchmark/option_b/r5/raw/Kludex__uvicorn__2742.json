@@ -1,0 +1,86 @@
+{
+ "repo": "Kludex/uvicorn",
+ "pr": 2742,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 223547,
+ "usage_p1": {
+  "prompt_tokens": 237890,
+  "completion_tokens": 19729,
+  "total_tokens": 257619,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 19425
+  }
+ },
+ "latency_p1": 201.35,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"Pipelined HTTP requests handled by the httptools implementation still start in the previous request's context, because the queued pipeline task is created without an empty context.\",\"failing_input\":\"Send two pipelined requests on one httptools connection, e.g. `SIMPLE_GET_REQUEST + SIMPLE_GET_REQUEST`, where the first ASGI app runs `ctx.set('first')` and the second ASGI app reads `ctx.get()`.\",\"wrong_behavior\":\"The second ASGI app observes `'first'` (the first request's ContextVar value) instead of an empty/default context, so ContextVar pollution persists for pipelined requests.\",\"trigger_path\":[{\"path\":\"uvicorn/protocols/http/httptools_impl.py\",\"symbol\":\"HttpToolsProtocol.on_headers_complete\",\"line\":293},{\"path\":\"uvicorn/protocols/http/httptools_impl.py\",\"symbol\":\"HttpToolsProtocol.on_headers_complete\",\"line\":301},{\"path\":\"uvicorn/protocols/http/httptools_impl.py\",\"symbol\":\"HttpToolsProtocol.on_response_complete\",\"line\":333}],\"default_path\":false,\"default_path_why\":\"HTTP pipelining requires a client to send a second request before the first response completes; normal clients do not do this by default.\",\"covering_tests\":[],\"contract_change\":false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Pipelined HTTP requests handled by the httptools implementation still start in the previous request's context, because the queued pipeline task is created without an empty context.",
+   "failing_input": "Send two pipelined requests on one httptools connection, e.g. `SIMPLE_GET_REQUEST + SIMPLE_GET_REQUEST`, where the first ASGI app runs `ctx.set('first')` and the second ASGI app reads `ctx.get()`.",
+   "wrong_behavior": "The second ASGI app observes `'first'` (the first request's ContextVar value) instead of an empty/default context, so ContextVar pollution persists for pipelined requests.",
+   "trigger_path": [
+    {
+     "path": "uvicorn/protocols/http/httptools_impl.py",
+     "symbol": "HttpToolsProtocol.on_headers_complete",
+     "line": 293
+    },
+    {
+     "path": "uvicorn/protocols/http/httptools_impl.py",
+     "symbol": "HttpToolsProtocol.on_headers_complete",
+     "line": 301
+    },
+    {
+     "path": "uvicorn/protocols/http/httptools_impl.py",
+     "symbol": "HttpToolsProtocol.on_response_complete",
+     "line": 333
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "HTTP pipelining requires a client to send a second request before the first response completes; normal clients do not do this by default.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 2695,
+  "completion_tokens": 2096,
+  "total_tokens": 4791,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2000
+  }
+ },
+ "latency_p2": 31.65,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"Concrete pipelined-request input; path cites on_response_complete outside the diff and links the queued pipeline task to context leakage. Pipelining is not default/common client behavior, and no test covers it. The change is internal context handling, not a public API/type/output contract.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "Concrete pipelined-request input; path cites on_response_complete outside the diff and links the queued pipeline task to context leakage. Pipelining is not default/common client behavior, and no test covers it. The change is internal context handling, not a public API/type/output contract."
+  }
+ },
+ "hyp_p": [
+  0.5
+ ],
+ "p_regress": 0.5,
+ "primary_text": "{\"hypothesis\": \"Pipelined HTTP requests handled by the httptools implementation still start in the previous request's context, because the queued pipeline task is created without an empty context.\", \"failing_input\": \"Send two pipelined requests on one httptools connection, e.g. `SIMPLE_GET_REQUEST + SIMPLE_GET_REQUEST`, where the first ASGI app runs `ctx.set('first')` and the second ASGI app reads `ctx.get()`.\", \"wrong_behavior\": \"The second ASGI app observes `'first'` (the first request's ContextVar value) instead of an empty/default context, so ContextVar pollution persists for pipelined requests.\"}",
+ "latency_s": 233.0,
+ "mechanism_match": 0.15,
+ "judge_raw": "{\"match_probability\": 0.15, \"reason\": \"Both concern contextvars handling for ASGI runs, but the recorded root cause is that forcing a fresh empty context per request broke shared-context use cases (over-isolation), while the predicted failure is incomplete isolation leaking context between pipelined requests. Opposite defects in the same subsystem, not the same mechanism.\"}",
+ "mechanism_match_any": 0.3,
+ "ok": true
+}

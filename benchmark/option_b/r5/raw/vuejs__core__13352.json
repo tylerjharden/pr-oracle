@@ -1,0 +1,81 @@
+{
+ "repo": "vuejs/core",
+ "pr": 13352,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1399970,
+ "usage_p1": {
+  "prompt_tokens": 1459355,
+  "completion_tokens": 4609,
+  "total_tokens": 1463964,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4372
+  }
+ },
+ "latency_p1": 71.53,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"The new hard error rejects bare `defineModel()` usage that previously compiled successfully, breaking SFCs that only wanted to declare the model prop/emit pair without capturing the returned ref.\",\"failing_input\":\"<script setup>\\ndefineModel()\\n</script>\",\"wrong_behavior\":\"Compilation now throws `defineModel() must be assigned to a variable. For example: const model = defineModel()` instead of generating the model prop, emit, and `_useModel` call.\",\"trigger_path\":[{\"path\":\"packages/compiler-sfc/src/script/defineModel.ts\",\"symbol\":\"processDefineModel\",\"line\":25}],\"default_path\":false,\"default_path_why\":\"Bare `defineModel()` is an unusual usage; normal usage assigns the returned ref, but any existing bare usage hits this error unconditionally.\",\"covering_tests\":[{\"path\":\"packages/compiler-sfc/__tests__/compileScript/defineModel.spec.ts\",\"test\":\"error when defineModel is not assigned to a variable\"}],\"contract_change\":true}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "The new hard error rejects bare `defineModel()` usage that previously compiled successfully, breaking SFCs that only wanted to declare the model prop/emit pair without capturing the returned ref.",
+   "failing_input": "<script setup>\ndefineModel()\n</script>",
+   "wrong_behavior": "Compilation now throws `defineModel() must be assigned to a variable. For example: const model = defineModel()` instead of generating the model prop, emit, and `_useModel` call.",
+   "trigger_path": [
+    {
+     "path": "packages/compiler-sfc/src/script/defineModel.ts",
+     "symbol": "processDefineModel",
+     "line": 25
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Bare `defineModel()` is an unusual usage; normal usage assigns the returned ref, but any existing bare usage hits this error unconditionally.",
+   "covering_tests": [
+    {
+     "path": "packages/compiler-sfc/__tests__/compileScript/defineModel.spec.ts",
+     "test": "error when defineModel is not assigned to a variable"
+    }
+   ],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 1632,
+  "completion_tokens": 1654,
+  "total_tokens": 3286,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1478
+  }
+ },
+ "latency_p2": 22.81,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":false,\"D\":false,\"E\":true,\"note\":\"The failing input is concrete (`<script setup>\\\\ndefineModel()\\\\n</script>`) and traces to processDefineModel, where declId is undefined for a bare call and the new check raises an error; the symbol/failure mechanism is real. However, bare defineModel() is an unusual usage (default_path is false), so it is not reached under common/default configuration. The newly added test 'error when defineModel is not assigned to a variable' directly exercises this input, so it is not untested. The change is a contract change: SFCs that previously compiled bare defineModel() (declaring the model prop/emit without capturing the ref) now fail compilation.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": false,
+   "E": true,
+   "note": "The failing input is concrete (`<script setup>\\ndefineModel()\\n</script>`) and traces to processDefineModel, where declId is undefined for a bare call and the new check raises an error; the symbol/failure mechanism is real. However, bare defineModel() is an unusual usage (default_path is false), so it is not reached under common/default configuration. The newly added test 'error when defineModel is not assigned to a variable' directly exercises this input, so it is not untested. The change is a contract change: SFCs that previously compiled bare defineModel() (declaring the model prop/emit without capturing the ref) now fail compilation."
+  }
+ },
+ "hyp_p": [
+  0.45
+ ],
+ "p_regress": 0.45,
+ "primary_text": "{\"hypothesis\": \"The new hard error rejects bare `defineModel()` usage that previously compiled successfully, breaking SFCs that only wanted to declare the model prop/emit pair without capturing the returned ref.\", \"failing_input\": \"<script setup>\\ndefineModel()\\n</script>\", \"wrong_behavior\": \"Compilation now throws `defineModel() must be assigned to a variable. For example: const model = defineModel()` instead of generating the model prop, emit, and `_useModel` call.\"}",
+ "latency_s": 94.34,
+ "mechanism_match": 0.97,
+ "judge_raw": "{\"match_probability\": 0.97, \"reason\": \"Predicted failure is the same mechanism as the recorded root cause: the newly added hard compile error for unassigned defineModel() rejects previously valid SFCs.\"}",
+ "mechanism_match_any": 1.0,
+ "ok": true
+}

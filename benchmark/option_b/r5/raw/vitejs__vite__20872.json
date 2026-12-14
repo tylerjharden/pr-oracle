@@ -1,0 +1,115 @@
+{
+ "repo": "vitejs/vite",
+ "pr": 20872,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1380744,
+ "usage_p1": {
+  "prompt_tokens": 1434857,
+  "completion_tokens": 35521,
+  "total_tokens": 1470378,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 34809
+  }
+ },
+ "latency_p1": 380.22,
+ "content_p1": "{\"hypotheses\": [{\"rank\": 1, \"hypothesis\": \"For a glob call that has only exclusion patterns (affirmed is empty), stripping the '!' from the negated patterns turns the HMR matcher into `!negatedMatcher(file)`, which is true for almost every file in the project. Any unrelated file add/delete then invalidates the glob module and, because the module is usually not self-accepting, forces a full page reload.\", \"failing_input\": \"import.meta.glob(['!./modules/excluded.js']) in a module loaded by the dev server, then editing/adding an unrelated file such as ./src/other.js\", \"wrong_behavior\": \"hotUpdate returns the glob module for a file that is not part of the glob result, so updateModules propagates the update and issues a full-reload on every file change (before the change the matcher was false for that file).\", \"trigger_path\": [{\"path\": \"packages/vite/src/node/plugins/importMetaGlob.ts\", \"symbol\": \"importGlobPlugin transform globMatchers\", \"line\": 76}, {\"path\": \"packages/vite/src/node/plugins/importMetaGlob.ts\", \"symbol\": \"importGlobPlugin hotUpdate matcher loop\", \"line\": 103}, {\"path\": \"packages/vite/src/node/plugins/importMetaGlob.ts\", \"symbol\": \"importGlobPlugin hotUpdate return\", \"line\": 108}], \"default_path\": false, \"default_path_why\": \"Requires a glob call whose pattern array contains only negated patterns; normal usage always has at least one positive pattern.\", \"covering_tests\": [], \"contract_change\": false}, {\"rank\": 2, \"hypothesis\": \"Negations that the glob engine treats as directory exclusions (e.g. '!./pages/legacy' or '!./pages/legacy/') do not match the files inside that directory when passed to picomatch as a plain pattern. Stripping '!' therefore makes the HMR matcher true for files that tinyglobby excludes, so changes to excluded files now trigger glob-module invalidation (and full reloads) instead of being suppressed.\", \"failing_input\": \"import.meta.glob(['./pages/**/*.js', '!./pages/legacy']) then editing ./pages/legacy/foo.js\", \"wrong_behavior\": \"hotUpdate matches /abs/pages/legacy/foo.js because picomatch('/abs/pages/legacy') does not match paths inside the directory, even though the file is excluded from the glob result; the glob module is unnecessarily invalidated/reloaded.\", \"trigger_path\": [{\"path\": \"packages/vite/src/node/plugins/importMetaGlob.ts\", \"symbol\": \"importGlobPlugin transform globMatchers\", \"line\": 76}, {\"path\": \"packages/vite/src/node/plugins/importMetaGlob.ts\", \"symbol\": \"importGlobPlugin hotUpdate matcher loop\", \"line\": 103}], \"default_path\": false, \"default_path_why\": \"Needs a negation written as a directory path rather than a file glob; typical negations like '!**/bar.js' match files directly.\", \"covering_tests\": [], \"contract_change\": false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "For a glob call that has only exclusion patterns (affirmed is empty), stripping the '!' from the negated patterns turns the HMR matcher into `!negatedMatcher(file)`, which is true for almost every file in the project. Any unrelated file add/delete then invalidates the glob module and, because the module is usually not self-accepting, forces a full page reload.",
+   "failing_input": "import.meta.glob(['!./modules/excluded.js']) in a module loaded by the dev server, then editing/adding an unrelated file such as ./src/other.js",
+   "wrong_behavior": "hotUpdate returns the glob module for a file that is not part of the glob result, so updateModules propagates the update and issues a full-reload on every file change (before the change the matcher was false for that file).",
+   "trigger_path": [
+    {
+     "path": "packages/vite/src/node/plugins/importMetaGlob.ts",
+     "symbol": "importGlobPlugin transform globMatchers",
+     "line": 76
+    },
+    {
+     "path": "packages/vite/src/node/plugins/importMetaGlob.ts",
+     "symbol": "importGlobPlugin hotUpdate matcher loop",
+     "line": 103
+    },
+    {
+     "path": "packages/vite/src/node/plugins/importMetaGlob.ts",
+     "symbol": "importGlobPlugin hotUpdate return",
+     "line": 108
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires a glob call whose pattern array contains only negated patterns; normal usage always has at least one positive pattern.",
+   "covering_tests": [],
+   "contract_change": false
+  },
+  {
+   "rank": 2,
+   "hypothesis": "Negations that the glob engine treats as directory exclusions (e.g. '!./pages/legacy' or '!./pages/legacy/') do not match the files inside that directory when passed to picomatch as a plain pattern. Stripping '!' therefore makes the HMR matcher true for files that tinyglobby excludes, so changes to excluded files now trigger glob-module invalidation (and full reloads) instead of being suppressed.",
+   "failing_input": "import.meta.glob(['./pages/**/*.js', '!./pages/legacy']) then editing ./pages/legacy/foo.js",
+   "wrong_behavior": "hotUpdate matches /abs/pages/legacy/foo.js because picomatch('/abs/pages/legacy') does not match paths inside the directory, even though the file is excluded from the glob result; the glob module is unnecessarily invalidated/reloaded.",
+   "trigger_path": [
+    {
+     "path": "packages/vite/src/node/plugins/importMetaGlob.ts",
+     "symbol": "importGlobPlugin transform globMatchers",
+     "line": 76
+    },
+    {
+     "path": "packages/vite/src/node/plugins/importMetaGlob.ts",
+     "symbol": "importGlobPlugin hotUpdate matcher loop",
+     "line": 103
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Needs a negation written as a directory path rather than a file glob; typical negations like '!**/bar.js' match files directly.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 3764,
+  "completion_tokens": 7100,
+  "total_tokens": 10864,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6895
+  }
+ },
+ "latency_p2": 126.46,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":false,\"C\":false,\"D\":true,\"E\":false,\"note\":\"The input is concrete, but the claimed mechanism does not hold: hotUpdate requires affirmedMatcher(file) to be true, and with only negated patterns affirmedMatcher is always false, so stripping '!' cannot make unrelated files match. Only-negation globs are also not common usage, and no test covers this case.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"Plausible: after stripping, picomatch('./pages/legacy') does not match files inside that directory, so an excluded file can still invalidate the glob module; the trace cites the hotUpdate matcher outside the diff. It is an edge case (directory-style negation) not covered by the added file-exclusion test, and it does not change a documented contract.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": false,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "The input is concrete, but the claimed mechanism does not hold: hotUpdate requires affirmedMatcher(file) to be true, and with only negated patterns affirmedMatcher is always false, so stripping '!' cannot make unrelated files match. Only-negation globs are also not common usage, and no test covers this case."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "Plausible: after stripping, picomatch('./pages/legacy') does not match files inside that directory, so an excluded file can still invalidate the glob module; the trace cites the hotUpdate matcher outside the diff. It is an edge case (directory-style negation) not covered by the added file-exclusion test, and it does not change a documented contract."
+  }
+ },
+ "hyp_p": [
+  0.1,
+  0.5
+ ],
+ "p_regress": 0.5,
+ "primary_text": "{\"hypothesis\": \"Negations that the glob engine treats as directory exclusions (e.g. '!./pages/legacy' or '!./pages/legacy/') do not match the files inside that directory when passed to picomatch as a plain pattern. Stripping '!' therefore makes the HMR matcher true for files that tinyglobby excludes, so changes to excluded files now trigger glob-module invalidation (and full reloads) instead of being suppressed.\", \"failing_input\": \"import.meta.glob(['./pages/**/*.js', '!./pages/legacy']) then editing ./pages/legacy/foo.js\", \"wrong_behavior\": \"hotUpdate matches /abs/pages/legacy/foo.js because picomatch('/abs/pages/legacy') does not match paths inside the directory, even though the file is excluded from the glob result; the glob module is unnecessarily invalidated/reloaded.\"}",
+ "latency_s": 506.68,
+ "ok": true
+}

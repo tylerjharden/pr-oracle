@@ -1,0 +1,147 @@
+{
+ "repo": "prettier/prettier",
+ "pr": 19083,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1405201,
+ "usage_p1": {
+  "prompt_tokens": 1468090,
+  "completion_tokens": 21754,
+  "total_tokens": 1489844,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 20846
+  }
+ },
+ "latency_p1": 281.23,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"Removing the MDX `hasMdxJsx` override means whitespace in MDX paragraphs that contain inline JSX elements is no longer breakable under the default `proseWrap: \\\"preserve\\\"`, so long prose lines are emitted far beyond `printWidth` and default-option output changes for existing MDX files.\",\"failing_input\":\"`<ExternalLink href=\\\"http://example.com\\\">Prettier</ExternalLink> is an opinionated-code-formatter-that-support-many-languages-and-integrate-with-most-editors` with `{ parser: \\\"mdx\\\" }` and default options\",\"wrong_behavior\":\"The paragraph is printed as one 100+ column line (the snapshot diff shows it no longer wraps after `is an`), so reformatting a previously formatted MDX file with unchanged default options produces a different result and ignores printWidth in these paragraphs.\",\"trigger_path\":[{\"path\":\"src/language-markdown/print/preprocess.js\",\"symbol\":\"markParagraphWithMdxJsx\",\"line\":383},{\"path\":\"src/language-markdown/print/whitespace.js\",\"symbol\":\"isBreakable\",\"line\":190},{\"path\":\"src/language-markdown/print/whitespace.js\",\"symbol\":\"printWhitespace\",\"line\":259},{\"path\":\"src/language-markdown/print/mdast.js\",\"symbol\":\"printMdast\",\"line\":125}],\"default_path\":true,\"default_path_why\":\"`proseWrap` defaults to `preserve`, and any MDX paragraph with an inline JSX element hits the removed override; the existing MDX snapshot changes under default options.\",\"covering_tests\":[{\"path\":\"tests/format/mdx/mdx/format.test.js\",\"test\":\"runFormatTest(import.meta, [\\\"mdx\\\"]) / runFormatTest(import.meta, [\\\"mdx\\\"], { semi: false })\"},{\"path\":\"tests/format/mdx/mdx/__snapshots__/format.test.js.snap\",\"test\":\"snapshot changed for the ExternalLink paragraph\"},{\"path\":\"tests/format/mdx/prose-wrap/format.test.js\",\"test\":\"runFormatTest(import.meta, [\\\"mdx\\\"], { proseWrap: \\\"preserve\\\" })\"}],\"contract_change\":true},{\"rank\":2,\"hypothesis\":\"With `proseWrap: \\\"always\\\"`, whitespace adjacent to CJK text in MDX paragraphs containing JSX now goes through the CJK no-break rules instead of the unconditional MDX override, so long CJK runs are never wrapped even though the option asks for wrapping.\",\"failing_input\":\"The first paragraph of `tests/format/mdx/prose-wrap/wrap.mdx` (the long `\u00e9\u0095\u00b7\u00e3\u0081\u0084\u00e9\u0095\u00b7\u00e3\u0081\u0084\u00e2\u0080\u00a6` text inside/around `<SomeElement>`) with `{ parser: \\\"mdx\\\", proseWrap: \\\"always\\\" }`\",\"wrong_behavior\":\"A several-hundred-column CJK line is emitted unchanged (new snapshot), whereas the parent commit returned `true` from `isBreakable` for every whitespace token in such paragraphs and could insert softline/line breaks at CJK/non-CJK boundaries; `proseWrap: always` effectively stops wrapping CJK-containing MDX.\",\"trigger_path\":[{\"path\":\"src/language-markdown/print/whitespace.js\",\"symbol\":\"isBreakable\",\"line\":224},{\"path\":\"src/language-markdown/print/whitespace.js\",\"symbol\":\"isBreakable\",\"line\":243},{\"path\":\"src/language-markdown/print/mdast.js\",\"symbol\":\"printMdast\",\"line\":125}],\"default_path\":false,\"default_path_why\":\"Requires `proseWrap: \\\"always\\\"` and CJK text; the default `preserve` path is covered by hypothesis 1.\",\"covering_tests\":[{\"path\":\"tests/format/mdx/prose-wrap/format.test.js\",\"test\":\"runFormatTest(import.meta, [\\\"mdx\\\"], { proseWrap: \\\"always\\\" })\"},{\"path\":\"tests/format/mdx/prose-wrap/__snapshots__/format.test.js.snap\",\"test\":\"wrap.mdx - {\\\"proseWrap\\\":\\\"always\\\"} format\"}],\"contract_change\":true}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Removing the MDX `hasMdxJsx` override means whitespace in MDX paragraphs that contain inline JSX elements is no longer breakable under the default `proseWrap: \"preserve\"`, so long prose lines are emitted far beyond `printWidth` and default-option output changes for existing MDX files.",
+   "failing_input": "`<ExternalLink href=\"http://example.com\">Prettier</ExternalLink> is an opinionated-code-formatter-that-support-many-languages-and-integrate-with-most-editors` with `{ parser: \"mdx\" }` and default options",
+   "wrong_behavior": "The paragraph is printed as one 100+ column line (the snapshot diff shows it no longer wraps after `is an`), so reformatting a previously formatted MDX file with unchanged default options produces a different result and ignores printWidth in these paragraphs.",
+   "trigger_path": [
+    {
+     "path": "src/language-markdown/print/preprocess.js",
+     "symbol": "markParagraphWithMdxJsx",
+     "line": 383
+    },
+    {
+     "path": "src/language-markdown/print/whitespace.js",
+     "symbol": "isBreakable",
+     "line": 190
+    },
+    {
+     "path": "src/language-markdown/print/whitespace.js",
+     "symbol": "printWhitespace",
+     "line": 259
+    },
+    {
+     "path": "src/language-markdown/print/mdast.js",
+     "symbol": "printMdast",
+     "line": 125
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "`proseWrap` defaults to `preserve`, and any MDX paragraph with an inline JSX element hits the removed override; the existing MDX snapshot changes under default options.",
+   "covering_tests": [
+    {
+     "path": "tests/format/mdx/mdx/format.test.js",
+     "test": "runFormatTest(import.meta, [\"mdx\"]) / runFormatTest(import.meta, [\"mdx\"], { semi: false })"
+    },
+    {
+     "path": "tests/format/mdx/mdx/__snapshots__/format.test.js.snap",
+     "test": "snapshot changed for the ExternalLink paragraph"
+    },
+    {
+     "path": "tests/format/mdx/prose-wrap/format.test.js",
+     "test": "runFormatTest(import.meta, [\"mdx\"], { proseWrap: \"preserve\" })"
+    }
+   ],
+   "contract_change": true
+  },
+  {
+   "rank": 2,
+   "hypothesis": "With `proseWrap: \"always\"`, whitespace adjacent to CJK text in MDX paragraphs containing JSX now goes through the CJK no-break rules instead of the unconditional MDX override, so long CJK runs are never wrapped even though the option asks for wrapping.",
+   "failing_input": "The first paragraph of `tests/format/mdx/prose-wrap/wrap.mdx` (the long `\u00e9\u0095\u00b7\u00e3\u0081\u0084\u00e9\u0095\u00b7\u00e3\u0081\u0084\u00e2\u0080\u00a6` text inside/around `<SomeElement>`) with `{ parser: \"mdx\", proseWrap: \"always\" }`",
+   "wrong_behavior": "A several-hundred-column CJK line is emitted unchanged (new snapshot), whereas the parent commit returned `true` from `isBreakable` for every whitespace token in such paragraphs and could insert softline/line breaks at CJK/non-CJK boundaries; `proseWrap: always` effectively stops wrapping CJK-containing MDX.",
+   "trigger_path": [
+    {
+     "path": "src/language-markdown/print/whitespace.js",
+     "symbol": "isBreakable",
+     "line": 224
+    },
+    {
+     "path": "src/language-markdown/print/whitespace.js",
+     "symbol": "isBreakable",
+     "line": 243
+    },
+    {
+     "path": "src/language-markdown/print/mdast.js",
+     "symbol": "printMdast",
+     "line": 125
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires `proseWrap: \"always\"` and CJK text; the default `preserve` path is covered by hypothesis 1.",
+   "covering_tests": [
+    {
+     "path": "tests/format/mdx/prose-wrap/format.test.js",
+     "test": "runFormatTest(import.meta, [\"mdx\"], { proseWrap: \"always\" })"
+    },
+    {
+     "path": "tests/format/mdx/prose-wrap/__snapshots__/format.test.js.snap",
+     "test": "wrap.mdx - {\"proseWrap\":\"always\"} format"
+    }
+   ],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 6555,
+  "completion_tokens": 5752,
+  "total_tokens": 12307,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5472
+  }
+ },
+ "latency_p2": 91.23,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":true,\"D\":false,\"E\":true,\"note\":\"Concrete input and default options; the path through preprocess/isBreakable/printWhitespace/printMdast is real, and the PR's own snapshot diff for tests/format/mdx/mdx shows the ExternalLink paragraph no longer wrapping under the default proseWrap: preserve. That snapshot test exercises the failing input, so it is not untested, but the default-option output change for existing MDX files is a genuine contract change.\"},{\"rank\":2,\"A\":true,\"B\":false,\"C\":false,\"D\":false,\"E\":true,\"note\":\"The failing input is specific, but the traced CJK rules (isBreakable) only run on whitespace tokens, and the long CJK run around <SomeElement> contains no whitespace, so the removed MDX override could not have inserted breaks there even on the parent commit; the claimed regression is not established by the trace. It also requires non-default proseWrap: always, so C is false. The wrap.mdx snapshot does exercise the input, so D is false. The change can still alter output format for existing users (proseWrap: always with whitespace adjacent to CJK), so E is true.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": false,
+   "E": true,
+   "note": "Concrete input and default options; the path through preprocess/isBreakable/printWhitespace/printMdast is real, and the PR's own snapshot diff for tests/format/mdx/mdx shows the ExternalLink paragraph no longer wrapping under the default proseWrap: preserve. That snapshot test exercises the failing input, so it is not untested, but the default-option output change for existing MDX files is a genuine contract change."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": false,
+   "C": false,
+   "D": false,
+   "E": true,
+   "note": "The failing input is specific, but the traced CJK rules (isBreakable) only run on whitespace tokens, and the long CJK run around <SomeElement> contains no whitespace, so the removed MDX override could not have inserted breaks there even on the parent commit; the claimed regression is not established by the trace. It also requires non-default proseWrap: always, so C is false. The wrap.mdx snapshot does exercise the input, so D is false. The change can still alter output format for existing users (proseWrap: always with whitespace adjacent to CJK), so E is true."
+  }
+ },
+ "hyp_p": [
+  0.7,
+  0.1
+ ],
+ "p_regress": 0.7,
+ "primary_text": "{\"hypothesis\": \"Removing the MDX `hasMdxJsx` override means whitespace in MDX paragraphs that contain inline JSX elements is no longer breakable under the default `proseWrap: \\\"preserve\\\"`, so long prose lines are emitted far beyond `printWidth` and default-option output changes for existing MDX files.\", \"failing_input\": \"`<ExternalLink href=\\\"http://example.com\\\">Prettier</ExternalLink> is an opinionated-code-formatter-that-support-many-languages-and-integrate-with-most-editors` with `{ parser: \\\"mdx\\\" }` and default options\", \"wrong_behavior\": \"The paragraph is printed as one 100+ column line (the snapshot diff shows it no longer wraps after `is an`), so reformatting a previously formatted MDX file with unchanged default options produces a different result and ignores printWidth in these paragraphs.\"}",
+ "latency_s": 372.46,
+ "ok": true
+}

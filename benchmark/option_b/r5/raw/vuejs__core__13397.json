@@ -1,0 +1,145 @@
+{
+ "repo": "vuejs/core",
+ "pr": 13397,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1401752,
+ "usage_p1": {
+  "prompt_tokens": 1461181,
+  "completion_tokens": 14254,
+  "total_tokens": 1475435,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 13408
+  }
+ },
+ "latency_p1": 191.14,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"Skipping the trailing raw text for TypeScript-rooted expressions drops runtime code that follows the last identifier (call parens, closing brackets, etc.), producing wrong or invalid render code.\",\"failing_input\":\"{{ foo() as any }}  (also fails for {{ foo[i] as any }} and {{ foo['bar'] as any }})\",\"wrong_behavior\":\"The expression compiles to `_ctx.foo` instead of `_ctx.foo()` (the call is lost), so the function itself is rendered instead of its result; for `{{ foo[i] as any }}` the output is `_ctx.foo[_ctx.i` with an unbalanced `[`, i.e. a syntax error in the generated render function.\",\"trigger_path\":[{\"path\":\"packages/compiler-core/src/transforms/transformExpression.ts\",\"symbol\":\"processExpression\",\"line\":379}],\"default_path\":true,\"default_path_why\":\"No flag is needed: the parser always enables the typescript plugin for template expressions (parser.ts createExp), so any template containing a root-level `as`/`!`/`<T>` cast reaches this branch; TS casts in templates of `<script setup lang=\\\"ts\\\">` components are common usage.\",\"covering_tests\":[{\"path\":\"packages/compiler-core/__tests__/transforms/transformExpressions.spec.ts\",\"test\":\"expression with type\"}],\"contract_change\":true},{\"rank\":2,\"hypothesis\":\"Skipping the leading raw text for the first identifier of a TypeScript-rooted expression drops runtime operators that precede that identifier (unary `!`, `typeof`, `new`, `delete`, arithmetic prefix, etc.).\",\"failing_input\":\"{{ !foo as any }}  (also fails for {{ typeof foo as any }}, {{ new Foo() as any }}, {{ 'x' + foo as any }})\",\"wrong_behavior\":\"The expression compiles to `_ctx.foo` instead of `!_ctx.foo` (or `typeof _ctx.foo`, etc.), silently changing the runtime value; `{{ new Foo() as any }}` becomes `_ctx.Foo`, losing both `new` and the call.\",\"trigger_path\":[{\"path\":\"packages/compiler-core/src/transforms/transformExpression.ts\",\"symbol\":\"processExpression\",\"line\":358}],\"default_path\":true,\"default_path_why\":\"Reached whenever the whole expression parses to a TS wrapper node (TSAsExpression/TSTypeAssertion/...) and the first runtime token is an operator, which requires no special compiler option.\",\"covering_tests\":[{\"path\":\"packages/compiler-core/__tests__/transforms/transformExpressions.spec.ts\",\"test\":\"expression with type\"}],\"contract_change\":true},{\"rank\":3,\"hypothesis\":\"Because the `id.prefix` push is inside the skipped leading-text branch, an object shorthand that is the first identifier under a TS wrapper loses both its surrounding object syntax and its `key:` prefix.\",\"failing_input\":\"{{ { foo } as any }}\",\"wrong_behavior\":\"The expression compiles to `_ctx.foo` instead of `{ foo: _ctx.foo }`: the object literal wrapper (`{ ` / ` }`) is dropped and the shorthand is not expanded to `foo:`, so the rendered value changes from an object to the bare value (and the generated code no longer contains an object expression).\",\"trigger_path\":[{\"path\":\"packages/compiler-core/src/transforms/transformExpression.ts\",\"symbol\":\"processExpression\",\"line\":358}],\"default_path\":true,\"default_path_why\":\"No special option is required; it only needs a root-level TS cast around an object literal, which occurs in TS templates.\",\"covering_tests\":[{\"path\":\"packages/compiler-core/__tests__/transforms/transformExpressions.spec.ts\",\"test\":\"should prefix object property shorthand value\"}],\"contract_change\":true}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Skipping the trailing raw text for TypeScript-rooted expressions drops runtime code that follows the last identifier (call parens, closing brackets, etc.), producing wrong or invalid render code.",
+   "failing_input": "{{ foo() as any }}  (also fails for {{ foo[i] as any }} and {{ foo['bar'] as any }})",
+   "wrong_behavior": "The expression compiles to `_ctx.foo` instead of `_ctx.foo()` (the call is lost), so the function itself is rendered instead of its result; for `{{ foo[i] as any }}` the output is `_ctx.foo[_ctx.i` with an unbalanced `[`, i.e. a syntax error in the generated render function.",
+   "trigger_path": [
+    {
+     "path": "packages/compiler-core/src/transforms/transformExpression.ts",
+     "symbol": "processExpression",
+     "line": 379
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "No flag is needed: the parser always enables the typescript plugin for template expressions (parser.ts createExp), so any template containing a root-level `as`/`!`/`<T>` cast reaches this branch; TS casts in templates of `<script setup lang=\"ts\">` components are common usage.",
+   "covering_tests": [
+    {
+     "path": "packages/compiler-core/__tests__/transforms/transformExpressions.spec.ts",
+     "test": "expression with type"
+    }
+   ],
+   "contract_change": true
+  },
+  {
+   "rank": 2,
+   "hypothesis": "Skipping the leading raw text for the first identifier of a TypeScript-rooted expression drops runtime operators that precede that identifier (unary `!`, `typeof`, `new`, `delete`, arithmetic prefix, etc.).",
+   "failing_input": "{{ !foo as any }}  (also fails for {{ typeof foo as any }}, {{ new Foo() as any }}, {{ 'x' + foo as any }})",
+   "wrong_behavior": "The expression compiles to `_ctx.foo` instead of `!_ctx.foo` (or `typeof _ctx.foo`, etc.), silently changing the runtime value; `{{ new Foo() as any }}` becomes `_ctx.Foo`, losing both `new` and the call.",
+   "trigger_path": [
+    {
+     "path": "packages/compiler-core/src/transforms/transformExpression.ts",
+     "symbol": "processExpression",
+     "line": 358
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Reached whenever the whole expression parses to a TS wrapper node (TSAsExpression/TSTypeAssertion/...) and the first runtime token is an operator, which requires no special compiler option.",
+   "covering_tests": [
+    {
+     "path": "packages/compiler-core/__tests__/transforms/transformExpressions.spec.ts",
+     "test": "expression with type"
+    }
+   ],
+   "contract_change": true
+  },
+  {
+   "rank": 3,
+   "hypothesis": "Because the `id.prefix` push is inside the skipped leading-text branch, an object shorthand that is the first identifier under a TS wrapper loses both its surrounding object syntax and its `key:` prefix.",
+   "failing_input": "{{ { foo } as any }}",
+   "wrong_behavior": "The expression compiles to `_ctx.foo` instead of `{ foo: _ctx.foo }`: the object literal wrapper (`{ ` / ` }`) is dropped and the shorthand is not expanded to `foo:`, so the rendered value changes from an object to the bare value (and the generated code no longer contains an object expression).",
+   "trigger_path": [
+    {
+     "path": "packages/compiler-core/src/transforms/transformExpression.ts",
+     "symbol": "processExpression",
+     "line": 358
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "No special option is required; it only needs a root-level TS cast around an object literal, which occurs in TS templates.",
+   "covering_tests": [
+    {
+     "path": "packages/compiler-core/__tests__/transforms/transformExpressions.spec.ts",
+     "test": "should prefix object property shorthand value"
+    }
+   ],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 2465,
+  "completion_tokens": 6789,
+  "total_tokens": 9254,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6546
+  }
+ },
+ "latency_p2": 61.52,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":false,\"C\":true,\"D\":true,\"E\":true,\"note\":\"Concrete inputs like `foo() as any`; the cited path is the changed line in transformExpression.ts, not an existing path outside the diff. Reachable with TS expression parsing; the new test only covers a bare identifier. Output behavior changes.\"},{\"rank\":2,\"A\":true,\"B\":false,\"C\":true,\"D\":true,\"E\":true,\"note\":\"Concrete inputs like `!foo as any`; the cited line 358 is part of the changed branch, not an outside-diff path. TS parsing makes it reachable; the new test does not cover leading runtime operators. Output behavior changes.\"},{\"rank\":3,\"A\":true,\"B\":false,\"C\":true,\"D\":true,\"E\":true,\"note\":\"Concrete input `{ foo } as any`; the cited line 358 is in the changed branch, not an outside-diff path. Reachable under TS parsing; the listed shorthand test does not wrap it in a TS cast. Output behavior changes.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": false,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Concrete inputs like `foo() as any`; the cited path is the changed line in transformExpression.ts, not an existing path outside the diff. Reachable with TS expression parsing; the new test only covers a bare identifier. Output behavior changes."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": false,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Concrete inputs like `!foo as any`; the cited line 358 is part of the changed branch, not an outside-diff path. TS parsing makes it reachable; the new test does not cover leading runtime operators. Output behavior changes."
+  },
+  "3": {
+   "rank": 3,
+   "A": true,
+   "B": false,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Concrete input `{ foo } as any`; the cited line 358 is in the changed branch, not an outside-diff path. Reachable under TS parsing; the listed shorthand test does not wrap it in a TS cast. Output behavior changes."
+  }
+ },
+ "hyp_p": [
+  0.1,
+  0.1,
+  0.1
+ ],
+ "p_regress": 0.1,
+ "primary_text": "{\"hypothesis\": \"Skipping the trailing raw text for TypeScript-rooted expressions drops runtime code that follows the last identifier (call parens, closing brackets, etc.), producing wrong or invalid render code.\", \"failing_input\": \"{{ foo() as any }}  (also fails for {{ foo[i] as any }} and {{ foo['bar'] as any }})\", \"wrong_behavior\": \"The expression compiles to `_ctx.foo` instead of `_ctx.foo()` (the call is lost), so the function itself is rendered instead of its result; for `{{ foo[i] as any }}` the output is `_ctx.foo[_ctx.i` with an unbalanced `[`, i.e. a syntax error in the generated render function.\"}",
+ "latency_s": 252.66,
+ "mechanism_match": 0.85,
+ "judge_raw": "{\"match_probability\": 0.85, \"reason\": \"Both describe the same mechanism: TS type-stripping from expressions in compiler-core truncating/mangling the expression, dropping runtime code that precedes or follows the last identifier (call parens, closing brackets). The prediction is a concrete manifestation of the reverted change, not an unrelated bug.\"}",
+ "mechanism_match_any": 0.82,
+ "ok": true
+}

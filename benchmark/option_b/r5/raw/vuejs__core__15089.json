@@ -1,0 +1,128 @@
+{
+ "repo": "vuejs/core",
+ "pr": 15089,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1408760,
+ "usage_p1": {
+  "prompt_tokens": 1467961,
+  "completion_tokens": 21044,
+  "total_tokens": 1489005,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 20211
+  }
+ },
+ "latency_p1": 326.96,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"A VDOM component that calls slots.default() to collect child vnodes by type/name/props now gets a single VaporSlot wrapper vnode instead of the real VDOM child vnodes, so metadata-driven rendering (e.g. tab labels derived from filtered children) silently produces nothing.\",\"failing_input\":\"<components.VDomTabs><components.VDomTab label=\\\"Playwright\\\">...</components.VDomTab><components.VDomTab label=\\\"WebdriverIO\\\">...</components.VDomTab></components.VDomTabs> where VDomTabs does: const children = slots.default?.() || []; children.filter(v => typeof v.type === 'object' && v.type.__name === 'PluginTabsTab' && v.props).map(v => v.props.label)\",\"wrong_behavior\":\"slots.default() returns [VaporSlot vnode] (type is the v-vps symbol and props carry no per-child label), so the filter/map yields no labels and the tab buttons render empty; spreading the same result as children also mounts one wrapper instead of the individual VDomTab vnodes, losing per-child props such as data-test.\",\"trigger_path\":[{\"path\":\"packages/runtime-vapor/src/vdomInterop.ts\",\"symbol\":\"vaporSlotsProxyHandler\",\"line\":680},{\"path\":\"packages/runtime-core/src/helpers/renderSlot.ts\",\"symbol\":\"renderSlot\",\"line\":46}],\"default_path\":true,\"default_path_why\":\"Any VDOM component receiving Vapor slot content and reading slots.default() for inspection (a common tabs/collector pattern) hits the wrapper path; the wrapper is cached and returned for every direct slots.default() call.\",\"covering_tests\":[{\"path\":\"packages/runtime-vapor/__tests__/vdomInterop.spec.ts\",\"test\":\"collects compiled vdom component vnodes without hydrating vapor slot content\"},{\"path\":\"packages/runtime-vapor/__tests__/vdomInterop.spec.ts\",\"test\":\"reuses dry-collected vdom slot vnodes for direct rendering and updates\"},{\"path\":\"packages/runtime-vapor/__tests__/vdomInterop.spec.ts\",\"test\":\"collects scoped vapor slot vnodes for direct rendering and updates\"}],\"contract_change\":true},{\"rank\":2,\"hypothesis\":\"A VDOM slot function captured and invoked outside the render function no longer exposes the child vnodes' props or restores the Vapor slot-owner instance while evaluating the slot.\",\"failing_input\":\"let capturedSlot; the VDOM child stores capturedSlot = slots.default; later (outside render) getLabels = () => (capturedSlot() || []).map(vnode => vnode.props?.label); expect(getLabels()).toEqual(['Playwright','WebdriverIO'])\",\"wrong_behavior\":\"capturedSlot() returns [VaporSlot] whose props are only the outlet props passed by the VDOM caller, so every vnode.props.label is undefined; the removed collection path used to run the slot under setCurrentInstance(owner, scope) and return the actual child vnodes, so the previous owner/appContext context is also no longer established for any component created during that evaluation.\",\"trigger_path\":[{\"path\":\"packages/runtime-vapor/src/vdomInterop.ts\",\"symbol\":\"vaporSlotsProxyHandler\",\"line\":680},{\"path\":\"packages/runtime-vapor/src/componentSlots.ts\",\"symbol\":\"getOwnedSlot\",\"line\":0}],\"default_path\":false,\"default_path_why\":\"Requires a VDOM consumer to hold onto slots.default and call it outside its render function; the removed test exercised exactly this, but ordinary rendering does not.\",\"covering_tests\":[{\"path\":\"packages/runtime-vapor/__tests__/vdomInterop.spec.ts\",\"test\":\"slots.default() direct invocation outside render keeps slot owner appContext\"}],\"contract_change\":true}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "A VDOM component that calls slots.default() to collect child vnodes by type/name/props now gets a single VaporSlot wrapper vnode instead of the real VDOM child vnodes, so metadata-driven rendering (e.g. tab labels derived from filtered children) silently produces nothing.",
+   "failing_input": "<components.VDomTabs><components.VDomTab label=\"Playwright\">...</components.VDomTab><components.VDomTab label=\"WebdriverIO\">...</components.VDomTab></components.VDomTabs> where VDomTabs does: const children = slots.default?.() || []; children.filter(v => typeof v.type === 'object' && v.type.__name === 'PluginTabsTab' && v.props).map(v => v.props.label)",
+   "wrong_behavior": "slots.default() returns [VaporSlot vnode] (type is the v-vps symbol and props carry no per-child label), so the filter/map yields no labels and the tab buttons render empty; spreading the same result as children also mounts one wrapper instead of the individual VDomTab vnodes, losing per-child props such as data-test.",
+   "trigger_path": [
+    {
+     "path": "packages/runtime-vapor/src/vdomInterop.ts",
+     "symbol": "vaporSlotsProxyHandler",
+     "line": 680
+    },
+    {
+     "path": "packages/runtime-core/src/helpers/renderSlot.ts",
+     "symbol": "renderSlot",
+     "line": 46
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Any VDOM component receiving Vapor slot content and reading slots.default() for inspection (a common tabs/collector pattern) hits the wrapper path; the wrapper is cached and returned for every direct slots.default() call.",
+   "covering_tests": [
+    {
+     "path": "packages/runtime-vapor/__tests__/vdomInterop.spec.ts",
+     "test": "collects compiled vdom component vnodes without hydrating vapor slot content"
+    },
+    {
+     "path": "packages/runtime-vapor/__tests__/vdomInterop.spec.ts",
+     "test": "reuses dry-collected vdom slot vnodes for direct rendering and updates"
+    },
+    {
+     "path": "packages/runtime-vapor/__tests__/vdomInterop.spec.ts",
+     "test": "collects scoped vapor slot vnodes for direct rendering and updates"
+    }
+   ],
+   "contract_change": true
+  },
+  {
+   "rank": 2,
+   "hypothesis": "A VDOM slot function captured and invoked outside the render function no longer exposes the child vnodes' props or restores the Vapor slot-owner instance while evaluating the slot.",
+   "failing_input": "let capturedSlot; the VDOM child stores capturedSlot = slots.default; later (outside render) getLabels = () => (capturedSlot() || []).map(vnode => vnode.props?.label); expect(getLabels()).toEqual(['Playwright','WebdriverIO'])",
+   "wrong_behavior": "capturedSlot() returns [VaporSlot] whose props are only the outlet props passed by the VDOM caller, so every vnode.props.label is undefined; the removed collection path used to run the slot under setCurrentInstance(owner, scope) and return the actual child vnodes, so the previous owner/appContext context is also no longer established for any component created during that evaluation.",
+   "trigger_path": [
+    {
+     "path": "packages/runtime-vapor/src/vdomInterop.ts",
+     "symbol": "vaporSlotsProxyHandler",
+     "line": 680
+    },
+    {
+     "path": "packages/runtime-vapor/src/componentSlots.ts",
+     "symbol": "getOwnedSlot",
+     "line": 0
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires a VDOM consumer to hold onto slots.default and call it outside its render function; the removed test exercised exactly this, but ordinary rendering does not.",
+   "covering_tests": [
+    {
+     "path": "packages/runtime-vapor/__tests__/vdomInterop.spec.ts",
+     "test": "slots.default() direct invocation outside render keeps slot owner appContext"
+    }
+   ],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 9772,
+  "completion_tokens": 6404,
+  "total_tokens": 16176,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6214
+  }
+ },
+ "latency_p2": 137.85,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":true,\"note\":\"Concrete VDOM component input; changed vaporSlotsProxyHandler now wraps the slot call through renderSlot, so metadata inspection no longer receives individual child vnodes. The listed covering tests are deleted by this PR, leaving the path untested. Observable slots.default() behavior changes.\"},{\"rank\":2,\"A\":true,\"B\":false,\"C\":false,\"D\":true,\"E\":true,\"note\":\"Concrete captured-slot invocation, but the trigger path cites componentSlots.ts getOwnedSlot at line 0, which is not a valid existing symbol/line citation. Requires calling a captured slot outside render, so not the default path. The only listed covering test is deleted by this PR. Returned vnodes/owner context are observable behavior.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Concrete VDOM component input; changed vaporSlotsProxyHandler now wraps the slot call through renderSlot, so metadata inspection no longer receives individual child vnodes. The listed covering tests are deleted by this PR, leaving the path untested. Observable slots.default() behavior changes."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": false,
+   "C": false,
+   "D": true,
+   "E": true,
+   "note": "Concrete captured-slot invocation, but the trigger path cites componentSlots.ts getOwnedSlot at line 0, which is not a valid existing symbol/line citation. Requires calling a captured slot outside render, so not the default path. The only listed covering test is deleted by this PR. Returned vnodes/owner context are observable behavior."
+  }
+ },
+ "hyp_p": [
+  0.9,
+  0.1
+ ],
+ "p_regress": 0.9,
+ "primary_text": "{\"hypothesis\": \"A VDOM component that calls slots.default() to collect child vnodes by type/name/props now gets a single VaporSlot wrapper vnode instead of the real VDOM child vnodes, so metadata-driven rendering (e.g. tab labels derived from filtered children) silently produces nothing.\", \"failing_input\": \"<components.VDomTabs><components.VDomTab label=\\\"Playwright\\\">...</components.VDomTab><components.VDomTab label=\\\"WebdriverIO\\\">...</components.VDomTab></components.VDomTabs> where VDomTabs does: const children = slots.default?.() || []; children.filter(v => typeof v.type === 'object' && v.type.__name === 'PluginTabsTab' && v.props).map(v => v.props.label)\", \"wrong_behavior\": \"slots.default() returns [VaporSlot vnode] (type is the v-vps symbol and props carry no per-child label), so the filter/map yields no labels and the tab buttons render empty; spreading the same result as children also mounts one wrapper instead of the individual VDomTab vnodes, losing per-child props such as data-test.\"}",
+ "latency_s": 464.81,
+ "ok": true
+}

@@ -1,0 +1,170 @@
+{
+ "repo": "prettier/prettier",
+ "pr": 19273,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1402463,
+ "usage_p1": {
+  "prompt_tokens": 1465406,
+  "completion_tokens": 17381,
+  "total_tokens": 1482787,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 16582
+  }
+ },
+ "latency_p1": 194.66,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"The PR makes `class-expression-decorator.js` unstable for the default `semi: true` configuration, not just for `semi: false`; this hides a new default-config non-idempotency in formatting a parenthesized `prettier-ignore`d decorated class expression.\",\"failing_input\":\"(\\n  // prettier-ignore\\n  @decorator\\n  class {}\\n);\",\"wrong_behavior\":\"Formatting the same input twice can now produce different output under default options; previously only `semi: false` was recorded as unstable.\",\"trigger_path\":[{\"path\":\"src/language-js/location/overrides.js\",\"symbol\":\"ExpressionStatement locEnd override\",\"line\":49},{\"path\":\"src/language-js/print/ignored.js\",\"symbol\":\"printIgnored\",\"line\":8},{\"path\":\"tests/format/js/ignore/semi/class-expression-decorator.js\",\"symbol\":\"fixture\",\"line\":1}],\"default_path\":true,\"default_path_why\":\"Default options use `semi: true`, and the test is now listed as unstable unconditionally rather than only for `semi: false`.\",\"covering_tests\":[{\"path\":\"tests/format/js/ignore/semi/format.test.js\",\"test\":\"default and `semi: false` runs over `class-expression-decorator.js`\"}],\"contract_change\":true},{\"rank\":2,\"hypothesis\":\"With `--no-semi`, the existing `let`-parentheses fixture becomes non-idempotent after the ExpressionStatement location change; the PR records this by adding it to `unstableTests` instead of fixing it.\",\"failing_input\":\"(let[0] = 1); with options { parser: \\\"babel\\\", semi: false }\",\"wrong_behavior\":\"The second formatting pass differs from the first (unstable output), so the formatter is no longer idempotent for this input/configuration.\",\"trigger_path\":[{\"path\":\"src/language-js/location/overrides.js\",\"symbol\":\"ExpressionStatement locEnd override\",\"line\":49},{\"path\":\"src/language-js/print/expression-statement.js\",\"symbol\":\"shouldPrintSemicolon\",\"line\":11},{\"path\":\"tests/config/format-test/failed-format-tests.js\",\"symbol\":\"unstableTests entry for js/identifier/parentheses/let.js\",\"line\":20}],\"default_path\":false,\"default_path_why\":\"This requires `semi: false`; default options keep `semi: true`.\",\"covering_tests\":[{\"path\":\"tests/format/js/identifier/parentheses/format.test.js\",\"test\":\"runFormatTest(..., { semi: false })\"}],\"contract_change\":true},{\"rank\":3,\"hypothesis\":\"Comments between an expression and its semicolon are now outside the ExpressionStatement range, so they attach to the statement instead of the inner expression and print after the semicolon.\",\"failing_input\":\"foo() /* comment */;\",\"wrong_behavior\":\"The comment is printed as `foo(); /* comment */` instead of staying attached before the semicolon as `foo() /* comment */;`, changing comment association for ordinary expression statements.\",\"trigger_path\":[{\"path\":\"src/language-js/location/overrides.js\",\"symbol\":\"ExpressionStatement locEnd override\",\"line\":49},{\"path\":\"src/main/comments/attach.js\",\"symbol\":\"decorateComment\",\"line\":66},{\"path\":\"src/main/comments/print.js\",\"symbol\":\"printTrailingComment\",\"line\":58}],\"default_path\":true,\"default_path_why\":\"This uses default options and a normal expression statement with a block comment before the semicolon.\",\"covering_tests\":[],\"contract_change\":true}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "The PR makes `class-expression-decorator.js` unstable for the default `semi: true` configuration, not just for `semi: false`; this hides a new default-config non-idempotency in formatting a parenthesized `prettier-ignore`d decorated class expression.",
+   "failing_input": "(\n  // prettier-ignore\n  @decorator\n  class {}\n);",
+   "wrong_behavior": "Formatting the same input twice can now produce different output under default options; previously only `semi: false` was recorded as unstable.",
+   "trigger_path": [
+    {
+     "path": "src/language-js/location/overrides.js",
+     "symbol": "ExpressionStatement locEnd override",
+     "line": 49
+    },
+    {
+     "path": "src/language-js/print/ignored.js",
+     "symbol": "printIgnored",
+     "line": 8
+    },
+    {
+     "path": "tests/format/js/ignore/semi/class-expression-decorator.js",
+     "symbol": "fixture",
+     "line": 1
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "Default options use `semi: true`, and the test is now listed as unstable unconditionally rather than only for `semi: false`.",
+   "covering_tests": [
+    {
+     "path": "tests/format/js/ignore/semi/format.test.js",
+     "test": "default and `semi: false` runs over `class-expression-decorator.js`"
+    }
+   ],
+   "contract_change": true
+  },
+  {
+   "rank": 2,
+   "hypothesis": "With `--no-semi`, the existing `let`-parentheses fixture becomes non-idempotent after the ExpressionStatement location change; the PR records this by adding it to `unstableTests` instead of fixing it.",
+   "failing_input": "(let[0] = 1); with options { parser: \"babel\", semi: false }",
+   "wrong_behavior": "The second formatting pass differs from the first (unstable output), so the formatter is no longer idempotent for this input/configuration.",
+   "trigger_path": [
+    {
+     "path": "src/language-js/location/overrides.js",
+     "symbol": "ExpressionStatement locEnd override",
+     "line": 49
+    },
+    {
+     "path": "src/language-js/print/expression-statement.js",
+     "symbol": "shouldPrintSemicolon",
+     "line": 11
+    },
+    {
+     "path": "tests/config/format-test/failed-format-tests.js",
+     "symbol": "unstableTests entry for js/identifier/parentheses/let.js",
+     "line": 20
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "This requires `semi: false`; default options keep `semi: true`.",
+   "covering_tests": [
+    {
+     "path": "tests/format/js/identifier/parentheses/format.test.js",
+     "test": "runFormatTest(..., { semi: false })"
+    }
+   ],
+   "contract_change": true
+  },
+  {
+   "rank": 3,
+   "hypothesis": "Comments between an expression and its semicolon are now outside the ExpressionStatement range, so they attach to the statement instead of the inner expression and print after the semicolon.",
+   "failing_input": "foo() /* comment */;",
+   "wrong_behavior": "The comment is printed as `foo(); /* comment */` instead of staying attached before the semicolon as `foo() /* comment */;`, changing comment association for ordinary expression statements.",
+   "trigger_path": [
+    {
+     "path": "src/language-js/location/overrides.js",
+     "symbol": "ExpressionStatement locEnd override",
+     "line": 49
+    },
+    {
+     "path": "src/main/comments/attach.js",
+     "symbol": "decorateComment",
+     "line": 66
+    },
+    {
+     "path": "src/main/comments/print.js",
+     "symbol": "printTrailingComment",
+     "line": 58
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "This uses default options and a normal expression statement with a block comment before the semicolon.",
+   "covering_tests": [],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 3680,
+  "completion_tokens": 10623,
+  "total_tokens": 14303,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 10364
+  }
+ },
+ "latency_p2": 223.87,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":true,\"D\":false,\"E\":false,\"note\":\"Specific ignored decorated-class input; the path connects the ExpressionStatement locEnd change to printIgnored; the test is now marked unstable unconditionally so the default semi:true run is implicated; the fixture is covered by the listed format tests; marking a test unstable is not itself a public contract or output-format change.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":false,\"E\":false,\"note\":\"Specific let-parentheses input with babel and semi:false; the path is traced to semicolon printing; this requires --no-semi rather than default options; the listed semi:false format test covers the fixture; adding an unstable-test entry is not a public contract change.\"},{\"rank\":3,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":true,\"note\":\"Specific foo() comment input; the path connects the ExpressionStatement locEnd change to comment attachment and trailing-comment printing; this is default usage; no covering test is listed; moving the comment after the semicolon changes output for existing users.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": false,
+   "E": false,
+   "note": "Specific ignored decorated-class input; the path connects the ExpressionStatement locEnd change to printIgnored; the test is now marked unstable unconditionally so the default semi:true run is implicated; the fixture is covered by the listed format tests; marking a test unstable is not itself a public contract or output-format change."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": false,
+   "E": false,
+   "note": "Specific let-parentheses input with babel and semi:false; the path is traced to semicolon printing; this requires --no-semi rather than default options; the listed semi:false format test covers the fixture; adding an unstable-test entry is not a public contract change."
+  },
+  "3": {
+   "rank": 3,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "Specific foo() comment input; the path connects the ExpressionStatement locEnd change to comment attachment and trailing-comment printing; this is default usage; no covering test is listed; moving the comment after the semicolon changes output for existing users."
+  }
+ },
+ "hyp_p": [
+  0.55,
+  0.3,
+  0.9
+ ],
+ "p_regress": 0.9,
+ "primary_text": "{\"hypothesis\": \"Comments between an expression and its semicolon are now outside the ExpressionStatement range, so they attach to the statement instead of the inner expression and print after the semicolon.\", \"failing_input\": \"foo() /* comment */;\", \"wrong_behavior\": \"The comment is printed as `foo(); /* comment */` instead of staying attached before the semicolon as `foo() /* comment */;`, changing comment association for ordinary expression statements.\"}",
+ "latency_s": 418.53,
+ "mechanism_match": 0.2,
+ "judge_raw": "{\"match_probability\": 0.2, \"reason\": \"The prediction describes a comment-attachment regression for ordinary expression statements, while the recorded root cause is specifically a bug affecting prettier-ignore'd nodes; the shared file/area is not enough to establish the same mechanism.\"}",
+ "mechanism_match_any": 0.75,
+ "ok": true
+}

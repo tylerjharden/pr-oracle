@@ -1,0 +1,162 @@
+{
+ "repo": "vuejs/core",
+ "pr": 14632,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1408347,
+ "usage_p1": {
+  "prompt_tokens": 1470096,
+  "completion_tokens": 41625,
+  "total_tokens": 1511721,
+  "prompt_tokens_details": {
+   "cached_tokens": 1470080
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 40670
+  }
+ },
+ "latency_p1": 429.75,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"The new deferred-v-show context is global to a synchronous slot render rather than scoped to the Transition that owns it. A v-show rendered inside a nested Transition is captured by the outer appearing Transition and flushed in the outer Transition's onBeforeMount, which invokes the inner Transition's enter hooks; when the inner Transition then mounts, insert() invokes them again.\",\"failing_input\":\"<Transition appear><div><Transition><div v-show=\\\"show\\\">foo</div></Transition></div></Transition> with show = true\",\"wrong_behavior\":\"The inner Transition's beforeEnter/enter hooks (and appear hooks when applicable) run twice, transition classes are applied twice, and afterEnter can fire twice.\",\"trigger_path\":[{\"path\":\"packages/runtime-vapor/src/components/Transition.ts\",\"symbol\":\"VaporTransition / setCurrentPendingVShows\",\"line\":136},{\"path\":\"packages/runtime-vapor/src/directives/vShow.ts\",\"symbol\":\"applyVShow\",\"line\":59},{\"path\":\"packages/runtime-vapor/src/components/Transition.ts\",\"symbol\":\"onBeforeMount pending flush\",\"line\":180},{\"path\":\"packages/runtime-vapor/src/block.ts\",\"symbol\":\"insert -> performTransitionEnter\",\"line\":96}],\"default_path\":false,\"default_path_why\":\"Requires a v-show rendered synchronously under an appearing Transition and a nested Transition whose hooks are already resolved; ordinary single-Transition usage is unaffected.\",\"covering_tests\":[],\"contract_change\":false},{\"rank\":2,\"hypothesis\":\"Setting hooks.persisted permanently whenever a deferred v-show target resolves to the transition root conflates 'some v-show matched the root' with 'v-show actually controls the root'. For a multi-root component, applyVShow registers its effect on the whole array, setDisplay only warns and does nothing, yet resolveTransitionBlock(array) returns the first element equal to root, so persisted becomes true and all later inserts skip enter transitions.\",\"failing_input\":\"<Transition appear><Comp v-show=\\\"show\\\" /></Transition> where Comp has template <div>a</div><div>b</div> and show = true\",\"wrong_behavior\":\"No appear/enter hooks or enter classes are applied to the first root element: performTransitionEnter is skipped because needTransition() returns false for persisted hooks. The v-show itself is ignored with a dev warning, so nothing animates, whereas before the changed persisted flag the root entered with a transition.\",\"trigger_path\":[{\"path\":\"packages/runtime-vapor/src/directives/vShow.ts\",\"symbol\":\"applyVShow\",\"line\":59},{\"path\":\"packages/runtime-vapor/src/components/Transition.ts\",\"symbol\":\"resolveTransitionBlock(pending.target) === root\",\"line\":172},{\"path\":\"packages/runtime-vapor/src/components/Transition.ts\",\"symbol\":\"hooks.persisted = ...\",\"line\":167},{\"path\":\"packages/runtime-vapor/src/block.ts\",\"symbol\":\"insert -> performTransitionEnter\",\"line\":96}],\"default_path\":false,\"default_path_why\":\"v-show on a multi-root component is invalid usage (it warns and is ignored); it requires that specific misuse to reach the mismatch.\",\"covering_tests\":[],\"contract_change\":false},{\"rank\":3,\"hypothesis\":\"Removing hasDeferredVShow from RootIRNode and deferred from DirectiveIRNode is a breaking change to the exported compiler-vapor IR types, because @vue/compiler-vapor re-exports the whole ir module. External tooling that constructs or reads these fields now fails type checking or silently gets undefined.\",\"failing_input\":\"import type { RootIRNode } from '@vue/compiler-vapor'; const ir: RootIRNode = { ...base, hasDeferredVShow: true }; ir.hasDeferredVShow\",\"wrong_behavior\":\"TypeScript reports an excess-property error for hasDeferredVShow and a property-does-not-exist error when reading it (likewise deferred on DirectiveIRNode); code compiled against the previous IR shape no longer type-checks.\",\"trigger_path\":[{\"path\":\"packages/compiler-vapor/src/index.ts\",\"symbol\":\"export * from './ir'\",\"line\":29},{\"path\":\"packages/compiler-vapor/src/ir/index.ts\",\"symbol\":\"RootIRNode\",\"line\":67}],\"default_path\":false,\"default_path_why\":\"Only affects external consumers of the compiler-vapor IR types, not normal runtime or template compilation.\",\"covering_tests\":[],\"contract_change\":true}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "The new deferred-v-show context is global to a synchronous slot render rather than scoped to the Transition that owns it. A v-show rendered inside a nested Transition is captured by the outer appearing Transition and flushed in the outer Transition's onBeforeMount, which invokes the inner Transition's enter hooks; when the inner Transition then mounts, insert() invokes them again.",
+   "failing_input": "<Transition appear><div><Transition><div v-show=\"show\">foo</div></Transition></div></Transition> with show = true",
+   "wrong_behavior": "The inner Transition's beforeEnter/enter hooks (and appear hooks when applicable) run twice, transition classes are applied twice, and afterEnter can fire twice.",
+   "trigger_path": [
+    {
+     "path": "packages/runtime-vapor/src/components/Transition.ts",
+     "symbol": "VaporTransition / setCurrentPendingVShows",
+     "line": 136
+    },
+    {
+     "path": "packages/runtime-vapor/src/directives/vShow.ts",
+     "symbol": "applyVShow",
+     "line": 59
+    },
+    {
+     "path": "packages/runtime-vapor/src/components/Transition.ts",
+     "symbol": "onBeforeMount pending flush",
+     "line": 180
+    },
+    {
+     "path": "packages/runtime-vapor/src/block.ts",
+     "symbol": "insert -> performTransitionEnter",
+     "line": 96
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires a v-show rendered synchronously under an appearing Transition and a nested Transition whose hooks are already resolved; ordinary single-Transition usage is unaffected.",
+   "covering_tests": [],
+   "contract_change": false
+  },
+  {
+   "rank": 2,
+   "hypothesis": "Setting hooks.persisted permanently whenever a deferred v-show target resolves to the transition root conflates 'some v-show matched the root' with 'v-show actually controls the root'. For a multi-root component, applyVShow registers its effect on the whole array, setDisplay only warns and does nothing, yet resolveTransitionBlock(array) returns the first element equal to root, so persisted becomes true and all later inserts skip enter transitions.",
+   "failing_input": "<Transition appear><Comp v-show=\"show\" /></Transition> where Comp has template <div>a</div><div>b</div> and show = true",
+   "wrong_behavior": "No appear/enter hooks or enter classes are applied to the first root element: performTransitionEnter is skipped because needTransition() returns false for persisted hooks. The v-show itself is ignored with a dev warning, so nothing animates, whereas before the changed persisted flag the root entered with a transition.",
+   "trigger_path": [
+    {
+     "path": "packages/runtime-vapor/src/directives/vShow.ts",
+     "symbol": "applyVShow",
+     "line": 59
+    },
+    {
+     "path": "packages/runtime-vapor/src/components/Transition.ts",
+     "symbol": "resolveTransitionBlock(pending.target) === root",
+     "line": 172
+    },
+    {
+     "path": "packages/runtime-vapor/src/components/Transition.ts",
+     "symbol": "hooks.persisted = ...",
+     "line": 167
+    },
+    {
+     "path": "packages/runtime-vapor/src/block.ts",
+     "symbol": "insert -> performTransitionEnter",
+     "line": 96
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "v-show on a multi-root component is invalid usage (it warns and is ignored); it requires that specific misuse to reach the mismatch.",
+   "covering_tests": [],
+   "contract_change": false
+  },
+  {
+   "rank": 3,
+   "hypothesis": "Removing hasDeferredVShow from RootIRNode and deferred from DirectiveIRNode is a breaking change to the exported compiler-vapor IR types, because @vue/compiler-vapor re-exports the whole ir module. External tooling that constructs or reads these fields now fails type checking or silently gets undefined.",
+   "failing_input": "import type { RootIRNode } from '@vue/compiler-vapor'; const ir: RootIRNode = { ...base, hasDeferredVShow: true }; ir.hasDeferredVShow",
+   "wrong_behavior": "TypeScript reports an excess-property error for hasDeferredVShow and a property-does-not-exist error when reading it (likewise deferred on DirectiveIRNode); code compiled against the previous IR shape no longer type-checks.",
+   "trigger_path": [
+    {
+     "path": "packages/compiler-vapor/src/index.ts",
+     "symbol": "export * from './ir'",
+     "line": 29
+    },
+    {
+     "path": "packages/compiler-vapor/src/ir/index.ts",
+     "symbol": "RootIRNode",
+     "line": 67
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Only affects external consumers of the compiler-vapor IR types, not normal runtime or template compilation.",
+   "covering_tests": [],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 9682,
+  "completion_tokens": 1660,
+  "total_tokens": 11342,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1372
+  }
+ },
+ "latency_p2": 45.22,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"The failing input is a concrete nested-Transition template. The trigger path connects the new pending-v-show context and onBeforeMount flush to existing insert/transition code in block.ts. It requires nested Transitions, so it is not a default/common path. No covering tests are listed. This is a runtime scoping bug, not a public contract change.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"The failing input is a concrete multi-root component with v-show. The path ties the new persisted-root check to existing insert/transition logic in block.ts. It depends on invalid v-show-on-multi-root usage, so it is not a default/common path. No covering tests are listed. It does not alter a public contract.\"},{\"rank\":3,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":true,\"note\":\"The failing input concretely uses the exported IR type with the removed field. The path cites the existing public re-export from compiler-vapor index.ts. It affects external type consumers only, not default runtime/template use. No covering tests are listed. Removing exported IR fields is a public type contract change.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "The failing input is a concrete nested-Transition template. The trigger path connects the new pending-v-show context and onBeforeMount flush to existing insert/transition code in block.ts. It requires nested Transitions, so it is not a default/common path. No covering tests are listed. This is a runtime scoping bug, not a public contract change."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "The failing input is a concrete multi-root component with v-show. The path ties the new persisted-root check to existing insert/transition logic in block.ts. It depends on invalid v-show-on-multi-root usage, so it is not a default/common path. No covering tests are listed. It does not alter a public contract."
+  },
+  "3": {
+   "rank": 3,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": true,
+   "note": "The failing input concretely uses the exported IR type with the removed field. The path cites the existing public re-export from compiler-vapor index.ts. It affects external type consumers only, not default runtime/template use. No covering tests are listed. Removing exported IR fields is a public type contract change."
+  }
+ },
+ "hyp_p": [
+  0.5,
+  0.5,
+  0.65
+ ],
+ "p_regress": 0.65,
+ "primary_text": "{\"hypothesis\": \"Removing hasDeferredVShow from RootIRNode and deferred from DirectiveIRNode is a breaking change to the exported compiler-vapor IR types, because @vue/compiler-vapor re-exports the whole ir module. External tooling that constructs or reads these fields now fails type checking or silently gets undefined.\", \"failing_input\": \"import type { RootIRNode } from '@vue/compiler-vapor'; const ir: RootIRNode = { ...base, hasDeferredVShow: true }; ir.hasDeferredVShow\", \"wrong_behavior\": \"TypeScript reports an excess-property error for hasDeferredVShow and a property-does-not-exist error when reading it (likewise deferred on DirectiveIRNode); code compiled against the previous IR shape no longer type-checks.\"}",
+ "latency_s": 474.97,
+ "ok": true
+}

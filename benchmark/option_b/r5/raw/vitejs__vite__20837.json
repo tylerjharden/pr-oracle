@@ -1,0 +1,128 @@
+{
+ "repo": "vitejs/vite",
+ "pr": 20837,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1377944,
+ "usage_p1": {
+  "prompt_tokens": 1431732,
+  "completion_tokens": 16337,
+  "total_tokens": 1448069,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 15679
+  }
+ },
+ "latency_p1": 222.53,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"Resuming stdin in non-TTY mode makes the existing 'end' listener fire immediately when stdin is already at EOF (e.g. /dev/null or an already-closed pipe), so the dev/preview server shuts down right after it starts.\",\"failing_input\":\"`vite` (or `vite preview`) spawned with stdin at EOF, e.g. `vite < /dev/null`, a child spawned with stdio[0] = 'ignore', `docker run` without `-i`, or a background shell job (`vite &`)\",\"wrong_behavior\":\"process.stdin emits 'end' as soon as the drain listener resumes the stream; parentSigtermCallback runs closeServerAndExit, which closes the HTTP/WebSocket server and calls process.exit() instead of keeping the server running\",\"trigger_path\":[{\"path\":\"packages/vite/src/node/utils.ts\",\"symbol\":\"process.stdin.on('data', drain)\",\"line\":1656},{\"path\":\"packages/vite/src/node/utils.ts\",\"symbol\":\"process.stdin.on('end', parentSigtermCallback)\",\"line\":1658},{\"path\":\"packages/vite/src/node/utils.ts\",\"symbol\":\"parentSigtermCallback\",\"line\":1643}],\"default_path\":false,\"default_path_why\":\"An interactive terminal is a TTY so the drain is never attached, and CI=true also skips the listener; this needs non-TTY stdin that is already at EOF.\",\"covering_tests\":[],\"contract_change\":false},{\"rank\":2,\"hypothesis\":\"After teardown, stdin stays in flowing mode because the 'data' listener is removed without pausing/unrefing the stream, so a non-TTY Node process no longer exits after server.close().\",\"failing_input\":\"`const s = await createServer({ server: { port: 0 } }); await s.close()` in a script whose stdin is an open pipe (not a TTY, CI unset)\",\"wrong_behavior\":\"The process hangs after close() instead of exiting: process.stdin was resumed by the drain listener, and `off('data', drain)` does not pause it, so the referenced stdin handle keeps the event loop alive\",\"trigger_path\":[{\"path\":\"packages/vite/src/node/utils.ts\",\"symbol\":\"process.stdin.on('data', drain)\",\"line\":1656},{\"path\":\"packages/vite/src/node/utils.ts\",\"symbol\":\"teardownSIGTERMListener\",\"line\":1664},{\"path\":\"packages/vite/src/node/utils.ts\",\"symbol\":\"process.stdin.off('data', drain)\",\"line\":1671}],\"default_path\":false,\"default_path_why\":\"Requires non-TTY stdin (so the drain is attached) and a process that relies on natural exit after the Vite server is closed; in a terminal stdin is a TTY and in CI the listener is skipped.\",\"covering_tests\":[{\"path\":\"packages/vite/src/node/__tests__/dev.spec.ts\",\"test\":\"the dev server > resolves the server URLs before the httpServer listening events are called\"}],\"contract_change\":false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "Resuming stdin in non-TTY mode makes the existing 'end' listener fire immediately when stdin is already at EOF (e.g. /dev/null or an already-closed pipe), so the dev/preview server shuts down right after it starts.",
+   "failing_input": "`vite` (or `vite preview`) spawned with stdin at EOF, e.g. `vite < /dev/null`, a child spawned with stdio[0] = 'ignore', `docker run` without `-i`, or a background shell job (`vite &`)",
+   "wrong_behavior": "process.stdin emits 'end' as soon as the drain listener resumes the stream; parentSigtermCallback runs closeServerAndExit, which closes the HTTP/WebSocket server and calls process.exit() instead of keeping the server running",
+   "trigger_path": [
+    {
+     "path": "packages/vite/src/node/utils.ts",
+     "symbol": "process.stdin.on('data', drain)",
+     "line": 1656
+    },
+    {
+     "path": "packages/vite/src/node/utils.ts",
+     "symbol": "process.stdin.on('end', parentSigtermCallback)",
+     "line": 1658
+    },
+    {
+     "path": "packages/vite/src/node/utils.ts",
+     "symbol": "parentSigtermCallback",
+     "line": 1643
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "An interactive terminal is a TTY so the drain is never attached, and CI=true also skips the listener; this needs non-TTY stdin that is already at EOF.",
+   "covering_tests": [],
+   "contract_change": false
+  },
+  {
+   "rank": 2,
+   "hypothesis": "After teardown, stdin stays in flowing mode because the 'data' listener is removed without pausing/unrefing the stream, so a non-TTY Node process no longer exits after server.close().",
+   "failing_input": "`const s = await createServer({ server: { port: 0 } }); await s.close()` in a script whose stdin is an open pipe (not a TTY, CI unset)",
+   "wrong_behavior": "The process hangs after close() instead of exiting: process.stdin was resumed by the drain listener, and `off('data', drain)` does not pause it, so the referenced stdin handle keeps the event loop alive",
+   "trigger_path": [
+    {
+     "path": "packages/vite/src/node/utils.ts",
+     "symbol": "process.stdin.on('data', drain)",
+     "line": 1656
+    },
+    {
+     "path": "packages/vite/src/node/utils.ts",
+     "symbol": "teardownSIGTERMListener",
+     "line": 1664
+    },
+    {
+     "path": "packages/vite/src/node/utils.ts",
+     "symbol": "process.stdin.off('data', drain)",
+     "line": 1671
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires non-TTY stdin (so the drain is attached) and a process that relies on natural exit after the Vite server is closed; in a terminal stdin is a TTY and in CI the listener is skipped.",
+   "covering_tests": [
+    {
+     "path": "packages/vite/src/node/__tests__/dev.spec.ts",
+     "test": "the dev server > resolves the server URLs before the httpServer listening events are called"
+    }
+   ],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 1532,
+  "completion_tokens": 939,
+  "total_tokens": 2471,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 768
+  }
+ },
+ "latency_p2": 10.59,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"Specific non-TTY EOF inputs are named; the path connects the new drain listener to the existing 'end' listener and parentSigtermCallback; default_path is false because TTY and CI skip it; no covering tests; no public API/contract change.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"The failing input is a concrete script/config; the path connects attaching and removing the drain listener to teardown behavior; default_path is false because it requires non-TTY stdin and natural process exit; the listed dev-server test does not exercise this; no public API/contract change.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "Specific non-TTY EOF inputs are named; the path connects the new drain listener to the existing 'end' listener and parentSigtermCallback; default_path is false because TTY and CI skip it; no covering tests; no public API/contract change."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "The failing input is a concrete script/config; the path connects attaching and removing the drain listener to teardown behavior; default_path is false because it requires non-TTY stdin and natural process exit; the listed dev-server test does not exercise this; no public API/contract change."
+  }
+ },
+ "hyp_p": [
+  0.5,
+  0.5
+ ],
+ "p_regress": 0.5,
+ "primary_text": "{\"hypothesis\": \"Resuming stdin in non-TTY mode makes the existing 'end' listener fire immediately when stdin is already at EOF (e.g. /dev/null or an already-closed pipe), so the dev/preview server shuts down right after it starts.\", \"failing_input\": \"`vite` (or `vite preview`) spawned with stdin at EOF, e.g. `vite < /dev/null`, a child spawned with stdio[0] = 'ignore', `docker run` without `-i`, or a background shell job (`vite &`)\", \"wrong_behavior\": \"process.stdin emits 'end' as soon as the drain listener resumes the stream; parentSigtermCallback runs closeServerAndExit, which closes the HTTP/WebSocket server and calls process.exit() instead of keeping the server running\"}",
+ "latency_s": 233.12,
+ "mechanism_match": 0.92,
+ "judge_raw": "{\"match_probability\": 0.92, \"reason\": \"Both involve draining/resuming non-interactive stdin, causing stdin EOF/'end' to fire and the server to shut down; same underlying mechanism.\"}",
+ "mechanism_match_any": 0.85,
+ "ok": true
+}

@@ -1,0 +1,130 @@
+{
+ "repo": "sveltejs/svelte",
+ "pr": 16746,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1401417,
+ "usage_p1": {
+  "prompt_tokens": 1486058,
+  "completion_tokens": 18013,
+  "total_tokens": 1504071,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 17269
+  }
+ },
+ "latency_p1": 324.52,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"The moved `#is_creating_fallback` guard now throws before cleaning up the boundary's effects. An error raised while a `failed` snippet is being created can therefore leave a previously reset `main_effect` (or an existing pending/failed effect) mounted, producing a half-failed boundary with stale DOM/effect state.\",\"failing_input\":\"<svelte:boundary onerror={(_, reset) => reset()} failed={() => { throw new Error('fallback failed'); }}><p>main</p></svelte:boundary>\",\"wrong_behavior\":\"After the `failed` snippet throws, the main content created by `reset()` remains mounted instead of being removed as it was before; `#main_effect`/`#pending_effect`/`#failed_effect` can also stay non-null while the error is rethrown.\",\"trigger_path\":[{\"path\":\"packages/svelte/src/internal/client/dom/blocks/boundary.js\",\"symbol\":\"Boundary.error\",\"line\":289},{\"path\":\"packages/svelte/src/internal/client/dom/blocks/boundary.js\",\"symbol\":\"Boundary.error/reset\",\"line\":348},{\"path\":\"packages/svelte/src/internal/client/dom/blocks/boundary.js\",\"symbol\":\"Boundary.error/queue_micro_task\",\"line\":381},{\"path\":\"packages/svelte/src/internal/client/error-handling.js\",\"symbol\":\"invoke_error_boundary\",\"line\":78}],\"default_path\":false,\"default_path_why\":\"Requires an error boundary whose `failed` snippet itself throws, and in the concrete case above an `onerror` that calls `reset()` so there is a live main effect to preserve.\",\"covering_tests\":[],\"contract_change\":false},{\"rank\":2,\"hypothesis\":\"Because the early throw happens before the existing `#failed_effect` is destroyed, a boundary whose dynamic `failed` or `onerror` prop becomes undefined after a fallback has rendered will keep the old fallback mounted on the next error. The old code destroyed that effect before rethrowing.\",\"failing_input\":\"<svelte:boundary failed={show_failed ? failed_snippet : undefined}>...{/svelte:boundary} where the rendered `failed_snippet` sets `show_failed = false` and then throws a second error.\",\"wrong_behavior\":\"The second error reads `failed` as undefined and enters the early-throw branch, so the previously rendered `#failed_effect` is never destroyed and its DOM remains visible.\",\"trigger_path\":[{\"path\":\"packages/svelte/src/compiler/phases/3-transform/client/visitors/SvelteBoundary.js\",\"symbol\":\"SvelteBoundary props getter\",\"line\":40},{\"path\":\"packages/svelte/src/internal/client/dom/blocks/boundary.js\",\"symbol\":\"Boundary.error\",\"line\":287},{\"path\":\"packages/svelte/src/internal/client/dom/blocks/boundary.js\",\"symbol\":\"Boundary.error\",\"line\":289},{\"path\":\"packages/svelte/src/internal/client/dom/blocks/boundary.js\",\"symbol\":\"Boundary.error failed_effect destruction\",\"line\":300}],\"default_path\":false,\"default_path_why\":\"Requires a dynamic `failed`/`onerror` prop that is cleared after a fallback has already been rendered, followed by another error.\",\"covering_tests\":[],\"contract_change\":false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "The moved `#is_creating_fallback` guard now throws before cleaning up the boundary's effects. An error raised while a `failed` snippet is being created can therefore leave a previously reset `main_effect` (or an existing pending/failed effect) mounted, producing a half-failed boundary with stale DOM/effect state.",
+   "failing_input": "<svelte:boundary onerror={(_, reset) => reset()} failed={() => { throw new Error('fallback failed'); }}><p>main</p></svelte:boundary>",
+   "wrong_behavior": "After the `failed` snippet throws, the main content created by `reset()` remains mounted instead of being removed as it was before; `#main_effect`/`#pending_effect`/`#failed_effect` can also stay non-null while the error is rethrown.",
+   "trigger_path": [
+    {
+     "path": "packages/svelte/src/internal/client/dom/blocks/boundary.js",
+     "symbol": "Boundary.error",
+     "line": 289
+    },
+    {
+     "path": "packages/svelte/src/internal/client/dom/blocks/boundary.js",
+     "symbol": "Boundary.error/reset",
+     "line": 348
+    },
+    {
+     "path": "packages/svelte/src/internal/client/dom/blocks/boundary.js",
+     "symbol": "Boundary.error/queue_micro_task",
+     "line": 381
+    },
+    {
+     "path": "packages/svelte/src/internal/client/error-handling.js",
+     "symbol": "invoke_error_boundary",
+     "line": 78
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires an error boundary whose `failed` snippet itself throws, and in the concrete case above an `onerror` that calls `reset()` so there is a live main effect to preserve.",
+   "covering_tests": [],
+   "contract_change": false
+  },
+  {
+   "rank": 2,
+   "hypothesis": "Because the early throw happens before the existing `#failed_effect` is destroyed, a boundary whose dynamic `failed` or `onerror` prop becomes undefined after a fallback has rendered will keep the old fallback mounted on the next error. The old code destroyed that effect before rethrowing.",
+   "failing_input": "<svelte:boundary failed={show_failed ? failed_snippet : undefined}>...{/svelte:boundary} where the rendered `failed_snippet` sets `show_failed = false` and then throws a second error.",
+   "wrong_behavior": "The second error reads `failed` as undefined and enters the early-throw branch, so the previously rendered `#failed_effect` is never destroyed and its DOM remains visible.",
+   "trigger_path": [
+    {
+     "path": "packages/svelte/src/compiler/phases/3-transform/client/visitors/SvelteBoundary.js",
+     "symbol": "SvelteBoundary props getter",
+     "line": 40
+    },
+    {
+     "path": "packages/svelte/src/internal/client/dom/blocks/boundary.js",
+     "symbol": "Boundary.error",
+     "line": 287
+    },
+    {
+     "path": "packages/svelte/src/internal/client/dom/blocks/boundary.js",
+     "symbol": "Boundary.error",
+     "line": 289
+    },
+    {
+     "path": "packages/svelte/src/internal/client/dom/blocks/boundary.js",
+     "symbol": "Boundary.error failed_effect destruction",
+     "line": 300
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires a dynamic `failed`/`onerror` prop that is cleared after a fallback has already been rendered, followed by another error.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 2537,
+  "completion_tokens": 5917,
+  "total_tokens": 8454,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5694
+  }
+ },
+ "latency_p2": 102.02,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"The failing input is a specific boundary configuration (onerror calling reset() plus a throwing failed snippet), and the path cites boundary.js lines plus error-handling.js invoke_error_boundary outside the diff. However it requires a fallback that itself throws, so it is not a default/common path; no covering test exists. The issue is stale internal effects, not a public API or documented contract change.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"The input names a concrete dynamic-prop configuration, and the trigger path cites SvelteBoundary.js line 40 outside the diff along with the changed boundary.js lines. It requires a dynamic failed/onerror prop becoming undefined after a fallback rendered, so it is not a default path, and no test covers it. It concerns internal fallback cleanup rather than a public API/type/output contract.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "The failing input is a specific boundary configuration (onerror calling reset() plus a throwing failed snippet), and the path cites boundary.js lines plus error-handling.js invoke_error_boundary outside the diff. However it requires a fallback that itself throws, so it is not a default/common path; no covering test exists. The issue is stale internal effects, not a public API or documented contract change."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "The input names a concrete dynamic-prop configuration, and the trigger path cites SvelteBoundary.js line 40 outside the diff along with the changed boundary.js lines. It requires a dynamic failed/onerror prop becoming undefined after a fallback rendered, so it is not a default path, and no test covers it. It concerns internal fallback cleanup rather than a public API/type/output contract."
+  }
+ },
+ "hyp_p": [
+  0.5,
+  0.5
+ ],
+ "p_regress": 0.5,
+ "primary_text": "{\"hypothesis\": \"The moved `#is_creating_fallback` guard now throws before cleaning up the boundary's effects. An error raised while a `failed` snippet is being created can therefore leave a previously reset `main_effect` (or an existing pending/failed effect) mounted, producing a half-failed boundary with stale DOM/effect state.\", \"failing_input\": \"<svelte:boundary onerror={(_, reset) => reset()} failed={() => { throw new Error('fallback failed'); }}><p>main</p></svelte:boundary>\", \"wrong_behavior\": \"After the `failed` snippet throws, the main content created by `reset()` remains mounted instead of being removed as it was before; `#main_effect`/`#pending_effect`/`#failed_effect` can also stay non-null while the error is rethrown.\"}",
+ "latency_s": 426.54,
+ "ok": true
+}

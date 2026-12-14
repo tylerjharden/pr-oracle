@@ -1,0 +1,165 @@
+{
+ "repo": "vuejs/core",
+ "pr": 14302,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": true,
+ "est_tokens": 1402821,
+ "usage_p1": {
+  "prompt_tokens": 1461535,
+  "completion_tokens": 30781,
+  "total_tokens": 1492316,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 29554
+  }
+ },
+ "latency_p1": 402.67,
+ "content_p1": "{\"hypotheses\":[{\"rank\":1,\"hypothesis\":\"The new slots proxy returns `false` instead of `undefined` for missing slot names when `__BROWSER__` is false (and for Symbol keys in every build), because the getter is `target[key] || (__BROWSER__ && typeof key === 'string' && target[hyphenate(key)])` and the `&&` chain evaluates to `false` rather than `undefined`. Code that treats a missing slot as undefined then misbehaves.\",\"failing_input\":\"`const Comp = { setup(_, { slots }) { return () => slots.header?.() } }` rendered with the dev build in Node/vitest or an SSR CJS build (no `header` slot provided)\",\"wrong_behavior\":\"`slots.header` is `false`, so `slots.header?.()` does not short-circuit (optional call only skips null/undefined) and throws `TypeError: false is not a function`; `slots.header === undefined` is false as well; stringifying the proxy (`String(slots)`) throws because `Symbol.toPrimitive` returns `false` (GetMethod rejects non-callable non-nullish values).\",\"trigger_path\":[{\"path\":\"packages/runtime-core/src/component.ts\",\"symbol\":\"createSlotsProxyHandlers -> get\",\"line\":1117},{\"path\":\"packages/runtime-core/src/component.ts\",\"symbol\":\"createSlotsProxyHandlers -> get return expression\",\"line\":1124},{\"path\":\"packages/runtime-core/src/component.ts\",\"symbol\":\"createSetupContext -> get slots\",\"line\":1167},{\"path\":\"packages/runtime-core/src/apiSetupHelpers.ts\",\"symbol\":\"useSlots/getContext\",\"line\":400}],\"default_path\":true,\"default_path_why\":\"The default unit-test/SSR configuration has `__DEV__: true` and `__BROWSER__: false`, and accessing an optional slot (`slots.foo?.()`) is common; in that environment every missing slot access yields `false`.\",\"covering_tests\":[],\"contract_change\":true},{\"rank\":2,\"hypothesis\":\"renderSlot now calls `hyphenate(name)` whenever the exact slot is missing in a browser build, but `hyphenate` (a `cacheStringFunction` around `str.replace(...).toLowerCase()`) only accepts strings. A dynamic slot name that is nullish or a non-string makes it throw instead of falling back.\",\"failing_input\":\"`<slot :name=\\\"maybeName\\\"/>` with `maybeName` undefined (or `renderSlot(slots, 1)`), compiled to `renderSlot(_ctx.$slots, _ctx.maybeName, {}, undefined, true)` and run in a `__BROWSER__` build\",\"wrong_behavior\":\"`hyphenate(undefined)` throws `TypeError: Cannot read properties of undefined (reading 'replace')` (numbers/symbols throw `str.replace is not a function`) during render, instead of the previous behavior of rendering the fallback/comment for the unresolved slot.\",\"trigger_path\":[{\"path\":\"packages/runtime-core/src/helpers/renderSlot.ts\",\"symbol\":\"renderSlot\",\"line\":57},{\"path\":\"packages/compiler-core/src/transforms/transformSlotOutlet.ts\",\"symbol\":\"processSlotOutlet (:name branch)\",\"line\":95},{\"path\":\"packages/runtime-core/src/renderer.ts\",\"symbol\":\"setupRenderEffect -> renderComponentRoot\",\"line\":1150}],\"default_path\":false,\"default_path_why\":\"Only reachable in browser builds and only when a dynamic slot name evaluates to a non-string (nullish/number/symbol) value that has no matching slot entry; static `<slot/>`/`<slot name=\\\"x\\\">` always pass strings.\",\"covering_tests\":[],\"contract_change\":true},{\"rank\":3,\"hypothesis\":\"The kebab-case resolution is added only to the client vdom slot paths (`renderSlot` and the setup-context slots proxy). The SSR slot path (`ssrRenderSlotInner`) still looks up `slots[slotName]` by exact name, so a component with a kebab/camel slot-name mismatch renders slot content on the client but fallback on the server.\",\"failing_input\":\"`<Child><template #dropdown-render>content</template></Child>` with `Child: <template><slot name=\\\"dropdownRender\\\"/></template>`, server-rendered with `renderToString` using the CJS `vue` build (`__BROWSER__` false) and hydrated in the browser (`__BROWSER__` true)\",\"wrong_behavior\":\"Server HTML contains the slot fallback (or nothing) while the client render resolves `dropdownRender` -> `dropdown-render` and renders `content`, so hydration reports a mismatch and the DOM is patched after hydration instead of matching the server output.\",\"trigger_path\":[{\"path\":\"packages/runtime-core/src/helpers/renderSlot.ts\",\"symbol\":\"renderSlot\",\"line\":57},{\"path\":\"packages/runtime-core/src/component.ts\",\"symbol\":\"createSetupContext -> prod slots proxy\",\"line\":1185},{\"path\":\"packages/server-renderer/src/helpers/ssrRenderSlot.ts\",\"symbol\":\"ssrRenderSlotInner\",\"line\":54}],\"default_path\":false,\"default_path_why\":\"Requires SSR with a build where `__BROWSER__` is false (CJS/node) plus a slot-name casing mismatch between parent and child; in-DOM templates (the PR's target) are never server-rendered and browser esm-bundler SSR builds have `__BROWSER__` true.\",\"covering_tests\":[],\"contract_change\":true}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "The new slots proxy returns `false` instead of `undefined` for missing slot names when `__BROWSER__` is false (and for Symbol keys in every build), because the getter is `target[key] || (__BROWSER__ && typeof key === 'string' && target[hyphenate(key)])` and the `&&` chain evaluates to `false` rather than `undefined`. Code that treats a missing slot as undefined then misbehaves.",
+   "failing_input": "`const Comp = { setup(_, { slots }) { return () => slots.header?.() } }` rendered with the dev build in Node/vitest or an SSR CJS build (no `header` slot provided)",
+   "wrong_behavior": "`slots.header` is `false`, so `slots.header?.()` does not short-circuit (optional call only skips null/undefined) and throws `TypeError: false is not a function`; `slots.header === undefined` is false as well; stringifying the proxy (`String(slots)`) throws because `Symbol.toPrimitive` returns `false` (GetMethod rejects non-callable non-nullish values).",
+   "trigger_path": [
+    {
+     "path": "packages/runtime-core/src/component.ts",
+     "symbol": "createSlotsProxyHandlers -> get",
+     "line": 1117
+    },
+    {
+     "path": "packages/runtime-core/src/component.ts",
+     "symbol": "createSlotsProxyHandlers -> get return expression",
+     "line": 1124
+    },
+    {
+     "path": "packages/runtime-core/src/component.ts",
+     "symbol": "createSetupContext -> get slots",
+     "line": 1167
+    },
+    {
+     "path": "packages/runtime-core/src/apiSetupHelpers.ts",
+     "symbol": "useSlots/getContext",
+     "line": 400
+    }
+   ],
+   "default_path": true,
+   "default_path_why": "The default unit-test/SSR configuration has `__DEV__: true` and `__BROWSER__: false`, and accessing an optional slot (`slots.foo?.()`) is common; in that environment every missing slot access yields `false`.",
+   "covering_tests": [],
+   "contract_change": true
+  },
+  {
+   "rank": 2,
+   "hypothesis": "renderSlot now calls `hyphenate(name)` whenever the exact slot is missing in a browser build, but `hyphenate` (a `cacheStringFunction` around `str.replace(...).toLowerCase()`) only accepts strings. A dynamic slot name that is nullish or a non-string makes it throw instead of falling back.",
+   "failing_input": "`<slot :name=\"maybeName\"/>` with `maybeName` undefined (or `renderSlot(slots, 1)`), compiled to `renderSlot(_ctx.$slots, _ctx.maybeName, {}, undefined, true)` and run in a `__BROWSER__` build",
+   "wrong_behavior": "`hyphenate(undefined)` throws `TypeError: Cannot read properties of undefined (reading 'replace')` (numbers/symbols throw `str.replace is not a function`) during render, instead of the previous behavior of rendering the fallback/comment for the unresolved slot.",
+   "trigger_path": [
+    {
+     "path": "packages/runtime-core/src/helpers/renderSlot.ts",
+     "symbol": "renderSlot",
+     "line": 57
+    },
+    {
+     "path": "packages/compiler-core/src/transforms/transformSlotOutlet.ts",
+     "symbol": "processSlotOutlet (:name branch)",
+     "line": 95
+    },
+    {
+     "path": "packages/runtime-core/src/renderer.ts",
+     "symbol": "setupRenderEffect -> renderComponentRoot",
+     "line": 1150
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Only reachable in browser builds and only when a dynamic slot name evaluates to a non-string (nullish/number/symbol) value that has no matching slot entry; static `<slot/>`/`<slot name=\"x\">` always pass strings.",
+   "covering_tests": [],
+   "contract_change": true
+  },
+  {
+   "rank": 3,
+   "hypothesis": "The kebab-case resolution is added only to the client vdom slot paths (`renderSlot` and the setup-context slots proxy). The SSR slot path (`ssrRenderSlotInner`) still looks up `slots[slotName]` by exact name, so a component with a kebab/camel slot-name mismatch renders slot content on the client but fallback on the server.",
+   "failing_input": "`<Child><template #dropdown-render>content</template></Child>` with `Child: <template><slot name=\"dropdownRender\"/></template>`, server-rendered with `renderToString` using the CJS `vue` build (`__BROWSER__` false) and hydrated in the browser (`__BROWSER__` true)",
+   "wrong_behavior": "Server HTML contains the slot fallback (or nothing) while the client render resolves `dropdownRender` -> `dropdown-render` and renders `content`, so hydration reports a mismatch and the DOM is patched after hydration instead of matching the server output.",
+   "trigger_path": [
+    {
+     "path": "packages/runtime-core/src/helpers/renderSlot.ts",
+     "symbol": "renderSlot",
+     "line": 57
+    },
+    {
+     "path": "packages/runtime-core/src/component.ts",
+     "symbol": "createSetupContext -> prod slots proxy",
+     "line": 1185
+    },
+    {
+     "path": "packages/server-renderer/src/helpers/ssrRenderSlot.ts",
+     "symbol": "ssrRenderSlotInner",
+     "line": 54
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires SSR with a build where `__BROWSER__` is false (CJS/node) plus a slot-name casing mismatch between parent and child; in-DOM templates (the PR's target) are never server-rendered and browser esm-bundler SSR builds have `__BROWSER__` true.",
+   "covering_tests": [],
+   "contract_change": true
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 3992,
+  "completion_tokens": 2287,
+  "total_tokens": 6279,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2099
+  }
+ },
+ "latency_p2": 50.08,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":true,\"D\":true,\"E\":true,\"note\":\"The proxy getter can evaluate to false when __BROWSER__ is false or the key is a Symbol; this changes missing-slot behavior from undefined to false and is untested.\"},{\"rank\":2,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":true,\"note\":\"Dynamic non-string slot names can reach hyphenate() in browser builds and throw; this path is not default/common and is untested.\"},{\"rank\":3,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":true,\"note\":\"The client gains kebab-case lookup while the SSR slot path remains exact-name; this can cause hydration mismatch but requires SSR plus a casing mismatch and is untested.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": true,
+   "D": true,
+   "E": true,
+   "note": "The proxy getter can evaluate to false when __BROWSER__ is false or the key is a Symbol; this changes missing-slot behavior from undefined to false and is untested."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": true,
+   "note": "Dynamic non-string slot names can reach hyphenate() in browser builds and throw; this path is not default/common and is untested."
+  },
+  "3": {
+   "rank": 3,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": true,
+   "note": "The client gains kebab-case lookup while the SSR slot path remains exact-name; this can cause hydration mismatch but requires SSR plus a casing mismatch and is untested."
+  }
+ },
+ "hyp_p": [
+  0.9,
+  0.65,
+  0.65
+ ],
+ "p_regress": 0.9,
+ "primary_text": "{\"hypothesis\": \"The new slots proxy returns `false` instead of `undefined` for missing slot names when `__BROWSER__` is false (and for Symbol keys in every build), because the getter is `target[key] || (__BROWSER__ && typeof key === 'string' && target[hyphenate(key)])` and the `&&` chain evaluates to `false` rather than `undefined`. Code that treats a missing slot as undefined then misbehaves.\", \"failing_input\": \"`const Comp = { setup(_, { slots }) { return () => slots.header?.() } }` rendered with the dev build in Node/vitest or an SSR CJS build (no `header` slot provided)\", \"wrong_behavior\": \"`slots.header` is `false`, so `slots.header?.()` does not short-circuit (optional call only skips null/undefined) and throws `TypeError: false is not a function`; `slots.header === undefined` is false as well; stringifying the proxy (`String(slots)`) throws because `Symbol.toPrimitive` returns `false` (GetMethod rejects non-callable non-nullish values).\"}",
+ "latency_s": 452.75,
+ "mechanism_match": 0.2,
+ "judge_raw": "{\"match_probability\": 0.2, \"reason\": \"The prediction describes a truthiness bug (getter returns `false` instead of `undefined` for missing slots), not the recorded root cause of kebab-case slot name resolution breaking downstream suites; it is a different defect in the same slots-proxy getter rather than the same mechanism.\"}",
+ "mechanism_match_any": 0.85,
+ "ok": true
+}

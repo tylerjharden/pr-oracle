@@ -1,0 +1,110 @@
+{
+ "repo": "pytest-dev/pytest",
+ "pr": 13961,
+ "split": "locked_test_40",
+ "prompt": "v4",
+ "prompt_sha256": "329333bc8e0f3636e709e65f35cbea8b45f74c37c5572e8fff1ac95cddd7898f",
+ "pack": "source_commits",
+ "is_reverted": false,
+ "est_tokens": 1402937,
+ "usage_p1": {
+  "prompt_tokens": 1488039,
+  "completion_tokens": 12531,
+  "total_tokens": 1500570,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 11925
+  }
+ },
+ "latency_p1": 216.94,
+ "content_p1": "{\"hypotheses\": [{\"rank\": 1, \"hypothesis\": \"The shim's __setitem__ always wraps the written value as mode='toml', so a plugin writing the historical string form (e.g. config.inicfg['xfail_strict'] = 'true') makes a later getini() hit the strict TOML type validation and raise TypeError instead of coercing the string as pytest <9 did.\", \"failing_input\": \"config.inicfg[\\\"xfail_strict\\\"] = \\\"true\\\"  (inside pytest_configure), then a test decorated with @pytest.mark.xfail\", \"wrong_behavior\": \"TypeError: config option 'strict_xfail' expects a bool, got str: 'true' (raised from _getini_toml) instead of the pre-9.0 coercion via _strtobool returning True. Same failure for config.inicfg[\\\"markers\\\"] = \\\"a: b\\\" (linelist), config.inicfg[\\\"testpaths\\\"] = \\\"tests\\\" (args), config.inicfg[\\\"maxfoo\\\"] = \\\"2\\\" (int).\", \"trigger_path\": [{\"path\": \"src/_pytest/config/__init__.py\", \"symbol\": \"_DeprecatedInicfgProxy.__setitem__\", \"line\": 995}, {\"path\": \"src/_pytest/config/__init__.py\", \"symbol\": \"Config._getini\", \"line\": 1684}, {\"path\": \"src/_pytest/config/__init__.py\", \"symbol\": \"Config._getini_toml\", \"line\": 1815}], \"default_path\": false, \"default_path_why\": \"Requires a plugin to write into the private config.inicfg and the value to be read back through getini() afterwards; a normal pytest run never writes inicfg.\", \"covering_tests\": [], \"contract_change\": false}, {\"rank\": 2, \"hypothesis\": \"inicfg became a read-only property, so ecosystem code that rebinds the whole attribute (config.inicfg = {...}) now fails with AttributeError, whereas in pytest 8.x and 9.0.x inicfg was a plain writable attribute.\", \"failing_input\": \"config.inicfg = {\\\"xfail_strict\\\": \\\"true\\\"}\", \"wrong_behavior\": \"AttributeError: property 'inicfg' of 'Config' object has no setter\", \"trigger_path\": [{\"path\": \"src/_pytest/config/__init__.py\", \"symbol\": \"Config.inicfg\", \"line\": 1130}], \"default_path\": false, \"default_path_why\": \"Only code that replaces the entire mapping is affected; ordinary reads and item writes go through the proxy.\", \"covering_tests\": [], \"contract_change\": false}]}",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "hypothesis": "The shim's __setitem__ always wraps the written value as mode='toml', so a plugin writing the historical string form (e.g. config.inicfg['xfail_strict'] = 'true') makes a later getini() hit the strict TOML type validation and raise TypeError instead of coercing the string as pytest <9 did.",
+   "failing_input": "config.inicfg[\"xfail_strict\"] = \"true\"  (inside pytest_configure), then a test decorated with @pytest.mark.xfail",
+   "wrong_behavior": "TypeError: config option 'strict_xfail' expects a bool, got str: 'true' (raised from _getini_toml) instead of the pre-9.0 coercion via _strtobool returning True. Same failure for config.inicfg[\"markers\"] = \"a: b\" (linelist), config.inicfg[\"testpaths\"] = \"tests\" (args), config.inicfg[\"maxfoo\"] = \"2\" (int).",
+   "trigger_path": [
+    {
+     "path": "src/_pytest/config/__init__.py",
+     "symbol": "_DeprecatedInicfgProxy.__setitem__",
+     "line": 995
+    },
+    {
+     "path": "src/_pytest/config/__init__.py",
+     "symbol": "Config._getini",
+     "line": 1684
+    },
+    {
+     "path": "src/_pytest/config/__init__.py",
+     "symbol": "Config._getini_toml",
+     "line": 1815
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Requires a plugin to write into the private config.inicfg and the value to be read back through getini() afterwards; a normal pytest run never writes inicfg.",
+   "covering_tests": [],
+   "contract_change": false
+  },
+  {
+   "rank": 2,
+   "hypothesis": "inicfg became a read-only property, so ecosystem code that rebinds the whole attribute (config.inicfg = {...}) now fails with AttributeError, whereas in pytest 8.x and 9.0.x inicfg was a plain writable attribute.",
+   "failing_input": "config.inicfg = {\"xfail_strict\": \"true\"}",
+   "wrong_behavior": "AttributeError: property 'inicfg' of 'Config' object has no setter",
+   "trigger_path": [
+    {
+     "path": "src/_pytest/config/__init__.py",
+     "symbol": "Config.inicfg",
+     "line": 1130
+    }
+   ],
+   "default_path": false,
+   "default_path_why": "Only code that replaces the entire mapping is affected; ordinary reads and item writes go through the proxy.",
+   "covering_tests": [],
+   "contract_change": false
+  }
+ ],
+ "usage_p2": {
+  "prompt_tokens": 3426,
+  "completion_tokens": 3497,
+  "total_tokens": 6923,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3319
+  }
+ },
+ "latency_p2": 89.3,
+ "content_p2": "{\"audit\":[{\"rank\":1,\"A\":true,\"B\":true,\"C\":false,\"D\":true,\"E\":false,\"note\":\"Concrete string write is traced through __setitem__ to _getini/_getini_toml; it requires a plugin to write the private inicfg, so it is not a default path; no test covers the string-write case; inicfg is private, not a public/documented contract.\"},{\"rank\":2,\"A\":true,\"B\":false,\"C\":false,\"D\":true,\"E\":false,\"note\":\"The rebinding input is concrete, but the trigger path cites only the new Config.inicfg property from the diff, with no existing outside-diff symbol connecting it to the failure; rebinding the private mapping is uncommon; no covering test; inicfg is private.\"}]}",
+ "audit": {
+  "1": {
+   "rank": 1,
+   "A": true,
+   "B": true,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "Concrete string write is traced through __setitem__ to _getini/_getini_toml; it requires a plugin to write the private inicfg, so it is not a default path; no test covers the string-write case; inicfg is private, not a public/documented contract."
+  },
+  "2": {
+   "rank": 2,
+   "A": true,
+   "B": false,
+   "C": false,
+   "D": true,
+   "E": false,
+   "note": "The rebinding input is concrete, but the trigger path cites only the new Config.inicfg property from the diff, with no existing outside-diff symbol connecting it to the failure; rebinding the private mapping is uncommon; no covering test; inicfg is private."
+  }
+ },
+ "hyp_p": [
+  0.5,
+  0.1
+ ],
+ "p_regress": 0.5,
+ "primary_text": "{\"hypothesis\": \"The shim's __setitem__ always wraps the written value as mode='toml', so a plugin writing the historical string form (e.g. config.inicfg['xfail_strict'] = 'true') makes a later getini() hit the strict TOML type validation and raise TypeError instead of coercing the string as pytest <9 did.\", \"failing_input\": \"config.inicfg[\\\"xfail_strict\\\"] = \\\"true\\\"  (inside pytest_configure), then a test decorated with @pytest.mark.xfail\", \"wrong_behavior\": \"TypeError: config option 'strict_xfail' expects a bool, got str: 'true' (raised from _getini_toml) instead of the pre-9.0 coercion via _strtobool returning True. Same failure for config.inicfg[\\\"markers\\\"] = \\\"a: b\\\" (linelist), config.inicfg[\\\"testpaths\\\"] = \\\"tests\\\" (args), config.inicfg[\\\"maxfoo\\\"] = \\\"2\\\" (int).\"}",
+ "latency_s": 306.24,
+ "ok": true
+}
